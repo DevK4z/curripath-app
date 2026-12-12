@@ -12,19 +12,23 @@ import type { PlannerConfig } from './PlannerTab';
 interface ImpactTabProps {
   curriculum: CurriculumDetail | null;
   baseline: ScheduleResponse | null;
+  stale: boolean;
   passed: string[];
   forcedCourses: string[];
   config: PlannerConfig;
   onGoToPlanner: () => void;
+  onUseSchedule: (schedule: ScheduleResponse) => void;
 }
 
 export function ImpactTab({
   curriculum,
   baseline,
+  stale,
   passed,
   forcedCourses,
   config,
   onGoToPlanner,
+  onUseSchedule,
 }: ImpactTabProps) {
   const [failed, setFailed] = useState<string[]>([]);
   const [allowSwap, setAllowSwap] = useState(false);
@@ -36,6 +40,7 @@ export function ImpactTab({
   const courseMap = new Map((curriculum?.courses ?? []).map((c) => [c.code, c]));
 
   function toggleFailed(code: string) {
+    setImpact(null);
     setFailed((prev) =>
       prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code],
     );
@@ -73,6 +78,9 @@ export function ImpactTab({
       setLoading(false);
     }
   }
+
+  // Máy chủ trả 0 kỳ khi không xếp lại được; đừng hiện thành "không trễ".
+  const replanned = !!impact && ['optimal', 'feasible'].includes(impact.new_schedule.status);
 
   if (!baseline || baseline.semesters.length === 0) {
     return (
@@ -125,7 +133,7 @@ export function ImpactTab({
         </select>
 
         <div className="toolbar-end">
-          <button type="button" onClick={() => setFailed([])} className="viz-tool h-8">
+          <button type="button" onClick={() => { setFailed([]); setImpact(null); }} className="viz-tool h-8">
             <RefreshCw size={13} /> Chọn lại
           </button>
           <button
@@ -140,7 +148,13 @@ export function ImpactTab({
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4 [&>*]:shrink-0">
+        {stale && (
+          <div role="status" className="notice-amber rounded-xl px-4 py-3 text-xs flex items-center gap-3">
+            <span className="flex-1">Bảng điểm hoặc ràng buộc đã thay đổi sau khi xếp lộ trình gốc.</span>
+            <button type="button" onClick={onGoToPlanner} className="notice-action h-7 px-3 rounded-md font-semibold">Xếp lại</button>
+          </div>
+        )}
         {error && (
           <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-400">
             {error}
@@ -186,7 +200,13 @@ export function ImpactTab({
           </div>
         </div>
 
-        {impact && (
+        {impact && !replanned && (
+          <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-400">
+            {impact.warning ?? 'Không thể xếp lại lộ trình với ràng buộc hiện tại.'} Thử tăng số môn hoặc số tín chỉ tối đa ở thẻ Lập lộ trình.
+          </div>
+        )}
+
+        {impact && replanned && (
           <>
             {/* KPI Result Strip */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -275,6 +295,39 @@ export function ImpactTab({
                 </table>
               </div>
             )}
+
+            <div className="panel p-3.5">
+              <div className="flex items-center gap-2 mb-2 text-xs font-semibold">
+                <span className="flex-1">Lộ trình mới sau khi trượt ({impact.new_semesters} kỳ)</span>
+                <button type="button" onClick={() => onUseSchedule(impact.new_schedule)} className="viz-tool h-8">
+                  Dùng lộ trình này
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                {impact.new_schedule.semesters.map((sem, idx) => (
+                  <div key={idx} className="rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] p-2">
+                    <div className="text-[11px] font-semibold text-[var(--text-secondary)] mb-1.5">
+                      Học kỳ {idx + 1} · {impact.new_schedule.official_comparison.per_term_credits[idx] ?? 0} TC
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {sem.map((code) => (
+                        <span
+                          key={code}
+                          title={courseMap.get(code)?.name ?? code}
+                          className={`px-2 py-0.5 rounded text-[11px] font-mono border ${
+                            impact.affected_courses.some((a) => a.code === code)
+                              ? 'border-amber-500/60 bg-amber-500/10 font-semibold'
+                              : 'border-[var(--border)] bg-[var(--bg-panel)]'
+                          }`}
+                        >
+                          {code}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </>
         )}
       </div>

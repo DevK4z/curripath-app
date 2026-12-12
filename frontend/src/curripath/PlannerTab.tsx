@@ -36,11 +36,13 @@ interface PlannerTabProps {
   config: PlannerConfig;
   schedule: ScheduleResponse | null;
   scheduledStartParity: TermParity;
+  stale: boolean;
+  hasCycle: boolean;
   user: UserInfo | null;
   savedPlans: SavedPlan[];
   onConfigChange: (next: PlannerConfig) => void;
   onRemoveForced: (code: string) => void;
-  onScheduleComputed: (res: ScheduleResponse, startParityUsed: TermParity) => void;
+  onScheduleComputed: (res: ScheduleResponse, configUsed: PlannerConfig) => void;
   onLoadPlan: (plan: SavedPlan) => void;
   onPlansChanged: () => void;
   onOpenAuth: () => void;
@@ -53,6 +55,28 @@ const STATUS_LABELS: Record<string, { text: string; cls: string }> = {
   timeout: { text: 'Hết thời gian', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/40' },
 };
 
+const STOP_REASONS: Record<string, string> = {
+  exact_longest_path_dp: 'Quy hoạch động đường dài nhất',
+  longest_path_list_heuristic: 'Heuristic đường dài nhất',
+  unbounded_exact_shortcut: 'Không giới hạn số môn: nghiệm chính xác',
+  k1_exact_topo: 'Mỗi kỳ một môn: thứ tự tô pô',
+  coffman_graham_k2_exact: 'Coffman–Graham tối ưu với k = 2',
+  coffman_graham_k2_optimal: 'Coffman–Graham tối ưu với k = 2',
+  coffman_graham_heuristic: 'Coffman–Graham (gần đúng khi k > 2)',
+  hu_forest_exact: 'Thuật toán Hu trên rừng',
+  root_lb_equals_ub: 'Chạm cận dưới',
+  global_lb_equals_ub: 'Chạm cận dưới',
+  global_lb_proved_optimal: 'Chạm cận dưới',
+  exact_bnb_optimal: 'Đã duyệt hết',
+  exact_bnb_proved_ub_optimal: 'Đã duyệt hết',
+  exact_simultaneous_electives_optimal: 'Đã duyệt hết cả môn tự chọn',
+  time_limit_reached: 'Hết thời gian tính, đây là lộ trình tốt nhất tìm được',
+  time_limit_or_combo_budget_reached: 'Hết thời gian tính, đây là lộ trình tốt nhất tìm được',
+  time_limit_no_incumbent: 'Hết thời gian mà chưa tìm được lộ trình',
+  time_limit_or_combo_budget_no_incumbent: 'Hết thời gian mà chưa tìm được lộ trình',
+};
+const reasonText = (reason: string) => STOP_REASONS[reason] ?? reason;
+
 export function PlannerTab({
   curriculum,
   passed,
@@ -60,6 +84,8 @@ export function PlannerTab({
   config,
   schedule,
   scheduledStartParity,
+  stale,
+  hasCycle,
   user,
   savedPlans,
   onConfigChange,
@@ -98,7 +124,7 @@ export function PlannerTab({
         custom_name: curriculum.name,
         custom_institution: curriculum.institution,
       });
-      onScheduleComputed(res, config.startParity);
+      onScheduleComputed(res, config);
     } catch (err) {
       setError(formatApiError(err));
     } finally {
@@ -152,6 +178,13 @@ export function PlannerTab({
         passed_courses: passed,
         semesters: schedule.semesters,
         notes: `Thuật toán: ${schedule.algorithm}`,
+        start_term_parity: scheduledStartParity,
+        algorithm: schedule.algorithm,
+        ...(curriculum.id === 'custom' && {
+          custom_csv: curriculum.csv_content ?? null,
+          custom_name: curriculum.name,
+          custom_institution: curriculum.institution,
+        }),
       });
       setPlanTitle('');
       setNotice(`Đã lưu lộ trình "${title}".`);
@@ -164,6 +197,7 @@ export function PlannerTab({
   }
 
   async function handleDeletePlan(id: number) {
+    if (!window.confirm('Xóa lộ trình đã lưu này?')) return;
     try {
       await apiClient.deletePlan(id);
       onPlansChanged();
@@ -273,7 +307,7 @@ export function PlannerTab({
         </label>
 
         <div className="toolbar-end">
-          <button type="button" disabled={loading || !curriculum} onClick={() => void handleRun()} className="run-button">
+          <button type="button" disabled={loading || !curriculum || hasCycle} onClick={() => void handleRun()} className="run-button">
             <Play size={14} />
             <span>{loading ? 'Đang tối ưu...' : 'Tối ưu lộ trình'}</span>
           </button>
@@ -307,7 +341,7 @@ export function PlannerTab({
         </div>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4 [&>*]:shrink-0">
         {error && (
           <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-400">
             {error}
@@ -319,6 +353,15 @@ export function PlannerTab({
           </div>
         )}
 
+        {stale && (
+          <div role="status" className="notice-amber rounded-xl px-4 py-3 text-xs flex items-center gap-3">
+            <span className="flex-1">Bảng điểm hoặc ràng buộc đã thay đổi. Lộ trình dưới đây là bản cũ.</span>
+            <button type="button" disabled={loading} onClick={() => void handleRun()} className="notice-action h-7 px-3 rounded-md font-semibold">Xếp lại</button>
+          </div>
+        )}
+        {schedule?.warning && (
+          <div className="notice-amber rounded-xl px-4 py-3 text-xs">{schedule.warning}</div>
+        )}
         {schedule ? (
           <>
             {/* M4 Optimization Metadata & N1 Official Comparison */}
@@ -333,7 +376,7 @@ export function PlannerTab({
                   )}
                 </div>
                 <div className="text-[11px] text-[var(--text-secondary)] mt-1.5">
-                  {schedule.stop_reason} · {schedule.runtime_ms.toFixed(1)} ms
+                  {reasonText(schedule.stop_reason)} · {schedule.runtime_ms.toFixed(1)} ms
                 </div>
               </div>
 
@@ -342,7 +385,7 @@ export function PlannerTab({
                   <Gauge size={12} /> Cận dưới / Cận trên / Gap
                 </div>
                 <div className="text-lg font-bold font-mono">
-                  LB {schedule.lb} · UB {schedule.ub ?? '—'}
+                  LB {schedule.lb || '—'} · UB {schedule.ub ?? '—'}
                 </div>
                 <div className="text-[11px] text-[var(--text-secondary)]">
                   Gap: {schedule.gap != null ? `${(schedule.gap * 100).toFixed(1)}%` : '—'} · Nút B&amp;B:{' '}
@@ -388,7 +431,7 @@ export function PlannerTab({
                   />
                   <button
                     type="button"
-                    disabled={saving}
+                    disabled={saving || schedule.semesters.length === 0}
                     onClick={() => void handleSavePlan()}
                     className="viz-tool h-8"
                   >
@@ -398,9 +441,9 @@ export function PlannerTab({
               </div>
             </div>
 
-            {schedule.status === 'infeasible' ? (
+            {schedule.semesters.length === 0 && schedule.status !== 'optimal' ? (
               <div className="panel p-6 text-center text-sm text-red-400">
-                <strong>Không tìm thấy lộ trình thỏa mãn ràng buộc:</strong> {schedule.stop_reason}
+                <strong>Không tìm thấy lộ trình thỏa mãn ràng buộc:</strong> {reasonText(schedule.stop_reason)}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
@@ -476,8 +519,9 @@ export function PlannerTab({
               Thiết lập giới hạn môn (k), tín chỉ (L), kỳ chẵn/lẻ và môn song hành rồi bấm{' '}
               <b>Tối ưu lộ trình</b> để chạy Branch &amp; Bound hoặc Heuristic.
             </p>
-            <button type="button" onClick={() => void handleRun()} className="run-button">
-              <Play size={14} /> Chạy tối ưu ngay
+            {hasCycle && <p className="text-red-400">CTĐT đang có chu trình tiên quyết nên chưa xếp được lịch. Hãy sửa tệp ở thẻ CTĐT &amp; Hasse.</p>}
+            <button type="button" disabled={loading || !curriculum || hasCycle} onClick={() => void handleRun()} className="run-button">
+              <Play size={14} /> {loading ? 'Đang tối ưu...' : 'Chạy tối ưu ngay'}
             </button>
           </div>
         )}
@@ -498,7 +542,7 @@ export function PlannerTab({
                   <div className="min-w-0">
                     <div className="font-semibold truncate">{p.title}</div>
                     <div className="text-[11px] text-[var(--text-secondary)]">
-                      {p.curriculum_id} · {p.semesters.length} kỳ · {p.passed_courses.length} môn đã học
+                      {p.custom_name || p.curriculum_id} · {p.semesters.length} kỳ · {p.passed_courses.length} môn đã học
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">

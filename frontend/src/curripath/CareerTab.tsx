@@ -9,6 +9,7 @@ import {
 } from './client';
 
 interface CareerTabProps {
+  active: boolean;
   curriculum: CurriculumDetail | null;
   passed: string[];
   theme: 'dark' | 'light';
@@ -21,12 +22,14 @@ const CAREER_PRESETS: Array<{ label: string; skills: string[] }> = [
   { label: 'Robotics / Embedded', skills: ['robotics', 'ros', 'iot', 'computer_vision'] },
 ];
 
-export function CareerTab({ curriculum, passed, theme, onSendToPlanner }: CareerTabProps) {
+export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }: CareerTabProps) {
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [electivesOnly, setElectivesOnly] = useState(true);
   const [result, setResult] = useState<ElectivesResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Gợi ý tính theo bảng điểm cũ không còn đúng.
+  useEffect(() => { setResult(null); }, [passed, electivesOnly]);
   const graphRef = useRef<HTMLDivElement | null>(null);
 
   const electiveSkillSet = useMemo(() => {
@@ -74,7 +77,7 @@ export function CareerTab({ curriculum, passed, theme, onSendToPlanner }: Career
   // Render Course-Skill Bipartite Graph with Cytoscape.js (F4)
   useEffect(() => {
     const el = graphRef.current;
-    if (!el || !result) return;
+    if (!el || !result || !active) return;
     const isDark = theme === 'dark';
 
     const courses = Array.from(new Set(result.bipartite_edges.map((e) => e.course)));
@@ -187,7 +190,7 @@ export function CareerTab({ curriculum, passed, theme, onSendToPlanner }: Career
     });
 
     return () => cy.destroy();
-  }, [result, theme]);
+  }, [result, theme, active]);
 
   const ratio =
     result && result.exact.total_credits > 0
