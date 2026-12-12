@@ -21,6 +21,7 @@ interface HeaderProps {
   theme: 'dark' | 'light';
   toggleTheme: () => void;
   backendOnline: boolean;
+  inBrowser: boolean;
   user: UserInfo | null;
   onOpenAuth: () => void;
   onLogout: () => void;
@@ -40,6 +41,7 @@ export function Header({
   theme,
   toggleTheme,
   backendOnline,
+  inBrowser,
   user,
   onOpenAuth,
   onLogout,
@@ -89,7 +91,7 @@ export function Header({
       <div className="header-tools">
         <div
           className={`backend-status ${backendOnline ? 'is-online' : ''}`}
-          title={backendOnline ? 'Máy chủ CurriPath API đang trực tuyến' : 'Mất kết nối tới máy chủ API'}
+          title={!backendOnline ? 'Chưa mở được CurriPath' : inBrowser ? 'Thuật toán chạy ngay trong trình duyệt; dữ liệu chỉ lưu trên máy này' : 'Đang dùng máy chủ CurriPath'}
         >
           <span className="backend-dot" />
           {!backendOnline && <span className="header-status">Ngoại tuyến</span>}

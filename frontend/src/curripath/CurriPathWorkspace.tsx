@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Loader2, X } from 'lucide-react';
 import {
   apiClient,
+  formatApiError,
   type CurriculumDetail,
   type CurriculumSummary,
   type HasseResponse,
   type SavedPlan,
   type ScheduleResponse,
-  type TermParity,
   type TokenResponse,
   type UserInfo,
 } from './client';
@@ -16,8 +17,28 @@ import { CurriculumTab } from './CurriculumTab';
 import { Header, type ActiveTab } from './CurriPathHeader';
 import { ImpactTab } from './ImpactTab';
 import { PlannerTab, type PlannerConfig } from './PlannerTab';
+import { onEngineStatus } from './engine/localFetch';
+import {
+  emptyDraft,
+  fitDraft,
+  readWorkspace,
+  scheduleKey,
+  writeWorkspace,
+  type CurriculumDraft,
+} from './workspaceStorage';
 
-const TOKEN_KEY = 'curripath_jwt';
+// Phiên của máy chủ và của bản chạy trong trình duyệt không dùng chung được.
+const tokenKey = () => (apiClient.runsInBrowser ? 'curripath_jwt_local' : 'curripath_jwt');
+const storedToken = {
+  get: () => { try { return localStorage.getItem(tokenKey()); } catch { return null; } },
+  set: (token: string | null) => {
+    try {
+      if (token) localStorage.setItem(tokenKey(), token);
+      else localStorage.removeItem(tokenKey());
+    } catch { /* Không lưu được thì phiên chỉ kéo dài tới khi đóng trang. */ }
+  },
+};
+const isTab = (tab: string): tab is ActiveTab => ['curriculum', 'planner', 'career', 'impact'].includes(tab);
 
 interface CurriPathWorkspaceProps {
   theme: 'dark' | 'light';
@@ -26,8 +47,13 @@ interface CurriPathWorkspaceProps {
 }
 
 export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: CurriPathWorkspaceProps) {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('curriculum');
+  const stored = useRef(readWorkspace());
+  const [activeTab, setActiveTab] = useState<ActiveTab>(isTab(stored.current.tab) ? stored.current.tab : 'curriculum');
   const [backendOnline, setBackendOnline] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [engineStatus, setEngineStatus] = useState<string | null>(null);
+  const [inBrowser, setInBrowser] = useState(apiClient.runsInBrowser);
   const [apiUrlInput, setApiUrlInput] = useState(() => apiClient.getBaseUrl());
   const [user, setUser] = useState<UserInfo | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -39,17 +65,55 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
   const [passed, setPassed] = useState<string[]>([]);
   const [forcedCourses, setForcedCourses] = useState<string[]>([]);
   const [schedule, setSchedule] = useState<ScheduleResponse | null>(null);
-  const [scheduledStartParity, setScheduledStartParity] = useState<TermParity>('odd');
+  const [scheduledWith, setScheduledWith] = useState<PlannerConfig | null>(null);
+  const [scheduledFor, setScheduledFor] = useState('');
   const [savedPlans, setSavedPlans] = useState<SavedPlan[]>([]);
+  const [plannerConfig, setPlannerConfig] = useState<PlannerConfig>(stored.current.config);
 
-  const [plannerConfig, setPlannerConfig] = useState<PlannerConfig>({
-    algorithm: 'list_heuristic',
-    maxCourses: 7,
-    maxCredits: 22,
-    startParity: 'odd',
-    useParity: true,
-    useCoreqs: true,
-  });
+  useEffect(() => onEngineStatus(setEngineStatus), []);
+
+  // Giữ bảng điểm, ràng buộc và lộ trình theo từng CTĐT qua các lần mở trang.
+  useEffect(() => {
+    if (!activeCurriculum) return;
+    const { drafts, custom } = stored.current;
+    stored.current = {
+      version: 1,
+      tab: activeTab,
+      config: plannerConfig,
+      activeId: activeCurriculum.id,
+      custom: activeCurriculum.id === 'custom'
+        ? { csv: activeCurriculum.csv_content ?? '', name: activeCurriculum.name, institution: activeCurriculum.institution }
+        : custom,
+      drafts: { ...drafts, [activeCurriculum.id]: { passed, forced: forcedCourses, schedule, scheduledWith, scheduledFor } },
+    };
+    writeWorkspace(stored.current);
+  }, [activeTab, plannerConfig, activeCurriculum, passed, forcedCourses, schedule, scheduledWith, scheduledFor]);
+
+  const loadSeq = useRef(0);
+  const showCurriculum = useCallback(
+    (detail: CurriculumDetail, h: HasseResponse | null, cyc: string[] | null, draft: CurriculumDraft) => {
+      loadSeq.current += 1;
+      setActiveCurriculum(detail);
+      setHasse(h);
+      setCycle(cyc);
+      setPassed(draft.passed);
+      setForcedCourses(draft.forced);
+      setSchedule(draft.schedule);
+      setScheduledWith(draft.scheduledWith);
+      setScheduledFor(draft.scheduledFor);
+    },
+    [],
+  );
+
+  const openCustom = useCallback(
+    async (csv: string, name: string, institution: string, draft?: CurriculumDraft) => {
+      const res = await apiClient.validateUpload(new File([csv], 'ctdt.csv', { type: 'text/csv' }), name, institution);
+      if (!res.curriculum) throw new Error(res.message);
+      showCurriculum(res.curriculum, res.hasse, res.cycle, fitDraft(draft, res.curriculum));
+      return res.curriculum;
+    },
+    [showCurriculum],
+  );
 
   const refreshPlans = useCallback(async () => {
     if (!apiClient.getToken()) {
@@ -65,59 +129,82 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
   }, []);
 
   const loadCurriculumById = useCallback(async (id: string) => {
+    const seq = ++loadSeq.current;
+    const detail = await apiClient.getCurriculum(id);
+    const draft = fitDraft(stored.current.drafts[id], detail);
+    const h = await apiClient.hasse(id, { passed: draft.passed });
+    if (seq === loadSeq.current) showCurriculum(detail, h, null, draft);
+  }, [showCurriculum]);
+
+  const selectCurriculum = useCallback(async (id: string) => {
+    setNotice(null);
     try {
-      const detail = await apiClient.getCurriculum(id);
-      setActiveCurriculum(detail);
-      setPassed([]);
-      setForcedCourses([]);
-      setSchedule(null);
-      setCycle(null);
-      const h = await apiClient.hasse(id, { passed: [] });
-      setHasse(h);
-    } catch {
-      // Keep UI responsive
+      await loadCurriculumById(id);
+    } catch (err) {
+      setNotice(`Không mở được chương trình đào tạo: ${formatApiError(err)}`);
     }
-  }, []);
+  }, [loadCurriculumById]);
 
   const loadCatalog = useCallback(
     async (selectId?: string) => {
-      try {
-        const list = await apiClient.listCurricula();
-        setCurricula(list);
-        setBackendOnline(true);
-        const target = selectId ?? (list[0]?.id || 'vju_cse');
-        if (target) {
-          await loadCurriculumById(target);
-        }
-      } catch {
-        setBackendOnline(false);
+      const list = await apiClient.listCurricula();
+      setCurricula(list);
+      const { activeId, custom, drafts } = stored.current;
+      if (!selectId && activeId === 'custom' && custom) {
+        try {
+          await openCustom(custom.csv, custom.name, custom.institution, drafts.custom);
+          return;
+        } catch { /* Tệp cũ không đọc được nữa thì mở CTĐT đầu danh mục. */ }
       }
+      const wanted = selectId ?? activeId;
+      const target = list.some((c) => c.id === wanted) ? wanted : list[0]?.id;
+      if (target) await loadCurriculumById(target);
     },
-    [loadCurriculumById],
+    [loadCurriculumById, openCustom],
   );
 
-  // Restore JWT session & load initial catalog
-  useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (token) {
-      apiClient.setToken(token);
-      apiClient
-        .me()
-        .then((u) => {
-          setUser(u);
-          void refreshPlans();
-        })
-        .catch(() => {
-          localStorage.removeItem(TOKEN_KEY);
-          apiClient.setToken(null);
-        });
+  const restoreSession = useCallback(async () => {
+    const token = storedToken.get();
+    apiClient.setToken(token);
+    if (!token) return;
+    try {
+      setUser(await apiClient.me());
+      await refreshPlans();
+    } catch {
+      storedToken.set(null);
+      apiClient.setToken(null);
     }
-    void loadCatalog();
-  }, [loadCatalog, refreshPlans]);
+  }, [refreshPlans]);
+
+  const connect = useCallback(async () => {
+    setLoadError(null);
+    setBackendOnline(true);
+    setUser(null);
+    setSavedPlans([]);
+    try {
+      try {
+        await loadCatalog();
+      } catch (err) {
+        if (apiClient.runsInBrowser) throw err;
+        // Máy chủ ngủ, sập hoặc sai địa chỉ: chạy ngay trong trình duyệt để vẫn dùng được.
+        apiClient.useBrowserEngine();
+        setNotice('Không kết nối được máy chủ CurriPath nên đang chạy ngay trong trình duyệt. Tài khoản trên máy chủ tạm thời chưa dùng được.');
+        await loadCatalog();
+      }
+      await restoreSession();
+    } catch (err) {
+      setBackendOnline(false);
+      setLoadError(formatApiError(err));
+    } finally {
+      setInBrowser(apiClient.runsInBrowser);
+    }
+  }, [loadCatalog, restoreSession]);
+
+  useEffect(() => { void connect(); }, [connect]);
 
   // Refresh Hasse diagram whenever `passed` changes for valid curricula
   useEffect(() => {
-    if (!activeCurriculum || cycle) return;
+    if (!activeCurriculum || cycle || !backendOnline) return;
     let cancelled = false;
     apiClient
       .hasse(activeCurriculum.id, {
@@ -133,7 +220,7 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
     return () => {
       cancelled = true;
     };
-  }, [activeCurriculum, passed, cycle]);
+  }, [activeCurriculum, passed, cycle, backendOnline]);
 
   const handleTogglePassed = useCallback((code: string) => {
     setPassed((prev) =>
@@ -143,33 +230,41 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
 
   function handleAuthenticated(resp: TokenResponse) {
     apiClient.setToken(resp.access_token);
-    localStorage.setItem(TOKEN_KEY, resp.access_token);
+    storedToken.set(resp.access_token);
     setUser(resp.user);
     void refreshPlans();
   }
 
   function handleLogout() {
     apiClient.setToken(null);
-    localStorage.removeItem(TOKEN_KEY);
+    storedToken.set(null);
     setUser(null);
     setSavedPlans([]);
   }
 
   function handleSendToPlanner(courses: string[]) {
     setForcedCourses((prev) => Array.from(new Set([...prev, ...courses])));
-    setSchedule(null);
     setActiveTab('planner');
   }
 
+  function applySchedule(res: ScheduleResponse, config: PlannerConfig, forPassed = passed, forForced = forcedCourses) {
+    setSchedule(res);
+    setScheduledWith(config);
+    setScheduledFor(scheduleKey(config, forPassed, forForced));
+  }
+
   async function handleLoadSavedPlan(plan: SavedPlan) {
+    setNotice(null);
     try {
       let detail = activeCurriculum;
-      if (!detail || detail.id !== plan.curriculum_id) {
+      if (plan.custom_csv) {
+        detail = await openCustom(plan.custom_csv, plan.custom_name, plan.custom_institution);
+      } else if (!detail || detail.id !== plan.curriculum_id) {
         detail = await apiClient.getCurriculum(plan.curriculum_id);
-        setActiveCurriculum(detail);
-        setCycle(null);
+        showCurriculum(detail, await apiClient.hasse(detail.id, { passed: plan.passed_courses }), null, emptyDraft());
       }
       setPassed(plan.passed_courses);
+      setForcedCourses([]);
       const cmap = new Map(detail.courses.map((c) => [c.code, c]));
       const perTermCredits = plan.semesters.map((sem) =>
         sem.reduce((acc, code) => acc + (cmap.get(code)?.credits ?? 0), 0),
@@ -178,31 +273,39 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
         .map((c) => c.recommended_term)
         .filter((t): t is number => t != null);
       const officialMax = officialTerms.length > 0 ? Math.max(...officialTerms) : null;
-      setSchedule({
-        status: 'feasible',
-        semesters: plan.semesters,
-        total_semesters: plan.semesters.length,
-        lb: plan.semesters.length,
-        ub: plan.semesters.length,
-        gap: 0,
-        runtime_ms: 0,
-        algorithm: 'saved_plan',
-        stop_reason: `Khôi phục: ${plan.title}`,
-        nodes_explored: 0,
-        warning: null,
-        official_comparison: {
-          official_semesters: officialMax,
-          optimized_semesters: plan.semesters.length,
-          saved_semesters: officialMax != null ? officialMax - plan.semesters.length : null,
-          per_term_credits: perTermCredits,
-          total_scheduled_credits: perTermCredits.reduce((a, b) => a + b, 0),
+      const config = { ...plannerConfig, startParity: plan.start_term_parity };
+      setPlannerConfig(config);
+      applySchedule(
+        {
+          status: 'feasible',
+          semesters: plan.semesters,
+          total_semesters: plan.semesters.length,
+          lb: 0,
+          ub: plan.semesters.length,
+          gap: null,
+          runtime_ms: 0,
+          algorithm: plan.algorithm || 'saved_plan',
+          stop_reason: `Khôi phục: ${plan.title}`,
+          nodes_explored: 0,
+          warning: null,
+          official_comparison: {
+            official_semesters: officialMax,
+            optimized_semesters: plan.semesters.length,
+            saved_semesters: officialMax != null ? officialMax - plan.semesters.length : null,
+            per_term_credits: perTermCredits,
+            total_scheduled_credits: perTermCredits.reduce((a, b) => a + b, 0),
+          },
         },
-      });
-      setScheduledStartParity(plannerConfig.startParity);
-    } catch {
-      // Ignore if custom curriculum no longer exists
+        config,
+        plan.passed_courses,
+        [],
+      );
+    } catch (err) {
+      setNotice(`Không mở được lộ trình "${plan.title}": ${formatApiError(err)}`);
     }
   }
+
+  const scheduleIsStale = !!schedule && scheduledFor !== scheduleKey(plannerConfig, passed, forcedCourses);
 
   return (
     <div className="app-shell">
@@ -212,33 +315,47 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
         theme={theme}
         toggleTheme={toggleTheme}
         backendOnline={backendOnline}
+        inBrowser={inBrowser}
         user={user}
         onOpenAuth={() => setAuthOpen(true)}
         onLogout={handleLogout}
         onBackToCodeLens={onClose}
       />
 
+      {engineStatus && (
+        <div role="status" className="px-4 py-2 text-xs flex items-center gap-2 border-b border-[var(--border)] bg-[var(--bg-secondary)]">
+          <Loader2 size={14} className="animate-spin text-[var(--accent)]" aria-hidden="true" />
+          <span>{engineStatus}</span>
+        </div>
+      )}
+
+      {notice && (
+        <div role="status" className="notice-amber px-4 py-2 text-xs flex items-center gap-2 border-b border-amber-500/40">
+          <span className="flex-1">{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo"><X size={14} /></button>
+        </div>
+      )}
+
       {!backendOnline && (
-        <div className="notice-amber px-4 py-2 text-xs flex flex-wrap items-center gap-2 border-b border-amber-500/40">
-          <span>
-            <b>Chưa kết nối được CurriPath API</b> (nếu mới mở máy chủ Render miễn phí có thể cần ~30–50 giây để đánh thức, hoặc nhập địa chỉ API):
-          </span>
+        <div role="alert" className="notice-amber px-4 py-2 text-xs flex flex-wrap items-center gap-2 border-b border-amber-500/40">
+          <span><b>Chưa mở được CurriPath.</b> {loadError} Hãy kiểm tra mạng rồi thử lại, hoặc nhập địa chỉ máy chủ CurriPath riêng (nếu có):</span>
           <input
             type="url"
             value={apiUrlInput}
             onChange={(e) => setApiUrlInput(e.target.value)}
-            placeholder="https://curripath-api.onrender.com"
+            placeholder="Để trống: chạy trong trình duyệt"
+            aria-label="Địa chỉ máy chủ CurriPath"
             className="h-7 px-2 rounded-md border border-amber-500/50 bg-[var(--bg-panel)] text-[var(--text-primary)] text-xs min-w-[240px]"
           />
           <button
             type="button"
             onClick={() => {
               apiClient.setBaseUrl(apiUrlInput);
-              void loadCatalog();
+              void connect();
             }}
             className="notice-action h-7 px-3 rounded-md text-xs font-semibold"
           >
-            Kết nối lại
+            Thử lại
           </button>
         </div>
       )}
@@ -251,16 +368,11 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
           passed={passed}
           theme={theme}
           user={user}
-          onSelectCurriculum={(id) => void loadCurriculumById(id)}
+          onSelectCurriculum={(id) => void selectCurriculum(id)}
           onCustomValidated={(cur, h, cyc) => {
-            setActiveCurriculum(cur);
-            setHasse(h);
-            setCycle(cyc);
-            setPassed([]);
-            setForcedCourses([]);
-            setSchedule(null);
+            showCurriculum(cur, h, cyc, emptyDraft());
           }}
-          onCatalogChanged={(id) => void loadCatalog(id)}
+          onCatalogChanged={(id) => void loadCatalog(id).catch((err) => setNotice(formatApiError(err)))}
           onTogglePassed={handleTogglePassed}
           onSetPassed={setPassed}
           cycle={cycle}
@@ -274,45 +386,56 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
           forcedCourses={forcedCourses}
           config={plannerConfig}
           schedule={schedule}
-          scheduledStartParity={scheduledStartParity}
+          scheduledStartParity={scheduledWith?.startParity ?? 'odd'}
+          stale={scheduleIsStale}
+          hasCycle={!!cycle}
           user={user}
           savedPlans={savedPlans}
           onConfigChange={setPlannerConfig}
           onRemoveForced={(code) =>
             setForcedCourses((prev) => prev.filter((c) => c !== code))
           }
-          onScheduleComputed={(res, parityUsed) => {
-            setSchedule(res);
-            setScheduledStartParity(parityUsed);
-          }}
+          onScheduleComputed={applySchedule}
           onLoadPlan={(plan) => void handleLoadSavedPlan(plan)}
           onPlansChanged={() => void refreshPlans()}
           onOpenAuth={() => setAuthOpen(true)}
         />
       )}
 
-      {activeTab === 'career' && (
+      {/* Hai thẻ này giữ nguyên lựa chọn và kết quả khi chuyển qua lại. */}
+      <div className={activeTab === 'career' ? 'contents' : 'hidden'}>
         <CareerTab
+          key={activeCurriculum?.id}
+          active={activeTab === 'career'}
           curriculum={activeCurriculum}
           passed={passed}
           theme={theme}
           onSendToPlanner={handleSendToPlanner}
         />
-      )}
+      </div>
 
-      {activeTab === 'impact' && (
+      <div className={activeTab === 'impact' ? 'contents' : 'hidden'}>
         <ImpactTab
+          key={`${activeCurriculum?.id}:${JSON.stringify(schedule?.semesters)}`}
           curriculum={activeCurriculum}
           baseline={schedule}
+          stale={scheduleIsStale}
           passed={passed}
           forcedCourses={forcedCourses}
-          config={plannerConfig}
+          config={scheduledWith ?? plannerConfig}
           onGoToPlanner={() => setActiveTab('planner')}
+          onUseSchedule={(res) => {
+            const config = scheduledWith ?? plannerConfig;
+            setPlannerConfig(config);
+            applySchedule(res, config);
+            setActiveTab('planner');
+          }}
         />
-      )}
+      </div>
 
       <AuthModal
         open={authOpen}
+        inBrowser={inBrowser}
         onClose={() => setAuthOpen(false)}
         onAuthenticated={handleAuthenticated}
       />

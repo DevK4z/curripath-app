@@ -34,7 +34,6 @@ from curripath_core import (
 
 from .auth import create_access_token, require_staff, require_user
 from .db import Database, verify_password
-from .pdf_export import build_roadmap_pdf
 from .schemas import (
     AffectedCourseOut,
     AuthCredentials,
@@ -53,6 +52,7 @@ from .schemas import (
     OfficialComparisonOut,
     PdfExportRequest,
     PlanCreateRequest,
+    PlanExtra,
     PlanOut,
     ScheduleRequest,
     ScheduleResponse,
@@ -612,6 +612,7 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
             passed_courses=body.passed_courses,
             semesters=body.semesters,
             notes=body.notes,
+            extra=body.model_dump(include=set(PlanExtra.model_fields)),
         )
         return PlanOut(**created)
 
@@ -631,6 +632,9 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
         cur = _resolve_curriculum(
             db, body.curriculum_id, body.custom_csv, body.custom_name, body.custom_institution
         )
+        # Imported on first use: the in-browser version downloads ReportLab only when it is needed.
+        from .pdf_export import build_roadmap_pdf
+
         pdf_bytes = build_roadmap_pdf(
             title=body.title,
             curriculum=cur,
