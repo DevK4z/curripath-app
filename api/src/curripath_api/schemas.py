@@ -203,7 +203,17 @@ class ImpactResponse(BaseModel):
     warning: str | None = None
 
 
-class PlanCreateRequest(BaseModel):
+class PlanExtra(BaseModel):
+    """What is needed to reopen a plan exactly: its settings, and the file it was made from."""
+
+    start_term_parity: Literal["odd", "even"] = "odd"
+    algorithm: str = Field(default="", max_length=64)
+    custom_csv: str | None = Field(default=None, max_length=2_000_000)
+    custom_name: str = Field(default="", max_length=300)
+    custom_institution: str = Field(default="", max_length=300)
+
+
+class PlanCreateRequest(PlanExtra):
     title: str = Field(min_length=1, max_length=120)
     curriculum_id: str
     passed_courses: list[str] = Field(default_factory=list)
@@ -211,7 +221,7 @@ class PlanCreateRequest(BaseModel):
     notes: str = ""
 
 
-class PlanOut(BaseModel):
+class PlanOut(PlanExtra):
     id: int
     title: str
     curriculum_id: str

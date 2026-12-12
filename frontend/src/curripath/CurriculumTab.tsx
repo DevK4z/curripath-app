@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Database,
+  Download,
   Search,
   Trash2,
   Upload,
@@ -16,6 +17,7 @@ import {
   type UserInfo,
 } from './client';
 import { HasseView } from './HasseView';
+import { coursesThroughTerm, SAMPLE_CSV } from './workspaceStorage';
 
 interface CurriculumTabProps {
   curricula: CurriculumSummary[];
@@ -86,7 +88,18 @@ export function CurriculumTab({
     }
   }
 
+  function downloadSample() {
+    // BOM để Excel trên Windows đọc đúng tiếng Việt.
+    const url = URL.createObjectURL(new Blob(['\ufeff' + SAMPLE_CSV], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ctdt-mau.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function handleDeleteCurriculum(id: string) {
+    if (!window.confirm('Xóa CTĐT này khỏi danh mục?')) return;
     try {
       await apiClient.deleteCurriculum(id);
       setUploadMsg({ kind: 'ok', text: 'Đã xóa CTĐT tùy chỉnh khỏi danh mục.' });
@@ -102,6 +115,7 @@ export function CurriculumTab({
     return c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
   });
 
+  const maxTerm = Math.max(0, ...(activeCurriculum?.courses ?? []).map((c) => c.recommended_term ?? 0));
   const activeSummary = curricula.find((c) => c.id === activeCurriculum?.id);
 
   return (
@@ -208,6 +222,19 @@ export function CurriculumTab({
                 </>
               )}
             </div>
+            <details className="text-[11px] text-[var(--text-secondary)]">
+              <summary className="cursor-pointer">Định dạng tệp và tệp mẫu</summary>
+              <ul className="list-disc pl-4 mt-1.5 flex flex-col gap-0.5">
+                <li>Bắt buộc: <code>code</code>, <code>name</code>, <code>credits</code>.</li>
+                <li><code>prereqs</code>, <code>coreqs</code>, <code>skills</code>: nhiều giá trị cách nhau bằng dấu <code>;</code></li>
+                <li><code>parity</code>: <code>odd</code> (kỳ lẻ), <code>even</code> (kỳ chẵn) hoặc <code>any</code>.</li>
+                <li><code>elective_group</code> và <code>elective_required</code>: nhóm tự chọn và số môn cần học.</li>
+                <li><code>recommended_term</code>: học kỳ theo kế hoạch chuẩn.</li>
+              </ul>
+              <button type="button" onClick={downloadSample} className="viz-tool mt-1.5">
+                <Download size={12} /> Tải tệp mẫu (.csv)
+              </button>
+            </details>
             {uploadMsg && (
               <div
                 className={`text-[11px] rounded-md px-2.5 py-1.5 flex items-start gap-1.5 ${
@@ -246,19 +273,22 @@ export function CurriculumTab({
               className="w-full h-8 pl-8 pr-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] text-xs"
             />
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              const sem1 = (activeCurriculum?.courses ?? [])
-                .filter((c) => c.recommended_term === 1)
-                .map((c) => c.code);
-              onSetPassed(sem1);
-            }}
-            className="viz-tool text-[11px]"
-            title="Đánh dấu đã hoàn thành các môn Kỳ 1"
+          <select
+            value=""
+            aria-label="Đánh dấu đã học theo kế hoạch chuẩn"
+            title="Đánh dấu đã học mọi môn theo kế hoạch chuẩn tới hết kỳ được chọn"
+            disabled={!activeCurriculum || maxTerm === 0}
+            onChange={(e) =>
+              activeCurriculum &&
+              onSetPassed(coursesThroughTerm(activeCurriculum.courses, activeCurriculum.elective_groups, Number(e.target.value)))
+            }
+            className="h-8 rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] px-1.5 text-[11px]"
           >
-            + Kỳ 1
-          </button>
+            <option value="">Đã học hết…</option>
+            {Array.from({ length: maxTerm }, (_, i) => (
+              <option key={i} value={i + 1}>Kỳ {i + 1}</option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={() => onSetPassed([])}

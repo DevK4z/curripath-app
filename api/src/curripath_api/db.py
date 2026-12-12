@@ -99,6 +99,10 @@ class Database:
                 );
                 """
             )
+            # Databases created before plans kept their settings.
+            columns = {str(r["name"]) for r in conn.execute("PRAGMA table_info(plans)")}
+            if "extra_json" not in columns:
+                conn.execute("ALTER TABLE plans ADD COLUMN extra_json TEXT NOT NULL DEFAULT '{}'")
 
     def _seed_defaults(self) -> None:
         now = datetime.now(timezone.utc).isoformat()
@@ -117,16 +121,16 @@ class Database:
                     )
 
             for cid, filename, name, institution in BUILTIN_CURRICULA:
-                exists = conn.execute("SELECT id FROM curricula WHERE id = ?", (cid,)).fetchone()
-                if exists is not None:
-                    continue
                 path = self.data_dir / filename
                 if path.exists():
                     csv_text = path.read_text(encoding="utf-8")
+                    # Upsert, so corrections to the shipped data reach existing databases.
                     conn.execute(
                         """
                         INSERT INTO curricula(id, name, institution, csv_content, is_builtin, created_at)
                         VALUES (?, ?, ?, ?, 1, ?)
+                        ON CONFLICT(id) DO UPDATE SET name = excluded.name,
+                            institution = excluded.institution, csv_content = excluded.csv_content
                         """,
                         (cid, name, institution, csv_text, now),
                     )
@@ -219,13 +223,14 @@ class Database:
         passed_courses: list[str],
         semesters: list[list[str]],
         notes: str,
+        extra: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:
             cur = conn.execute(
                 """
-                INSERT INTO plans(user_id, title, curriculum_id, passed_json, semesters_json, notes, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO plans(user_id, title, curriculum_id, passed_json, semesters_json, notes, created_at, extra_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     user_id,
@@ -235,10 +240,12 @@ class Database:
                     json.dumps(semesters, ensure_ascii=False),
                     notes,
                     now,
+                    json.dumps(extra or {}, ensure_ascii=False),
                 ),
             )
             plan_id = int(cur.lastrowid or 0)
         return {
+            **(extra or {}),
             "id": plan_id,
             "title": title,
             "curriculum_id": curriculum_id,
@@ -252,7 +259,7 @@ class Database:
         with self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT id, title, curriculum_id, passed_json, semesters_json, notes, created_at
+                SELECT id, title, curriculum_id, passed_json, semesters_json, notes, created_at, extra_json
                 FROM plans WHERE user_id = ? ORDER BY id DESC
                 """,
                 (user_id,),
@@ -261,6 +268,7 @@ class Database:
         for r in rows:
             results.append(
                 {
+                    **json.loads(str(r["extra_json"])),
                     "id": int(r["id"]),
                     "title": str(r["title"]),
                     "curriculum_id": str(r["curriculum_id"]),

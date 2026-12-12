@@ -1,0 +1,96 @@
+import type { CourseItem, CurriculumDetail, ElectiveGroupItem, ScheduleResponse } from './client.ts';
+import type { PlannerConfig } from './PlannerTab.tsx';
+
+export const WORKSPACE_KEY = 'curripath.workspace.v1';
+export const DEFAULT_CONFIG: PlannerConfig = {
+  algorithm: 'list_heuristic', maxCourses: 7, maxCredits: 22, startParity: 'odd', useParity: true, useCoreqs: true,
+};
+
+/** Công việc dở dang của một CTĐT: mỗi chương trình có bảng điểm và lộ trình riêng. */
+export interface CurriculumDraft {
+  passed: string[];
+  forced: string[];
+  schedule: ScheduleResponse | null;
+  /** Thiết lập đã dùng để xếp `schedule` (khác với thiết lập đang chỉnh trên thanh công cụ). */
+  scheduledWith: PlannerConfig | null;
+  scheduledFor: string;
+}
+
+export interface StoredWorkspace {
+  version: 1;
+  tab: string;
+  config: PlannerConfig;
+  activeId: string | null;
+  custom: { csv: string; name: string; institution: string } | null;
+  drafts: Record<string, CurriculumDraft>;
+}
+
+export const emptyDraft = (): CurriculumDraft => ({ passed: [], forced: [], schedule: null, scheduledWith: null, scheduledFor: '' });
+export const emptyWorkspace = (): StoredWorkspace => ({
+  version: 1, tab: 'curriculum', config: DEFAULT_CONFIG, activeId: null, custom: null, drafts: {},
+});
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+const browserStorage = (): Store | null => {
+  try { return typeof window === 'undefined' ? null : window.localStorage; } catch { return null; }
+};
+
+export function readWorkspace(storage: Store | null = browserStorage()): StoredWorkspace {
+  try {
+    const saved = JSON.parse(storage?.getItem(WORKSPACE_KEY) ?? 'null') as Partial<StoredWorkspace> | null;
+    if (!saved || saved.version !== 1 || typeof saved.drafts !== 'object' || !saved.drafts) return emptyWorkspace();
+    return { ...emptyWorkspace(), ...saved, config: { ...DEFAULT_CONFIG, ...saved.config } };
+  } catch {
+    return emptyWorkspace();
+  }
+}
+
+export function writeWorkspace(workspace: StoredWorkspace, storage: Store | null = browserStorage()): void {
+  try { storage?.setItem(WORKSPACE_KEY, JSON.stringify(workspace)); } catch { /* Không lưu được thì vẫn dùng tiếp trong phiên này. */ }
+}
+
+const isCodes = (value: unknown): value is string[] => Array.isArray(value) && value.every(x => typeof x === 'string');
+
+/** Bỏ những gì không còn khớp với CTĐT (dữ liệu chương trình có thể đã được cập nhật). */
+export function fitDraft(draft: CurriculumDraft | undefined, curriculum: CurriculumDetail): CurriculumDraft {
+  if (!draft || !isCodes(draft.passed) || !isCodes(draft.forced)) return emptyDraft();
+  const known = new Set(curriculum.courses.map(c => c.code));
+  const scheduleFits = !!draft.schedule && !!draft.scheduledWith && Array.isArray(draft.schedule.semesters) &&
+    draft.schedule.semesters.every(s => isCodes(s) && s.every(c => known.has(c)));
+  return {
+    passed: draft.passed.filter(c => known.has(c)),
+    forced: draft.forced.filter(c => known.has(c)),
+    schedule: scheduleFits ? draft.schedule : null,
+    scheduledWith: scheduleFits ? draft.scheduledWith : null,
+    scheduledFor: scheduleFits ? draft.scheduledFor : '',
+  };
+}
+
+/** Đổi bảng điểm hay ràng buộc thì lộ trình đang hiện không còn khớp nữa. */
+export const scheduleKey = (config: PlannerConfig, passed: string[], forced: string[]) =>
+  JSON.stringify([config, [...passed].sort(), [...forced].sort()]);
+
+/** Các môn đã học nếu đi đúng kế hoạch chuẩn tới hết kỳ `term`; nhóm tự chọn chỉ lấy đủ số môn yêu cầu. */
+export function coursesThroughTerm(courses: CourseItem[], groups: ElectiveGroupItem[], term: number): string[] {
+  const left = new Map(groups.map(g => [g.group_id, g.required_count]));
+  return courses
+    .filter(c => c.recommended_term != null && c.recommended_term <= term)
+    .sort((a, b) => a.recommended_term! - b.recommended_term!)
+    .filter(c => {
+      if (!c.elective_group) return true;
+      const remaining = left.get(c.elective_group) ?? 0;
+      left.set(c.elective_group, remaining - 1);
+      return remaining > 0;
+    })
+    .map(c => c.code);
+}
+
+export const SAMPLE_CSV = `code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,skills,recommended_term
+TOAN1,Giải tích 1,4,,,odd,,,math,1
+LT1,Nhập môn lập trình,3,,,odd,,,programming,1
+TH1,Thực hành lập trình,1,,LT1,any,,,programming,1
+CTDL,Cấu trúc dữ liệu và giải thuật,4,LT1,,even,,,algorithms,2
+TRR,Toán rời rạc,3,TOAN1,,even,,,math,2
+HM,Học máy,3,CTDL;TRR,,odd,TUCHON,1,ml;python,3
+WEB,Phát triển web,3,CTDL,,odd,TUCHON,1,web;cloud,3
+`;
