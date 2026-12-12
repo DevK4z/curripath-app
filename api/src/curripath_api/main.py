@@ -22,9 +22,10 @@ from curripath_core import (
     find_mixed_cycle,
     load_curriculum_csv,
     load_curriculum_xlsx,
+    load_transcript,
     missing_prerequisites,
-    recommend_electives_exact,
     recommend_electives_greedy,
+    recommend_electives_ilp,
     schedule_branch_and_bound,
     schedule_coffman_graham,
     schedule_hu,
@@ -58,7 +59,9 @@ from .schemas import (
     ScheduleResponse,
     SkillCoverOut,
     TokenResponse,
+    TranscriptResponse,
     UserOut,
+    ValidationIssueOut,
     ValidateCurriculumResponse,
 )
 
@@ -98,13 +101,22 @@ def _curriculum_to_detail(
     )
 
 
+def _credits_to_graduate(cur: Curriculum) -> int:
+    """Mandatory courses plus the required number of electives of each group, the lightest ones."""
+    total: int = sum(c.credits for c in cur.courses if c.elective_group is None)
+    for group in cur.elective_groups:
+        options = sorted(c.credits for c in cur.courses if c.elective_group == group.group_id)
+        total += sum(options[: group.required_count])
+    return total
+
+
 def _curriculum_to_summary(cid: str, cur: Curriculum, is_builtin: bool) -> CurriculumSummaryOut:
     return CurriculumSummaryOut(
         id=cid,
         name=cur.name,
         institution=cur.institution,
         course_count=len(cur.courses),
-        total_credits=sum(c.credits for c in cur.courses),
+        total_credits=_credits_to_graduate(cur),
         elective_group_count=len(cur.elective_groups),
         is_builtin=is_builtin,
     )
@@ -421,6 +433,37 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
             topo_order=list(layout.topo_order),
         )
 
+    # --- F3: Transcript import ---
+    @app.post("/api/v1/curricula/{curriculum_id}/transcript", response_model=TranscriptResponse)
+    async def import_transcript(
+        curriculum_id: str,
+        file: UploadFile = File(...),
+        custom_csv: UploadFile | None = File(None),
+    ) -> TranscriptResponse:
+        raw = await _read_bounded_upload(file)
+        custom = (await _read_bounded_upload(custom_csv)).decode("utf-8") if custom_csv else None
+        cur = _resolve_curriculum(db, curriculum_id, custom)
+        try:
+            res = load_transcript(raw, cur, filename=file.filename or "bang-diem.csv")
+        except CurriculumValidationError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": "Không đọc được bảng điểm.",
+                    "issues": [
+                        {"row": i.row, "field": i.field, "message": i.message} for i in exc.issues
+                    ],
+                },
+            ) from exc
+        return TranscriptResponse(
+            passed=list(res.passed),
+            failed=list(res.failed),
+            pending=list(res.pending),
+            unknown_codes=list(res.unknown_codes),
+            issues=[ValidationIssueOut(row=i.row, field=i.field, message=i.message) for i in res.issues],
+            has_grades=res.has_grades,
+        )
+
     # --- F3: Optimal Semester Scheduling ---
     @app.post("/api/v1/curricula/{curriculum_id}/schedule", response_model=ScheduleResponse)
     def run_schedule(curriculum_id: str, body: ScheduleRequest) -> ScheduleResponse:
@@ -481,7 +524,7 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
         greedy = recommend_electives_greedy(
             cur, target, passed=passed_set, electives_only=body.electives_only
         )
-        exact = recommend_electives_exact(
+        exact = recommend_electives_ilp(
             cur,
             target,
             passed=passed_set,
@@ -538,6 +581,7 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
                 gap=exact.gap,
                 runtime_ms=round(exact.runtime_ms, 3),
                 algorithm=exact.algorithm,
+                lp_bound=exact.lp_bound,
             ),
             missing_prerequisites=missing,
             bipartite_edges=bipartite_edges,

@@ -1,43 +1,70 @@
-code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,skills,recommended_term
-PHI1006,Triết học Mác - Lênin,3,,,odd,,,critical_thinking,1
-MAT1093,Đại số (Đại số tuyến tính),4,,,odd,,,math;linear_algebra,1
-MAT1041,Giải tích 1,4,,,odd,,,math;calculus,1
-INT1008,Nhập môn lập trình,3,,,odd,,,c_cpp;programming,1
-INT1007,Giới thiệu về Công nghệ thông tin,3,,,odd,,,cs_fundamentals;git,1
-FLF1107,Tiếng Anh B1,5,,,any,,,english,1
-PEC1008,Kinh tế chính trị Mác - Lênin,2,PHI1006,,even,,,economics,2
-MAT1042,Giải tích 2,4,MAT1041,,even,,,math;calculus,2
-EPN1095,Vật lý đại cương 1,2,MAT1041,,even,,,physics,2
-INT2215,Lập trình nâng cao,4,INT1008,,even,,,c_cpp;programming;memory_management,2
-INT1050,Toán học rời rạc,4,MAT1093;INT1008,,even,,,discrete_math;graph_theory;logic,2
-FLF1108,Tiếng Anh B2,5,FLF1107,,any,,,english;technical_writing,2
-MAT1101,Xác suất thống kê,3,MAT1042;MAT1093,,odd,,,probability;statistics,3
-INT2210,Cấu trúc dữ liệu và Giải thuật,4,INT2215;INT1050,,odd,,,dsa;algorithms;c_cpp,3
-INT2204,Lập trình hướng đối tượng,3,INT1008,,odd,,,oop;java;software_design,3
-INT2212,Kiến trúc máy tính,4,INT1008,,odd,,,computer_architecture;assembly;hardware,3
-HIS1001,Lịch sử Đảng Cộng sản Việt Nam,2,PEC1008,,odd,,,humanities,3
-INT2206,Nguyên lý Hệ điều hành,3,INT2212;INT2210,,even,,,os;linux;concurrency,4
-INT2211,Cơ sở dữ liệu,4,INT2210;INT1050,,even,,,sql;databases;data_modeling,4
-INT2213,Mạng máy tính,4,INT2212,,even,,,networking;tcp_ip,4
-INT2208,Công nghệ phần mềm,3,INT2204,INT2211,even,,,software_engineering;agile;testing,4
-INT2214,Nguyên lý ngôn ngữ lập trình,3,INT2210;INT1050,,even,,,compilers;functional_programming,4
-POL1001,Tư tưởng Hồ Chí Minh,2,HIS1001,,even,,,humanities,4
-INT3401,Trí tuệ nhân tạo,3,INT2210;MAT1101,,odd,,,ai;python;search,5
-INT3110,Phân tích và Thiết kế hướng đối tượng,3,INT2204;INT2208,,odd,,,uml;software_design,5
-INT3306,Phát triển ứng dụng Web,3,INT2211;INT2213,,any,,,web;javascript;rest_api,5
-INT3209,Khai phá dữ liệu,3,INT2211;MAT1101,,odd,,,data_mining;python;sql,5
-INT3103,Tối ưu hóa,3,MAT1093;MAT1042;INT2210,,odd,,,optimization;algorithms,5
-INT3405,Học máy (Machine Learning),3,INT3401;MAT1101;MAT1093,,even,,,ml;python;scikit_learn,6
-INT3307,An toàn và An ninh mạng,3,INT2213;INT2206,,even,,,security;cryptography;networking,6
-INT3111,Quản lý dự án phần mềm,3,INT2208,,even,,,project_management;agile,6
-INT3507,Tương tác người - máy,3,INT2208,,even,,,ui_ux;frontend,6
-INT3406,Xử lý ngôn ngữ tự nhiên,3,INT3405,,odd,G_CS_AI,2,nlp;deep_learning;llm;python,7
-INT3404,Xử lý ảnh và Thị giác máy tính,3,INT3405;MAT1093,,odd,G_CS_AI,2,computer_vision;deep_learning;python,7
-INT3412,Học sâu (Deep Learning),3,INT3405,,even,G_CS_AI,2,deep_learning;pytorch;ml,7
-INT3415,Hệ gợi ý và Truy hồi thông tin,3,INT3209;INT3405,,even,G_CS_AI,2,recsys;search;data_mining,7
-INT3310,Điện toán đám mây,3,INT2206;INT2213,,odd,G_CS_SYS,2,cloud;docker;devops;linux,7
-INT3309,Hệ thống phân tán,3,INT2206;INT2213;INT2210,,even,G_CS_SYS,2,distributed_systems;concurrency;cloud,7
-INT3120,Phát triển ứng dụng Di động,3,INT2204;INT3306,,any,G_CS_SYS,2,mobile;rest_api;ui_ux,7
-INT3315,Kiểm thử và Đảm bảo chất lượng PM,3,INT2208,,odd,G_CS_SYS,2,testing;ci_cd;software_engineering,7
-INT3901,Thực tập chuyên ngành,3,INT2208;INT3401,,odd,,,industry_experience;teamwork,7
-INT4050,Khóa luận tốt nghiệp Khoa học máy tính,10,INT3901;INT3405,,even,,,research;system_design;technical_writing,8
+code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,skills,recommended_term,derived_prereqs
+PHI1006,Triết học Mác - Lênin,3,,,any,,,critical_thinking,,
+PEC1008,Kinh tế chính trị Mác - Lênin,2,PHI1006,,any,,,economics,,
+PHI1002,Chủ nghĩa xã hội khoa học,2,,,any,,,humanities,,
+HIS1001,Lịch sử Đảng Cộng sản Việt Nam,2,,,any,,,humanities,,
+POL1001,Tư tưởng Hồ Chí Minh,2,,,any,,,humanities,,
+FLF1107,Tiếng Anh B1,5,,,any,,,english,,
+FLF1108,Tiếng Anh B2,5,FLF1107,,any,,,english,,FLF1107
+THL1057,Nhà nước và pháp luật đại cương,2,,,any,,,law,,
+INT1009,Tin học cơ sở,3,,,any,,,cs_fundamentals,,
+MAT1093,Đại số,4,,,any,,,math;linear_algebra,,
+MAT1041,Giải tích 1,4,,,any,,,math;calculus,,
+MAT1042,Giải tích 2,4,MAT1041,,any,,,math;calculus,,
+EPN1095,Vật lý đại cương 1,2,,,any,,,physics,,
+EPN1096,Vật lý đại cương 2,2,EPN1095,,any,,,physics,,
+INT1008,Nhập môn lập trình,3,,,any,,,programming;c_cpp,,
+ELT2035,Tín hiệu và hệ thống,3,MAT1041,,any,,,signal_processing,,
+INT2210,Cấu trúc dữ liệu và giải thuật,4,INT1008,,any,,,dsa;algorithms,,
+MAT1101,Xác suất thống kê,3,MAT1041,,any,,,probability;statistics,,
+INT2215,Lập trình nâng cao,4,INT1008,,any,,,programming;c_cpp;debugging,,
+INT2211,Cơ sở dữ liệu,4,,,any,,,sql;databases;data_modeling,,
+INT2212,Kiến trúc máy tính,4,INT1008,,any,,,computer_architecture;hardware,,
+INT1050,Toán học rời rạc,4,,,any,,,discrete_math;logic;graph_theory,,
+INT2214,Nguyên lý hệ điều hành,4,INT2212,,any,,,os;linux;concurrency,,
+INT2213,Mạng máy tính,4,INT1008,,any,,,networking;tcp_ip,,
+INT2204,Lập trình hướng đối tượng,3,INT1008,,any,,,oop;java;software_design,,
+INT2208,Công nghệ phần mềm,3,INT1008,,any,,,software_engineering;agile,,
+INT3131,Dự án khoa học (hoặc INT3132 Dự án công nghệ),3,INT2215,,any,,,teamwork;research,,
+INT3401E,Trí tuệ nhân tạo,3,INT2210,,any,,,ai;search,,
+INT3011E,Các vấn đề hiện đại trong KHMT,3,INT1009,,any,,,research,,
+INT3425,Khoa học dữ liệu,3,MAT1101,,any,,,data_science;python;data_analysis,,
+INT3405E,Học máy,3,MAT1101,,any,,,ml;python,,
+INT4002,Thực tập doanh nghiệp,3,INT1009;INT2210,,any,,,industry_experience;teamwork,,INT2210
+INT4050,Khóa luận tốt nghiệp,7,INT3131;INT3401E;INT3011E;INT3425;INT3405E;INT4002,,any,,,research;technical_writing,8,INT3401E;INT3011E;INT3425;INT3405E;INT4002
+INT3105,Kiến trúc phần mềm,3,INT2204,,any,CHUYEN_SAU,7,software_design;system_design,,
+INT3117,Kiểm thử và đảm bảo chất lượng phần mềm,3,INT2204,,any,CHUYEN_SAU,7,testing;software_engineering,,
+INT3133,Kỹ nghệ yêu cầu,3,INT2204,,any,CHUYEN_SAU,7,software_engineering;communication,,
+INT3111,Quản lý dự án phần mềm,3,INT2208,,any,CHUYEN_SAU,7,project_management;agile,,
+INT3120,Phát triển ứng dụng di động,3,INT2204,,any,CHUYEN_SAU,7,mobile;frontend,,
+INT3306,Phát triển ứng dụng Web,3,INT2204;INT2211,,any,CHUYEN_SAU,7,web;frontend;javascript;rest_api,,
+INT3323,Phát triển ứng dụng Internet of Things,3,INT2204;INT2213,,any,CHUYEN_SAU,7,iot;embedded,,
+INT3326E,Phát triển ứng dụng điện toán đám mây,3,INT1008,,any,CHUYEN_SAU,7,cloud;docker;devops,,
+INT3402E,Chương trình dịch,3,INT2210,,any,CHUYEN_SAU,7,compilers,,
+INT3414,Chuyên đề Công nghệ,3,INT1009,,any,CHUYEN_SAU,7,industry_experience,,
+INT3505E,Kiến trúc hướng dịch vụ,3,INT2204,,any,CHUYEN_SAU,7,system_design;rest_api;distributed_systems,,
+INT3231,Công nghệ Blockchain,4,INT2211,,any,CHUYEN_SAU,7,blockchain;distributed_systems,,
+INT3319,Điện toán đám mây,3,INT2213,,any,CHUYEN_SAU,7,cloud;distributed_systems,,
+INT3230E,Mật mã và An toàn thông tin,4,INT1050,,any,CHUYEN_SAU,7,cryptography;security,,
+INT3307E,An toàn và an ninh mạng,3,INT2213,,any,CHUYEN_SAU,7,security;networking,,
+INT3417,Thiết kế và Triển khai các Hệ thống ứng dụng Học máy,3,INT3405E,,any,CHUYEN_SAU,7,ml;devops;system_design,,
+INT3229E,Kỹ thuật và công nghệ dữ liệu lớn,4,INT2211,,any,CHUYEN_SAU,7,big_data;data_engineering;distributed_systems,,
+INT3121,Các chuyên đề trong KHMT,3,INT1009,,any,CHUYEN_SAU,7,research,,
+INT2044E,Lý thuyết thông tin,3,MAT1101,,any,CHUYEN_SAU,7,math;signal_processing,,
+INT3423E,Tin sinh học ứng dụng,3,INT2215,,any,CHUYEN_SAU,7,biology;data_analysis,,
+INT3406,Xử lý ngôn ngữ tự nhiên,3,INT2210,,any,CHUYEN_SAU,7,nlp,,
+INT3411,Xử lý tiếng nói,3,INT2210,,any,CHUYEN_SAU,7,nlp;signal_processing,,
+INT3123,Các thuật toán đồ thị và ứng dụng,3,INT2210,,any,CHUYEN_SAU,7,graph_theory;algorithms,,
+INT3419,Phân tích Dữ liệu không gian và Ứng dụng,3,INT3405E,,any,CHUYEN_SAU,7,data_analysis;data_visualization,,
+INT3420E,Học sâu và Ứng dụng,3,INT3405E,,any,CHUYEN_SAU,7,deep_learning;python,,
+INT3137,Phân tích dữ liệu trực quan,3,INT3405E,,any,CHUYEN_SAU,7,data_visualization;data_analysis,,
+INT3421,Khoa học thần kinh,3,INT2210,,any,CHUYEN_SAU,7,ai,,
+INT3424,Tác tử thông minh và Rô-bốt,3,INT2210,,any,CHUYEN_SAU,7,robotics;ai,,
+INT3403,Đồ họa máy tính,3,INT2210,,any,CHUYEN_SAU,7,computer_graphics,,
+INT3404E,Xử lý ảnh,3,INT2210,,any,CHUYEN_SAU,7,computer_vision,,
+INT3412E,Thị giác máy,3,INT2210,,any,CHUYEN_SAU,7,computer_vision;deep_learning,,
+INT2041,Tương tác người máy,3,INT2210,,any,CHUYEN_SAU,7,ui_ux;design,,
+UET1002,Kỹ năng khởi nghiệp,2,,,any,BO_TRO,2,entrepreneurship,,
+INT3418,Thuật toán nâng cao và ứng dụng,3,INT2210,,any,BO_TRO,2,algorithms;competitive_prog,,
+INT3102,Phương pháp tính,3,MAT1093;MAT1042,,any,BO_TRO,2,math;optimization,,
+INT3103,Tối ưu hóa,3,INT1050,,any,BO_TRO,2,optimization,,

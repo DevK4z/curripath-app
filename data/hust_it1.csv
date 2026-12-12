@@ -1,44 +1,64 @@
 code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,skills,recommended_term
-SSH1111,Triết học Mác - Lênin,3,,,odd,,,critical_thinking,1
-MI1111,Giải tích 1,4,,,odd,,,math;calculus,1
+FL1131,Tiếng Anh I,4,,,odd,,,english,1
+MI1111,Giải tích I,4,,MI1141,odd,,,math;calculus,1
 MI1141,Đại số,4,,,odd,,,math;linear_algebra,1
-IT1110,Tin học đại cương,4,,,odd,,,c_cpp;programming,1
-IT2000,Nhập môn Công nghệ thông tin và TT,3,,,odd,,,cs_fundamentals;git,1
-SSH1121,Kinh tế chính trị Mác - Lênin,2,SSH1111,,even,,,economics,2
-MI1121,Giải tích 2,3,MI1111,,even,,,math;calculus,2
-MI1131,Giải tích 3,3,MI1111;MI1141,,even,,,math;series_transforms,2
-PH1110,Vật lý đại cương 1,3,MI1111,,even,,,physics,2
-IT3020,Toán rời rạc,3,MI1141;IT1110,,even,,,discrete_math;graph_theory;logic,2
-IT3210,Lập trình C cơ bản,2,IT1110,,even,,,c_cpp;memory_management,2
-MI2020,Xác suất thống kê,3,MI1121;MI1141,,odd,,,probability;statistics,3
-IT3011,Cấu trúc dữ liệu và Thuật toán,3,IT3210;IT3020,,odd,,,dsa;algorithms;c_cpp,3
-IT3030,Kiến trúc máy tính,3,IT1110,,odd,,,computer_architecture;assembly;hardware,3
-IT3100,Lập trình hướng đối tượng,2,IT3210,,odd,,,oop;java;software_design,3
-IT3040,Kỹ thuật lập trình,2,IT3210,IT3011,odd,,,c_cpp;debugging;testing,3
-SSH1141,Lịch sử Đảng Cộng sản Việt Nam,2,SSH1121,,odd,,,humanities,3
-IT3070,Nguyên lý Hệ điều hành,3,IT3030;IT3011,,even,,,os;linux;concurrency,4
-IT3080,Mạng máy tính,3,IT3030,,even,,,networking;tcp_ip,4
-IT3090,Cơ sở dữ liệu,3,IT3011;IT3020,,even,,,sql;databases;data_modeling,4
-IT3170,Thuật toán ứng dụng,2,IT3011;IT3020,,even,,,algorithms;optimization;competitive_prog,4
-IT3150,Project 1,2,IT3011;IT3100,,even,,,teamwork;software_design,4
-SSH1151,Tư tưởng Hồ Chí Minh,2,SSH1141,,even,,,humanities,4
-IT3160,Nhập môn Trí tuệ nhân tạo,3,IT3011;MI2020,,odd,,,ai;python;search,5
-IT3180,Nhập môn Công nghệ phần mềm,3,IT3100;IT3090,,odd,,,software_engineering;agile,5
-IT3190,Nhập môn Học máy và Khai phá dữ liệu,3,MI2020;MI1141,IT3160,odd,,,ml;data_mining;python,5
-IT4015,Nhập môn An toàn thông tin,3,IT3080;IT3020,,odd,,,security;cryptography,5
-IT4409,Công nghệ Web và Dịch vụ trực tuyến,3,IT3090;IT3080,,any,,,web;javascript;rest_api,5
-IT3930,Project 2,2,IT3150,IT3180,odd,,,system_design;teamwork,5
-IT4062,Lập trình mạng,3,IT3080;IT3070,,even,,,networking;sockets;c_cpp,6
-IT4172,Xử lý tín hiệu và Ảnh số,3,MI1131;IT3011,,even,,,computer_vision;signal_processing,6
-IT4593,Nhập môn Kỹ thuật truyền thông,3,IT3080,,even,,,networking;distributed_systems,6
-IT3940,Project 3,3,IT3930;IT3190,,even,,,research;system_design,6
-IT4772,Xử lý ngôn ngữ tự nhiên,3,IT3190,,odd,G_IT1_AI,2,nlp;deep_learning;llm;python,7
-IT4611,Các hệ thống phân tán và Ứng dụng,3,IT3070;IT3080;IT4062,,odd,G_IT1_SYS,2,distributed_systems;concurrency;cloud,7
-IT4663,Lập trình song song và Điện toán hiệu năng cao,3,IT3030;IT3070;IT3170,,even,G_IT1_SYS,2,hpc;concurrency;c_cpp,7
-IT4930,Học sâu và Ứng dụng,3,IT3190,,odd,G_IT1_AI,2,deep_learning;pytorch;ml,7
-IT4931,Thị giác máy tính nâng cao,3,IT3190;IT4172,,even,G_IT1_AI,2,computer_vision;deep_learning;python,7
-IT4868,Kỹ thuật Dữ liệu lớn,3,IT3090;IT3190,,even,G_IT1_AI,2,big_data;data_engineering;sql,7
-IT4441,Giao diện và Trải nghiệm người dùng,3,IT3180;IT4409,,any,G_IT1_SYS,2,ui_ux;frontend;web,7
-IT4866,Điện toán đám mây và Container,3,IT3070;IT3080,,odd,G_IT1_SYS,2,cloud;docker;devops;linux,7
-IT4991,Thực tập kỹ thuật,2,IT3940,,odd,,,industry_experience;teamwork,7
-IT4995,Đồ án tốt nghiệp Cử nhân KHMT,6,IT3940;IT4991,,even,,,research;system_design;technical_writing,8
+IT2000,Nhập môn CNTT và TT,3,,,odd,,,cs_fundamentals,1
+IT1108,Nhập môn lập trình,4,,,odd,,,programming;c_cpp,1
+EM1170,Pháp luật đại cương,2,,,even,,,law,2
+FL1132,Tiếng Anh II,4,,,even,,,english,2
+MI1121,Giải tích II,3,MI1111,,even,,,math;calculus,2
+IT3020,Toán rời rạc,3,IT1108,,even,,,discrete_math;graph_theory;logic,2
+IT2022,Thống kê ứng dụng và quy hoạch thực nghiệm,3,,,even,,,statistics;data_analysis,2
+IT3011,Cấu trúc dữ liệu và thuật toán,2,IT1108,,even,,,dsa;algorithms,2
+SSH1111,Triết học Mác - Lênin,3,,,odd,,,critical_thinking,3
+MI1131,Giải tích III,3,MI1111;MI1141,MI1121,odd,,,math;calculus,3
+MI2020,Xác suất thống kê,3,MI1111;MI1121,,odd,,,probability;statistics,3
+PH1120,Vật lý đại cương II,3,,,odd,,,physics,3
+MI3052,Nhập môn các phương pháp tối ưu,2,MI1111;MI1121;MI1141,,odd,,,optimization;math,3
+IT3030,Kiến trúc máy tính,3,IT1108;IT2000,,odd,,,computer_architecture;hardware,3
+IT3100,Lập trình hướng đối tượng,2,IT1108,,odd,,,oop;java;software_design,3
+SSH1121,Kinh tế chính trị Mác - Lênin,2,,,even,,,economics,4
+IT3040,Kỹ thuật lập trình,2,IT1108;IT3011;IT3100,,even,,,c_cpp;debugging;testing,4
+IT3070,Nguyên lý hệ điều hành,3,IT1108,,even,,,os;linux;concurrency,4
+IT3080,Mạng máy tính,3,IT1108,,even,,,networking;tcp_ip,4
+IT2030,Technical Writing and Presentation,3,,,even,,,technical_writing;communication,4
+SSH1131,Chủ nghĩa xã hội khoa học,2,,,odd,,,humanities,5
+IT3090,Cơ sở dữ liệu,3,IT3011,,odd,,,sql;databases;data_modeling,5
+IT3170,Thuật toán ứng dụng,2,IT3011,,odd,,,algorithms;optimization;competitive_prog,5
+IT3180,Nhập môn Công nghệ phần mềm,3,IT3100,,odd,,,software_engineering;agile,5
+IT3150,Project I,2,IT1108;IT3011,,odd,,,teamwork;software_design,5
+IT3160,Nhập môn Trí tuệ nhân tạo,3,IT3011,,odd,,,ai;search,5
+IT4930,Nhập môn Khoa học dữ liệu,2,IT3011;IT3040;IT3090,IT3190,odd,,,data_science;python,5
+SSH1141,Lịch sử Đảng Cộng sản Việt Nam,2,,,even,,,humanities,6
+IT4653,Học sâu và ứng dụng,2,MI1111;MI1141;MI2020;IT3190,,even,,,deep_learning;ml;python,6
+IT3120,Phân tích và thiết kế hệ thống,2,IT3090,IT3100,even,,,system_design;software_design,6
+IT4015,Nhập môn An toàn thông tin,3,IT3020;IT3070,IT3080,even,,,security;cryptography,6
+IT3190,Nhập môn Học máy và khai phá dữ liệu,3,IT3011;IT3160,,even,,,ml;data_mining;python,6
+IT3930,Project II,2,IT3150,,even,,,teamwork;research,6
+IT4991,Thực tập kỹ thuật,2,IT3150,,even,,,industry_experience;teamwork,6
+SSH1151,Tư tưởng Hồ Chí Minh,2,,,odd,,,humanities,7
+IT3940,Project III,3,IT3930,,odd,,,research;system_design,7
+IT4244,Quản trị dự án công nghệ thông tin,2,IT3180,,even,,,project_management;teamwork,8
+IT4995,Đồ án tốt nghiệp,6,IT4991,,even,,,research;technical_writing,8
+IT4409,Công nghệ Web và dịch vụ trực tuyến,3,IT3090;IT3100,,even,MODUN_4_5,2,web;javascript;rest_api;frontend,6
+IT4663,Tối ưu lập kế hoạch,3,IT3011;IT3020,,even,MODUN_4_5,2,optimization;algorithms,6
+IT4490,Thiết kế và xây dựng phần mềm,3,IT3180;IT3120,,odd,MODUN_1_2_3_3TC,2,software_design;software_engineering;oop,7
+IT4441,Giao diện và trải nghiệm người dùng,3,IT3180,,odd,MODUN_1_2_3_3TC,2,ui_ux;frontend;design,7
+IT4501,Đảm bảo chất lượng phần mềm,2,IT2000;IT3180,,odd,MODUN_1_2_3_2TC,2,testing;software_engineering,7
+IT4785,Phát triển ứng dụng cho thiết bị di động,2,IT1108,,odd,MODUN_1_2_3_2TC,2,mobile;frontend,7
+IT4350,Kiến trúc các hệ thống thông tin và ứng dụng,3,,,odd,MODUN_1_2_3_3TC,2,system_design;enterprise_architecture,7
+IT4611,Các hệ thống phân tán và ứng dụng,2,,,odd,MODUN_1_2_3_2TC,2,distributed_systems;cloud;concurrency,7
+IT4341,Hệ trợ giúp quyết định,2,IT3090,,odd,MODUN_1_2_3_2TC,2,optimization;decision_support,7
+IT4863,Tìm kiếm thông tin,3,MI1141;MI2020;IT3011,,odd,MODUN_1_2_3_3TC,2,nlp;search;data_mining,7
+IT4818,Phân tích nghiệp vụ thông minh,2,IT3100,,odd,MODUN_1_2_3_2TC,2,business_intelligence;sql,7
+IT4931,Lưu trữ và xử lý dữ liệu lớn,3,,,odd,MODUN_1_2_3_3TC,2,big_data;distributed_systems;data_engineering,7
+IT5425,Quản trị dữ liệu và trực quan hóa,2,,,odd,MODUN_1_2_3_2TC,2,data_visualization;data_engineering;sql,7
+IT4906,Tính toán tiến hóa,3,IT3170,,odd,MODUN_1_2_3_3TC,2,optimization;ai,7
+IT4788,Phát triển ứng dụng đa nền tảng,3,IT3100,,odd,MODUN_4_5,2,mobile;web;frontend,7
+IT4613,Hệ gợi ý,3,IT3011;IT3040;IT3120,,odd,MODUN_4_5,2,recommender_systems;ml;data_mining,7
+EM1010,Quản trị học đại cương,2,,,any,BO_TRO_XH,3,management,
+EM1180,Văn hóa kinh doanh và tinh thần khởi nghiệp,2,,,any,BO_TRO_XH,3,entrepreneurship;management,
+ED3280,Tâm lý học ứng dụng,2,,,any,BO_TRO_XH,3,psychology;communication,
+ED3220,Kỹ năng mềm,2,,,any,BO_TRO_XH,3,communication;teamwork,
+ET3262,Tư duy công nghệ và thiết kế kỹ thuật,2,,,any,BO_TRO_XH,3,design_thinking;hardware,
+TEX3123,Thiết kế mỹ thuật công nghiệp,2,,,any,BO_TRO_XH,3,design;design_thinking,

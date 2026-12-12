@@ -97,6 +97,8 @@ class SkillCoverResult:
     gap: float | None
     runtime_ms: float
     algorithm: str
+    lp_bound: float | None = None
+    nodes_explored: int = 0
 
 
 @dataclass(frozen=True)
