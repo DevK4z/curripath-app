@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import itertools
 import math
+import random
 import time
 from collections import deque
-from dataclasses import dataclass
-from typing import AbstractSet, Sequence
+from dataclasses import dataclass, replace
+from typing import AbstractSet, Callable, Iterator, Mapping, Sequence
 
 from .graph import (
     CycleError,
@@ -139,54 +140,236 @@ def is_outtree_forest(nodes: Sequence[str], edges: Sequence[tuple[str, str]]) ->
     return True
 
 
+class _SelectionTimeout(Exception):
+    """Raised when enumerating elective selections runs past its deadline."""
+
+
+_NO_SELECTION = (
+    "Không có cách chọn nào lấy đúng số môn yêu cầu của từng nhóm tự chọn "
+    "(kể cả môn tiên quyết và song hành kéo theo)."
+)
+
+
+def _elective_group_specs(
+    curriculum: Curriculum,
+    passed: AbstractSet[str],
+    mandatory: AbstractSet[str],
+    max_credits: int | None = None,
+) -> tuple[list[tuple[str, int, list[str]]], str | None]:
+    """Return ([(group_id, courses still needed, candidates)], error) for groups below their quota."""
+    specs: list[tuple[str, int, list[str]]] = []
+    for g in curriculum.elective_groups:
+        members = [c for c in curriculum.courses if c.elective_group == g.group_id]
+        counted = sum(1 for c in members if c.code in passed or c.code in mandatory)
+        needed = g.required_count - counted
+        if needed <= 0:
+            continue
+        cands = [
+            c.code
+            for c in members
+            if c.code not in passed
+            and c.code not in mandatory
+            and (max_credits is None or c.credits <= max_credits)
+        ]
+        if len(cands) < needed:
+            return [], (
+                f"Nhóm tự chọn {g.group_id} cần thêm {needed} môn nhưng chỉ còn {len(cands)} môn khả thi."
+            )
+        specs.append((g.group_id, needed, cands))
+    return specs, None
+
+
+def _iter_elective_selections(
+    curriculum: Curriculum,
+    passed: AbstractSet[str],
+    mandatory: AbstractSet[str],
+    group_specs: Sequence[tuple[str, int, list[str]]],
+    use_coreqs: bool,
+    order: Callable[[str], tuple[int, int, str]] | None = None,
+    deadline: float | None = None,
+    min_terms: Mapping[str, int] | None = None,
+) -> Iterator[set[str]]:
+    """Yield the course sets C' with exactly m_j courses of each elective group, once each.
+
+    Sets that differ only by swapping interchangeable courses (same group, credits, parity, conditions and
+    earliest semester, and no course depends on them) have the same schedules: one of them is yielded.
+
+    Each set contains `mandatory` and is closed under prerequisites (and corequisites). A group whose
+    quota is already reached or passed by `passed` and `mandatory` gets no further course. Choosing a
+    course pulls in its own unpassed prerequisites, and those count towards their groups too.
+    The best course by `order` is tried first in each group, so the first set is the greedy one.
+    """
+    cmap = curriculum.course_map()
+    declared = {g.group_id for g in curriculum.elective_groups}
+    closures = {
+        code: _closure_under_deps(cmap, {code}, passed, use_coreqs)
+        for _, _, cands in group_specs
+        for code in cands
+    }
+
+    def default_order(code: str) -> tuple[int, int, str]:
+        extra = closures[code] - mandatory
+        return len(extra), sum(cmap[x].credits for x in extra), code
+
+    key = order or default_order
+    sequence = [code for _, _, cands in group_specs for code in sorted(cands, key=key)]
+
+    needed_by_others = {
+        dep for c in curriculum.courses for dep in (*c.prereqs, *(c.coreqs if use_coreqs else ()))
+    }
+
+    def kind(code: str) -> object:
+        if code in needed_by_others:
+            return code
+        c = cmap[code]
+        return (
+            c.elective_group,
+            c.credits,
+            c.parity,
+            frozenset(c.prereqs) - passed,
+            frozenset(c.coreqs) - passed if use_coreqs else None,
+            (min_terms or {}).get(code, 1),
+        )
+
+    kinds = {code: kind(code) for code in sequence}
+
+    def group_counts(codes: AbstractSet[str]) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for code in codes:
+            gid = cmap[code].elective_group
+            if gid is not None and gid in declared:
+                counts[gid] = counts.get(gid, 0) + 1
+        return counts
+
+    def extend(
+        pos: int,
+        selected: set[str],
+        left: dict[str, int],
+        excluded: frozenset[str],
+        skipped: frozenset[object],
+    ) -> Iterator[set[str]]:
+        if deadline is not None and time.perf_counter() >= deadline:
+            raise _SelectionTimeout
+        while pos < len(sequence) and sequence[pos] in selected:
+            pos += 1
+        if not any(left.values()):
+            yield selected
+            return
+        available = group_counts({c for c in sequence[pos:] if c not in selected})
+        if any(available.get(gid, 0) < need for gid, need in left.items()):
+            return
+
+        code = sequence[pos]
+        added = closures[code] - selected
+        counts = group_counts(added)
+        if kinds[code] not in skipped and not (added & excluded) and all(left.get(gid, 0) >= n for gid, n in counts.items()):
+            yield from extend(
+                pos + 1,
+                selected | added,
+                {gid: need - counts.get(gid, 0) for gid, need in left.items()},
+                excluded,
+                skipped,
+            )
+        yield from extend(pos + 1, selected, left, excluded | {code}, skipped | {kinds[code]})
+
+    yield from extend(
+        0, set(mandatory), {gid: needed for gid, needed, _ in group_specs}, frozenset(), frozenset()
+    )
+
+
+# Elective selections that branch and bound examines before it stops claiming optimality.
+_MAX_SELECTIONS = 250
+
+
+def _with_quota_warning(
+    curriculum: Curriculum, passed: AbstractSet[str], res: ScheduleResult
+) -> ScheduleResult:
+    """Say so when required or forced courses push a group past its quota m_j."""
+    scheduled = {code for sem in res.semesters for code in sem}
+    over: list[str] = []
+    for g in curriculum.elective_groups:
+        members = {c.code for c in curriculum.courses if c.elective_group == g.group_id}
+        taken = len(members & (scheduled | passed))
+        if taken > g.required_count and members & scheduled:
+            over.append(f"{g.group_id} có {taken} môn (yêu cầu {g.required_count})")
+    if not over:
+        return res
+    return replace(
+        res,
+        warning="Vượt số môn tự chọn yêu cầu do các môn bạn bắt buộc chọn hoặc môn tiên quyết kéo theo: "
+        + "; ".join(over)
+        + ".",
+    )
+
+
+@dataclass(frozen=True)
+class _SimpleSelection:
+    """C' for the textbook algorithms, which see prerequisites and k only."""
+
+    active: list[str]
+    min_depth: int
+    min_size: int
+    has_choice: bool
+
+
 def _select_active_for_simple_sched(
     curriculum: Curriculum,
     passed: AbstractSet[str],
-) -> list[str]:
-    """Select mandatory courses plus shallowest electives needed to satisfy group quotas."""
+) -> _SimpleSelection:
+    """Choose exactly m_j electives per group so that the longest prerequisite chain is shortest.
+
+    The unbounded optimum of a closed set is its largest depth, so the first depth limit that admits a
+    valid choice gives the optimum over all choices (docs/chung-minh.md, section 3).
+    """
     cmap = curriculum.course_map()
     passed_set = set(passed) & set(cmap.keys())
     all_unpassed = [c.code for c in curriculum.courses if c.code not in passed_set]
     if not all_unpassed:
-        return []
+        return _SimpleSelection([], 0, 0, False)
 
     strict_all, _ = _active_edges(curriculum, set(all_unpassed), include_coreqs=False)
-    topo_all = topo_sort_kahn(all_unpassed, strict_all)
-
     depth: dict[str, int] = {}
-    for code in topo_all:
-        prereqs = [p for p in cmap[code].prereqs if p in depth]
-        depth[code] = 1 if not prereqs else 1 + max(depth[p] for p in prereqs)
+    for code in topo_sort_kahn(all_unpassed, strict_all):
+        depth[code] = 1 + max((depth[p] for p in cmap[code].prereqs if p in depth), default=0)
 
-    mandatory_seeds = {
-        c.code for c in curriculum.courses if c.code not in passed_set and c.elective_group is None
-    }
-    selected = _closure_under_deps(cmap, mandatory_seeds, passed_set, use_coreqs=False)
+    seeds = {c.code for c in curriculum.courses if c.code not in passed_set and c.elective_group is None}
+    mandatory = _closure_under_deps(cmap, seeds, passed_set, use_coreqs=False)
+    specs, err = _elective_group_specs(curriculum, passed_set, mandatory)
+    if err is not None:
+        raise ValueError(err)
 
-    for g in curriculum.elective_groups:
-        counted = sum(
-            1
-            for c in curriculum.courses
-            if c.elective_group == g.group_id and (c.code in passed_set or c.code in selected)
-        )
-        needed = max(0, g.required_count - counted)
-        if needed == 0:
-            continue
-        candidates = [
-            c.code
-            for c in curriculum.courses
-            if c.elective_group == g.group_id and c.code not in passed_set and c.code not in selected
-        ]
-        if len(candidates) < needed:
-            raise ValueError(
-                f"Nhóm tự chọn {g.group_id} cần thêm {needed} môn nhưng chỉ còn {len(candidates)} môn khả dụng."
+    def order(code: str) -> tuple[int, int, str]:
+        return depth[code], cmap[code].credits, code
+
+    deadline = time.perf_counter() + 5.0
+    chosen: set[str] | None = None
+    has_choice = False
+    try:
+        for limit in sorted({depth[c] for _, _, cands in specs for c in cands}) or [0]:
+            limited = [(gid, need, [c for c in cands if depth[c] <= limit]) for gid, need, cands in specs]
+            found = _iter_elective_selections(
+                curriculum, passed_set, mandatory, limited, False, order, deadline
             )
-        candidates.sort(key=lambda code: (depth[code], cmap[code].credits, code))
-        selected = _closure_under_deps(
-            cmap, selected | set(candidates[:needed]), passed_set, use_coreqs=False
-        )
-
-    return [c.code for c in curriculum.courses if c.code in selected]
+            chosen = next(found, None)
+            if chosen is not None:
+                break
+        if chosen is not None and specs:
+            every = _iter_elective_selections(
+                curriculum, passed_set, mandatory, specs, False, order, deadline
+            )
+            has_choice = len(list(itertools.islice(every, 2))) > 1
+    except _SelectionTimeout:
+        if chosen is None:
+            raise ValueError("Hết thời gian khi tìm cách chọn môn tự chọn.") from None
+        has_choice = True
+    if chosen is None:
+        raise ValueError(_NO_SELECTION)
+    return _SimpleSelection(
+        active=[c.code for c in curriculum.courses if c.code in chosen],
+        min_depth=max((depth[c] for c in chosen), default=0),
+        min_size=len(mandatory) + sum(need for _, need, _ in specs),
+        has_choice=has_choice,
+    )
 
 
 def schedule_unbounded(
@@ -196,9 +379,10 @@ def schedule_unbounded(
     """T2: Exact longest-path DP schedule when k = infinity and L = infinity."""
     t0 = time.perf_counter()
     try:
-        active = _select_active_for_simple_sched(curriculum, passed)
+        selection = _select_active_for_simple_sched(curriculum, passed)
     except ValueError as exc:
         return _infeasible_result("unbounded_dp", t0, str(exc))
+    active = selection.active
     if not active:
         return _empty_result("unbounded_dp", t0)
 
@@ -228,6 +412,20 @@ def schedule_unbounded(
         algorithm="unbounded_dp",
         stop_reason="exact_longest_path_dp",
     )
+
+
+def _bound_over_choices(
+    selection: _SimpleSelection, total: int, max_courses: int
+) -> tuple[int, SolveStatus]:
+    """Bounds for an algorithm that is exact on the chosen set C'.
+
+    When the electives could be chosen otherwise, another C' might need fewer semesters, so only
+    max(shortest possible longest path, ceil(smallest |C'| / k)) is certain.
+    """
+    if not selection.has_choice:
+        return total, "optimal"
+    lb = max(selection.min_depth, math.ceil(selection.min_size / max_courses))
+    return lb, "optimal" if lb == total else "feasible"
 
 
 def _run_hu_intree(
@@ -273,9 +471,10 @@ def schedule_hu(
     """T5: Hu (1961) optimal polynomial algorithm for in-tree and out-tree forests."""
     t0 = time.perf_counter()
     try:
-        active = _select_active_for_simple_sched(curriculum, passed)
+        selection = _select_active_for_simple_sched(curriculum, passed)
     except ValueError as exc:
         return _infeasible_result("hu", t0, str(exc))
+    active = selection.active
     if not active:
         return _empty_result("hu", t0)
     if max_courses <= 0:
@@ -298,13 +497,14 @@ def schedule_hu(
         raise ValueError("Đồ thị tiên quyết không phải rừng in-tree hoặc out-tree cho thuật toán Hu.")
 
     total = len(semesters)
+    lb, status = _bound_over_choices(selection, total, max_courses)
     return ScheduleResult(
-        status="optimal",
+        status=status,
         semesters=semesters,
         total_semesters=total,
-        lb=total,
+        lb=lb,
         ub=total,
-        gap=0.0,
+        gap=_compute_gap(lb, total),
         runtime_ms=(time.perf_counter() - t0) * 1000.0,
         algorithm="hu",
         stop_reason=reason,
@@ -319,9 +519,10 @@ def schedule_coffman_graham(
     """T3: Coffman-Graham (1972) algorithm on transitive reduction (provably optimal for k=2)."""
     t0 = time.perf_counter()
     try:
-        active = _select_active_for_simple_sched(curriculum, passed)
+        selection = _select_active_for_simple_sched(curriculum, passed)
     except ValueError as exc:
         return _infeasible_result("coffman_graham", t0, str(exc))
+    active = selection.active
     if not active:
         return _empty_result("coffman_graham", t0)
     if max_courses <= 0:
@@ -383,16 +584,11 @@ def schedule_coffman_graham(
 
     total = len(semesters)
     if max_courses == 2:
-        lb = total
-        status: SolveStatus = "optimal"
+        lb, status = _bound_over_choices(selection, total, max_courses)
         stop_reason = "coffman_graham_k2_optimal"
     else:
-        # Compute admissible lower bound for general k.
-        tail = [1] * n
-        for u in reversed(int_topo):
-            if succ[u]:
-                tail[u] = 1 + max(tail[v] for v in succ[u])
-        lb = max(max(tail), math.ceil(n / max_courses))
+        # max(longest path, ceil(|C'| / k)), valid for every choice of electives.
+        lb = max(selection.min_depth, math.ceil(selection.min_size / max_courses))
         status = "optimal" if lb == total else "feasible"
         stop_reason = "coffman_graham_heuristic"
 
@@ -662,6 +858,208 @@ def _admissible_lb_general(
     return lb
 
 
+def _company_lb(heavy: Sequence[tuple[int, int]], credits: Sequence[int], constraints: ScheduleConstraints) -> int:
+    """Lower bound from heavy courses: few others fit in the same semester as, say, a 10-credit thesis.
+
+    `heavy` lists (credits, size) of units every schedule contains; `credits` holds the credits of every
+    course to be taken (for a free choice, the cheapest ones). Units that are pairwise too heavy to share
+    a semester occupy different semesters, and the one with unit i holds at most occupancy(i) courses.
+    """
+    k, cap = constraints.max_courses, constraints.max_credits
+    if k is None or cap is None or not credits:
+        return 0
+    cheapest = sorted(credits)
+    best = 0
+    reserved = 0
+    previous: int | None = None
+    for count, (unit_credits, size) in enumerate(sorted(heavy, reverse=True), start=1):
+        if previous is not None and previous + unit_credits <= cap:
+            break
+        previous = unit_credits
+        room = cap - unit_credits
+        company = 0
+        for cr in cheapest:
+            if cr > room or size + company >= k:
+                break
+            room -= cr
+            company += 1
+        reserved += size + company
+        best = max(best, count + math.ceil(max(0, len(credits) - reserved) / k))
+    return best
+
+
+def _root_lb(sub: _CompiledSubproblem, constraints: ScheduleConstraints, curriculum: Curriculum) -> int:
+    """Best lower bound for one fixed set of courses."""
+    cmap = curriculum.course_map()
+    return max(
+        _admissible_lb_general(sub, sub.full_mask, 1, constraints),
+        _company_lb(
+            [(it.credits, it.size) for it in sub.items],
+            [cmap[c].credits for it in sub.items for c in it.courses],
+            constraints,
+        ),
+    )
+
+
+def _fit_in_terms(
+    sub: _CompiledSubproblem,
+    constraints: ScheduleConstraints,
+    target: int,
+    backward: bool,
+    rng: random.Random | None,
+) -> list[tuple[str, ...]] | None:
+    """Try to place every course in exactly `target` semesters, filling them from one end.
+
+    Greedy with one look-ahead: a semester must take enough courses for the others to still fit in the
+    semesters left, so a heavy course is taken only if enough light ones fit beside it.
+    """
+    items = sub.items
+    m = len(items)
+    size_cap = constraints.max_courses if constraints.max_courses is not None else sub.total_courses
+    credit_cap = constraints.max_credits if constraints.max_credits is not None else sub.total_credits
+
+    # before[i]: units that must already be placed; beside[i]: units that must be placed by the same semester.
+    before = [0] * m
+    beside = [0] * m
+    if backward:
+        for u in range(m):
+            for v in sub.strict_succ[u]:
+                before[u] |= 1 << v
+            for v in sub.weak_succ[u]:
+                beside[u] |= 1 << v
+    else:
+        before = sub.strict_prereq_mask
+        beside = sub.weak_coreq_mask
+
+    # Longest chain still to be placed after each unit, in the direction of travel.
+    chain = [1] * m
+    changed = True
+    while changed:
+        changed = False
+        for v in range(m):
+            for mask, step in ((before[v], 1), (beside[v], 0)):
+                while mask:
+                    lsb = mask & -mask
+                    mask ^= lsb
+                    u = lsb.bit_length() - 1
+                    if chain[u] < chain[v] + step:
+                        chain[u] = chain[v] + step
+                        changed = True
+
+    noise = [rng.random() if rng is not None else 0.0 for _ in range(m)]
+    light_first = rng is not None and rng.random() < 0.5
+    # A course offered in only half of the semesters should not give its place to one offered in all.
+    parity_bonus = rng.choice((0.0, 1.0, 3.0)) if rng is not None else 1.0
+    order = sorted(
+        range(m),
+        key=lambda i: (
+            -(chain[i] + 1.5 * noise[i] + (parity_bonus if items[i].parity != "any" else 0.0)),
+            items[i].credits if light_first else -items[i].credits,
+            i,
+        ),
+    )
+
+    terms: list[int] = [0] * target
+    rem = sub.full_mask
+    rem_courses = sub.total_courses
+    rem_credits = sub.total_credits
+    for step in range(target):
+        term = target - step if backward else step + 1
+        parity = _term_parity(term, constraints.start_term_parity)
+        left = target - step - 1
+        need_courses = rem_courses - size_cap * left
+        need_credits = rem_credits - credit_cap * left
+        if need_courses > size_cap or need_credits > credit_cap:
+            return None
+
+        def pack_of(root: int) -> int:
+            pack, stack = 0, [root]
+            while stack:
+                u = stack.pop()
+                if pack >> u & 1:
+                    continue
+                it = items[u]
+                if before[u] & rem or term < it.min_term or it.parity not in ("any", parity):
+                    return 0
+                pack |= 1 << u
+                extra = beside[u] & rem
+                while extra:
+                    lsb = extra & -extra
+                    extra ^= lsb
+                    stack.append(lsb.bit_length() - 1)
+            return pack
+
+        ready = [(i, pack_of(i)) for i in order if rem >> i & 1]
+        ready = [(i, pack) for i, pack in ready if pack]
+        singles = sorted((items[i].credits, i) for i, pack in ready if pack == 1 << i and items[i].size == 1)
+        chosen = used_courses = used_credits = 0
+        for _, pack in ready:
+            delta = pack & ~chosen
+            if not delta:
+                continue
+            d_courses = d_credits = 0
+            mask = delta
+            while mask:
+                lsb = mask & -mask
+                mask ^= lsb
+                d_courses += items[lsb.bit_length() - 1].size
+                d_credits += items[lsb.bit_length() - 1].credits
+            courses, credits = used_courses + d_courses, used_credits + d_credits
+            if courses > size_cap or credits > credit_cap:
+                continue
+            for cr, i in singles:
+                if courses >= need_courses or credits + cr > credit_cap:
+                    break
+                if not (chosen | delta) >> i & 1:
+                    courses += 1
+                    credits += cr
+            if courses < need_courses:
+                continue
+            chosen |= delta
+            used_courses += d_courses
+            used_credits += d_credits
+        if used_courses < need_courses or used_credits < need_credits:
+            return None
+        terms[term - 1] = chosen
+        rem ^= chosen
+        rem_courses -= used_courses
+        rem_credits -= used_credits
+
+    if rem or not terms[0] or not terms[-1]:
+        return None
+    return [
+        tuple(c for i in range(m) if mask >> i & 1 for c in items[i].courses)
+        for mask in terms
+    ]
+
+
+def _shorten(
+    sub: _CompiledSubproblem,
+    constraints: ScheduleConstraints,
+    ub: int,
+    lb: int,
+    attempts: int,
+    deadline: float,
+) -> list[tuple[str, ...]] | None:
+    """Look for schedules shorter than `ub`; deterministic, because the seed is fixed."""
+    rng = random.Random(len(sub.items))
+    best: list[tuple[str, ...]] | None = None
+    target = ub - 1
+    while target >= max(lb, 1):
+        found = None
+        for attempt in range(attempts):
+            if time.perf_counter() >= deadline:
+                return best
+            found = _fit_in_terms(sub, constraints, target, attempt % 2 == 0, rng if attempt >= 2 else None)
+            if found is not None:
+                break
+        if found is None:
+            return best
+        best = found
+        target -= 1
+    return best
+
+
 def _coreq_pack_for_item(
     sub: _CompiledSubproblem,
     item_idx: int,
@@ -809,62 +1207,8 @@ def _prepare_elective_options(
     if err is not None:
         return mandatory, [], err
 
-    group_specs: list[tuple[str, int, list[str]]] = []
-    for g in curriculum.elective_groups:
-        counted = sum(
-            1
-            for c in curriculum.courses
-            if c.elective_group == g.group_id and (c.code in passed_set or c.code in mandatory)
-        )
-        needed = max(0, g.required_count - counted)
-        if needed == 0:
-            continue
-        raw_cands = [
-            c.code
-            for c in curriculum.courses
-            if c.elective_group == g.group_id and c.code not in passed_set and c.code not in mandatory
-        ]
-        # Filter out individually infeasible candidates (e.g. credits > max_credits)
-        valid_cands: list[str] = []
-        for cand in raw_cands:
-            if constraints.max_credits is not None and cmap[cand].credits > constraints.max_credits:
-                continue
-            valid_cands.append(cand)
-        if len(valid_cands) < needed:
-            return (
-                mandatory,
-                [],
-                f"Nhóm tự chọn {g.group_id} cần thêm {needed} môn nhưng chỉ còn {len(valid_cands)} môn khả thi.",
-            )
-        group_specs.append((g.group_id, needed, valid_cands))
-
-    return mandatory, group_specs, None
-
-
-def _heuristic_choose_electives(
-    curriculum: Curriculum,
-    passed_set: set[str],
-    mandatory: set[str],
-    group_specs: list[tuple[str, int, list[str]]],
-    constraints: ScheduleConstraints,
-) -> set[str]:
-    """Greedily pick electives minimizing extra prerequisites, depth, and credits."""
-    cmap = curriculum.course_map()
-    selected = set(mandatory)
-    for _gid, needed, cands in group_specs:
-        scored: list[tuple[int, int, str]] = []
-        for code in cands:
-            if code in selected:
-                continue
-            closure = _closure_under_deps(cmap, {code}, passed_set | selected, constraints.use_coreqs)
-            extra_credits = sum(cmap[x].credits for x in closure)
-            scored.append((len(closure), extra_credits, code))
-        scored.sort()
-        already_added = sum(1 for code in cands if code in selected)
-        still_need = max(0, needed - already_added)
-        picks = [code for _, _, code in scored[:still_need]]
-        selected = _closure_under_deps(cmap, selected | set(picks), passed_set, constraints.use_coreqs)
-    return selected
+    group_specs, err = _elective_group_specs(curriculum, passed_set, mandatory, constraints.max_credits)
+    return mandatory, group_specs, err
 
 
 def _global_elective_lb(
@@ -887,7 +1231,116 @@ def _global_elective_lb(
         lb = max(lb, math.ceil((mandatory_sub.total_courses + extra_courses) / constraints.max_courses))
     if constraints.max_credits is not None:
         lb = max(lb, math.ceil((mandatory_sub.total_credits + extra_credits) / constraints.max_credits))
-    return lb
+    cheapest = [cmap[c].credits for it in mandatory_sub.items for c in it.courses]
+    for _, needed, cands in group_specs:
+        cheapest.extend(sorted(cmap[c].credits for c in cands)[:needed])
+    return max(lb, _company_lb([(it.credits, it.size) for it in mandatory_sub.items], cheapest, constraints))
+
+
+def _follow_standard_plan(
+    curriculum: Curriculum,
+    constraints: ScheduleConstraints,
+    passed: AbstractSet[str],
+    res: ScheduleResult,
+) -> ScheduleResult:
+    """Among schedules of the same length, move towards the school's own plan (`recommended_term`).
+
+    Minimizing the number of semesters alone may put the thesis in the middle. The plan is aligned at the
+    last semester, and a course moves, or swaps with another one, while that brings the total closer to it.
+    The set of courses and the number of semesters do not change.
+    """
+    total = len(res.semesters)
+    cmap = curriculum.course_map()
+    planned = [c.recommended_term for c in curriculum.courses if c.recommended_term is not None]
+    if total < 2 or not planned:
+        return res
+    shift = total - max(planned)
+    term_of = {code: t for t, sem in enumerate(res.semesters, start=1) for code in sem}
+    target = {
+        code: max(1, rec + shift) for code in term_of if (rec := cmap[code].recommended_term) is not None
+    }
+    coreqs = {code: cmap[code].coreqs if constraints.use_coreqs else () for code in term_of}
+    later: dict[str, list[str]] = {code: [] for code in term_of}
+    beside_later: dict[str, list[str]] = {code: [] for code in term_of}
+    for code in term_of:
+        for pre in cmap[code].prereqs:
+            if pre in term_of and pre not in passed:
+                later[pre].append(code)
+        for co in coreqs[code]:
+            if co in term_of and co not in passed:
+                beside_later[co].append(code)
+    count = [0] + [len(sem) for sem in res.semesters]
+    load = [0] + [sum(cmap[code].credits for code in sem) for sem in res.semesters]
+
+    def distance(code: str, term: int) -> int:
+        return abs(term - target[code]) * cmap[code].credits if code in target else 0
+
+    def fits(code: str) -> bool:
+        term, course = term_of[code], cmap[code]
+        parity = _term_parity(term, constraints.start_term_parity)
+        return (
+            (not constraints.use_parity or course.parity in ("any", parity))
+            and term >= constraints.min_term_for_course.get(code, 1)
+            and all(term_of.get(x, 0) < term for x in course.prereqs)
+            and all(term_of.get(x, 0) <= term for x in coreqs[code])
+            and all(term_of[x] > term for x in later[code])
+            and all(term_of[x] >= term for x in beside_later[code])
+        )
+
+    def within_limits(term: int) -> bool:
+        return (
+            count[term] >= 1
+            and (constraints.max_courses is None or count[term] <= constraints.max_courses)
+            and (constraints.max_credits is None or load[term] <= constraints.max_credits)
+        )
+
+    def place(code: str, term: int) -> None:
+        old = term_of[code]
+        count[old] -= 1
+        load[old] -= cmap[code].credits
+        term_of[code] = term
+        count[term] += 1
+        load[term] += cmap[code].credits
+
+    def improve(code: str) -> bool:
+        here = term_of[code]
+        others: list[str | None] = [None, *(x for x in term_of if term_of[x] != here)]
+        wanted = range(1, total + 1)
+        for term in sorted(wanted, key=lambda t: distance(code, t)):
+            if distance(code, term) >= distance(code, here):
+                return False
+            for other in others:
+                if other is not None and term_of[other] != term:
+                    continue
+                gain = distance(code, here) - distance(code, term)
+                if other is not None:
+                    gain += distance(other, term) - distance(other, here)
+                if gain <= 0:
+                    continue
+                place(code, term)
+                if other is not None:
+                    place(other, here)
+                if (
+                    within_limits(term)
+                    and within_limits(here)
+                    and fits(code)
+                    and (other is None or fits(other))
+                ):
+                    return True
+                if other is not None:
+                    place(other, term)
+                place(code, here)
+        return False
+
+    for _ in range(20):
+        order = sorted(target, key=lambda code: (-distance(code, term_of[code]), code))
+        if not any([improve(code) for code in order]):
+            break
+    position = {c.code: i for i, c in enumerate(curriculum.courses)}
+    semesters: list[list[str]] = [[] for _ in range(total)]
+    for code in sorted(term_of, key=position.__getitem__):
+        semesters[term_of[code] - 1].append(code)
+    return replace(res, semesters=tuple(tuple(sem) for sem in semesters))
 
 
 def schedule_list_heuristic(
@@ -896,9 +1349,19 @@ def schedule_list_heuristic(
     passed: AbstractSet[str] = frozenset(),
 ) -> ScheduleResult:
     """T3/T4: Longest-remaining-path list scheduling heuristic supporting full F3 constraints."""
+    passed_set = set(passed) & set(curriculum.course_map().keys())
+    res = _follow_standard_plan(
+        curriculum, constraints, passed_set, _list_heuristic(curriculum, constraints, passed_set)
+    )
+    return _with_quota_warning(curriculum, passed_set, res)
+
+
+def _list_heuristic(
+    curriculum: Curriculum,
+    constraints: ScheduleConstraints,
+    passed_set: set[str],
+) -> ScheduleResult:
     t0 = time.perf_counter()
-    cmap = curriculum.course_map()
-    passed_set = set(passed) & set(cmap.keys())
     if constraints.max_courses is not None and constraints.max_courses <= 0:
         if any(c.code not in passed_set for c in curriculum.courses):
             return _infeasible_result("list_heuristic", t0, "Số môn tối đa mỗi kỳ phải >= 1.")
@@ -914,22 +1377,37 @@ def schedule_list_heuristic(
     if err_m is not None or mandatory_sub is None:
         return _infeasible_result("list_heuristic", t0, err_m or "Không khả thi.")
 
-    active = _heuristic_choose_electives(curriculum, passed_set, mandatory, group_specs, constraints)
-    if not active:
-        return _empty_result("list_heuristic", t0)
-
-    sub, err_s = _compile_subproblem(curriculum, active, constraints)
-    if err_s is not None or sub is None:
-        return _infeasible_result("list_heuristic", t0, err_s or "Không khả thi.")
-
-    sems = _run_list_on_compiled(sub, constraints)
-    if sems is None:
-        return _infeasible_result("list_heuristic", t0, "Không tìm thấy lịch hợp lệ với ràng buộc hiện tại.")
+    # The greedy choice of electives comes first; try a few more only if it cannot be scheduled.
+    sub: _CompiledSubproblem | None = None
+    sems: list[tuple[str, ...]] | None = None
+    reason: str | None = None
+    try:
+        for active in itertools.islice(
+            _iter_elective_selections(
+                curriculum, passed_set, mandatory, group_specs, constraints.use_coreqs, deadline=t0 + 2.0,
+                min_terms=constraints.min_term_for_course,
+            ),
+            32,
+        ):
+            if not active:
+                return _empty_result("list_heuristic", t0)
+            sub, err_s = _compile_subproblem(curriculum, active, constraints)
+            if err_s is not None or sub is None:
+                reason = reason or err_s
+                continue
+            sems = _run_list_on_compiled(sub, constraints)
+            if sems is not None:
+                break
+            reason = reason or "Không tìm thấy lịch hợp lệ với ràng buộc hiện tại."
+    except _SelectionTimeout:
+        reason = reason or "Hết thời gian khi tìm cách chọn môn tự chọn."
+    if sub is None or sems is None:
+        return _infeasible_result("list_heuristic", t0, reason or _NO_SELECTION)
 
     lb = (
         _global_elective_lb(curriculum, mandatory_sub, group_specs, constraints)
         if group_specs
-        else _admissible_lb_general(sub, sub.full_mask, 1, constraints)
+        else _root_lb(sub, constraints, curriculum)
     )
     total = len(sems)
     status: SolveStatus = "optimal" if lb == total else "feasible"
@@ -977,12 +1455,16 @@ def _solve_pure_unit_bnb(
     if n == 0:
         return _empty_result("branch_and_bound", t0)
 
+    active_set = set(active)
     if max_courses is None or max_courses >= n:
         res = schedule_unbounded(
             Curriculum(
                 name=curriculum.name,
                 institution=curriculum.institution,
-                courses=tuple(c for c in curriculum.courses if c.code in set(active)),
+                # `active` is already decided: drop the groups so that no course looks optional.
+                courses=tuple(
+                    replace(c, elective_group=None) for c in curriculum.courses if c.code in active_set
+                ),
             )
         )
         return ScheduleResult(
@@ -999,7 +1481,6 @@ def _solve_pure_unit_bnb(
         )
 
     k = max_courses
-    active_set = set(active)
     strict_edges, _ = _active_edges(curriculum, active_set, include_coreqs=False)
     topo = topo_sort_kahn(active, strict_edges)
 
@@ -1339,6 +1820,8 @@ def _solve_general_bnb_on_compiled(
     constraints: ScheduleConstraints,
     best_ub_in: int | None,
     deadline: float,
+    root_lb: int,
+    attempts: int,
 ) -> tuple[list[tuple[str, ...]] | None, int, bool, int]:
     """Run constrained B&B on a compiled subproblem.
 
@@ -1348,7 +1831,6 @@ def _solve_general_bnb_on_compiled(
     if full_mask == 0:
         return [], 0, False, 1
 
-    root_lb = _admissible_lb_general(sub, full_mask, 1, constraints)
     if best_ub_in is not None and root_lb >= best_ub_in:
         return None, root_lb, False, 1
 
@@ -1360,6 +1842,12 @@ def _solve_general_bnb_on_compiled(
         if best_ub is None or len(heur_sems) < best_ub:
             best_sems = heur_sems
             best_ub = len(heur_sems)
+
+    if best_ub is not None and root_lb < best_ub:
+        shorter = _shorten(sub, constraints, best_ub, root_lb, attempts, deadline)
+        if shorter is not None:
+            best_sems = shorter
+            best_ub = len(shorter)
 
     if best_ub is not None and root_lb >= best_ub:
         return best_sems, root_lb, False, 1
@@ -1586,9 +2074,20 @@ def schedule_branch_and_bound(
     time_limit_s: float = 5.0,
 ) -> ScheduleResult:
     """T3/F3: Exact Branch & Bound with simultaneous elective selection and M4 metadata."""
+    passed_set = set(passed) & set(curriculum.course_map().keys())
+    res = _follow_standard_plan(
+        curriculum, constraints, passed_set, _branch_and_bound(curriculum, constraints, passed_set, time_limit_s)
+    )
+    return _with_quota_warning(curriculum, passed_set, res)
+
+
+def _branch_and_bound(
+    curriculum: Curriculum,
+    constraints: ScheduleConstraints,
+    passed_set: set[str],
+    time_limit_s: float,
+) -> ScheduleResult:
     t0 = time.perf_counter()
-    cmap = curriculum.course_map()
-    passed_set = set(passed) & set(cmap.keys())
     if constraints.max_courses is not None and constraints.max_courses <= 0:
         if any(c.code not in passed_set for c in curriculum.courses):
             return _infeasible_result("branch_and_bound", t0, "Số môn tối đa mỗi kỳ phải >= 1.")
@@ -1613,7 +2112,12 @@ def schedule_branch_and_bound(
             return _solve_pure_unit_bnb(curriculum, active_list, constraints.max_courses, t0, time_limit_s)
 
         sems, proven_lb, timed_out, nodes = _solve_general_bnb_on_compiled(
-            mandatory_sub, constraints, None, t0 + time_limit_s
+            mandatory_sub,
+            constraints,
+            None,
+            t0 + time_limit_s,
+            _root_lb(mandatory_sub, constraints, curriculum),
+            attempts=60,
         )
         if sems is None:
             if timed_out:
@@ -1649,15 +2153,11 @@ def schedule_branch_and_bound(
         )
 
     # Simultaneous elective group selection (G_j, m_j)
-    total_combos = 1
-    for _, needed, cands in group_specs:
-        total_combos *= math.comb(len(cands), needed)
-
     deadline = t0 + time_limit_s
     global_lb = _global_elective_lb(curriculum, mandatory_sub, group_specs, constraints)
 
     # Seed best incumbent from list heuristic
-    heur_res = schedule_list_heuristic(curriculum, constraints, passed=passed_set)
+    heur_res = _list_heuristic(curriculum, constraints, passed_set)
     best_sems: tuple[tuple[str, ...], ...] | None = (
         heur_res.semesters if heur_res.status in ("optimal", "feasible") else None
     )
@@ -1678,48 +2178,57 @@ def schedule_branch_and_bound(
             nodes_explored=1,
         )
 
-    per_group_combos = [list(itertools.combinations(cands, needed)) for _, needed, cands in group_specs]
-    exhaustive = total_combos <= 250
     any_timed_out = False
     combo_lbs: list[int] = []
 
-    seen_active: set[frozenset[str]] = set()
-    evaluated_combos = 0
-    max_combos_to_try = total_combos if exhaustive else 64
-
-    # Compile candidate active sets up to budget, sorted by lower bound
+    # Compile the valid selections (exactly m_j courses per group) up to the budget, best bound first.
     compiled_candidates: list[tuple[int, int, _CompiledSubproblem]] = []
-    for prod in itertools.product(*per_group_combos):
-        picks: set[str] = set()
-        for tup in prod:
-            picks.update(tup)
-        active_set = _closure_under_deps(cmap, mandatory | picks, passed_set, constraints.use_coreqs)
-        key = frozenset(active_set)
-        if key in seen_active:
-            continue
-        seen_active.add(key)
-        sub, err_c = _compile_subproblem(curriculum, active_set, constraints)
-        if err_c is not None or sub is None:
-            continue
-        c_lb = _admissible_lb_general(sub, sub.full_mask, 1, constraints)
-        compiled_candidates.append((c_lb, sub.total_credits, sub))
-        evaluated_combos += 1
-        if evaluated_combos >= max_combos_to_try:
-            break
+    tried = 0
+    exhaustive = True
+    try:
+        for active_set in _iter_elective_selections(
+            curriculum, passed_set, mandatory, group_specs, constraints.use_coreqs, deadline=deadline,
+            min_terms=constraints.min_term_for_course,
+        ):
+            if tried >= _MAX_SELECTIONS:
+                exhaustive = False
+                break
+            tried += 1
+            sub, err_c = _compile_subproblem(curriculum, active_set, constraints)
+            if err_c is not None or sub is None:
+                continue
+            c_lb = _root_lb(sub, constraints, curriculum)
+            compiled_candidates.append((c_lb, sub.total_credits, sub))
+    except _SelectionTimeout:
+        exhaustive = False
+        any_timed_out = True
+    if exhaustive and tried == 0:
+        return _infeasible_result("branch_and_bound", t0, _NO_SELECTION)
 
     compiled_candidates.sort(key=lambda x: (x[0], x[1]))
 
-    for c_lb, _cr, sub in compiled_candidates:
+    # Look for a shorter schedule over many selections before searching any single one to the end.
+    if best_ub is not None:
+        quick = min(deadline, time.perf_counter() + 0.3 * time_limit_s)
+        for c_lb, _cr, sub in compiled_candidates:
+            if best_ub <= global_lb or time.perf_counter() >= quick:
+                break
+            shorter = _shorten(sub, constraints, best_ub, c_lb, 12, quick)
+            if shorter is not None:
+                best_sems = tuple(shorter)
+                best_ub = len(shorter)
+
+    for idx, (c_lb, _cr, sub) in enumerate(compiled_candidates):
         if time.perf_counter() >= deadline:
             any_timed_out = True
-            combo_lbs.append(c_lb)
+            combo_lbs.extend(lb for lb, _, _ in compiled_candidates[idx:])
             break
         if best_ub is not None and c_lb >= best_ub:
             combo_lbs.append(c_lb)
             continue
 
         sems_c, lb_c, to_c, nodes_c = _solve_general_bnb_on_compiled(
-            sub, constraints, best_ub, deadline
+            sub, constraints, best_ub, deadline, c_lb, attempts=0
         )
         total_nodes += nodes_c
         combo_lbs.append(lb_c)
@@ -1728,6 +2237,8 @@ def schedule_branch_and_bound(
             best_ub = len(sems_c)
         if to_c:
             any_timed_out = True
+            # The sets not examined yet may still be shorter: their own bounds count too.
+            combo_lbs.extend(lb for lb, _, _ in compiled_candidates[idx + 1 :])
             break
 
     if best_sems is None or best_ub is None:

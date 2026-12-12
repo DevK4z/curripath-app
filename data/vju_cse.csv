@@ -1,44 +1,108 @@
-code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,skills,recommended_term
-PHI1006,Triết học Mác - Lênin,3,,,odd,,,critical_thinking,1
-VJU1001,Tiếng Nhật cơ bản 1,5,,,odd,,,japanese;communication,1
-VJU2002,Giải tích (Toán 1),4,,,odd,,,math;calculus,1
-VJU2003,Đại số tuyến tính,3,,,odd,,,math;linear_algebra,1
-CSE1001,Nhập môn Khoa học và Kỹ thuật máy tính,3,,,odd,,,cs_fundamentals;git,1
-CSE1002,Nhập môn lập trình (C/C++),4,,,odd,,,c_cpp;programming,1
-PEC1008,Kinh tế chính trị Mác - Lênin,2,PHI1006,,even,,,economics,2
-VJU1002,Tiếng Nhật cơ bản 2,4,VJU1001,,even,,,japanese,2
-VJU2004,Xác suất và Thống kê kỹ thuật,3,VJU2002;VJU2003,,even,,,probability;statistics,2
-VJU2005,Vật lý đại cương cho Kỹ thuật,3,VJU2002,,even,,,physics;electronics,2
-CSE2001,Kỹ thuật số và Thiết kế logic,3,,,even,,,digital_logic;hardware,2
-CSE2002,Lập trình hướng đối tượng,4,CSE1002,,even,,,oop;java;software_design,2
-HIS1001,Lịch sử Đảng Cộng sản Việt Nam,2,PEC1008,,odd,,,humanities,3
-CSE3003,Toán rời rạc,3,VJU2003;CSE1002,,odd,,,discrete_math;graph_theory;logic,3
-CSE3034,Cấu trúc dữ liệu và Giải thuật,4,CSE1002;CSE2002,CSE3003,odd,,,dsa;algorithms;c_cpp,3
-CSE3005,Kiến trúc máy tính,3,CSE2001;CSE1002,,odd,,,computer_architecture;hardware,3
-CSE3006,Lập trình Python cho Khoa học dữ liệu,3,CSE1002,,any,,,python;data_analysis,3
-VJU2006,Tiếng Anh chuyên ngành CNTT,3,,,any,,,english;technical_writing,3
-POL1001,Tư tưởng Hồ Chí Minh,2,HIS1001,,even,,,humanities,4
-CSE3010,Nguyên lý Hệ điều hành,3,CSE3005;CSE3034,,even,,,os;linux;concurrency,4
-CSE3011,Cơ sở dữ liệu,4,CSE3003;CSE3034,,even,,,sql;databases;data_modeling,4
-CSE3012,Mạng máy tính,3,CSE3005,,even,,,networking;tcp_ip;security_basics,4
-CSE3013,Phân tích và Thiết kế thuật toán,3,CSE3003;CSE3034,,even,,,algorithms;optimization,4
-CSE3014,Kiến tập doanh nghiệp 1,2,CSE2002,,even,,,teamwork;agile,4
-LAW1001,Nhà nước và Pháp luật đại cương,2,,,any,,,law;ethics,5
-CSE3020,Công nghệ phần mềm,4,CSE2002;CSE3011,,odd,,,software_engineering;agile;testing,5
-CSE3021,Trí tuệ nhân tạo,3,CSE3003;CSE3034;VJU2004,,odd,,,ai;search;python,5
-CSE3022,Hệ thống nhúng và IoT,3,CSE3005;CSE3010,,odd,,,embedded;iot;c_cpp,5
-CSE3023,Phát triển ứng dụng Web,3,CSE3011;CSE3012,,any,,,web;javascript;rest_api,5
-CSE3024,Tín hiệu và Hệ thống,3,VJU2002;VJU2005,,odd,,,signal_processing,5
-CSE4001,Học máy (Machine Learning),4,CSE3021;VJU2004;CSE3006,,even,,,ml;python;scikit_learn,6
-CSE4002,An toàn và Bảo mật thông tin,3,CSE3012;CSE3003,,even,,,security;cryptography;networking,6
-CSE4003,Đồ án tích hợp đa ngành,4,CSE3020;CSE3011,,even,,,system_design;teamwork;devops,6
-CSE4011,Học sâu (Deep Learning),3,CSE4001,,odd,G_AI,2,deep_learning;pytorch;ml,7
-CSE4012,Thị giác máy tính,3,CSE4001;VJU2003,,odd,G_AI,2,computer_vision;deep_learning;python,7
-CSE4013,Xử lý ngôn ngữ tự nhiên,3,CSE4001,,even,G_AI,2,nlp;deep_learning;llm,7
-CSE4014,Khai phá dữ liệu lớn,3,CSE3011;CSE4001,,odd,G_AI,2,big_data;sql;data_engineering,7
-CSE4021,Điện toán đám mây và DevOps,3,CSE3010;CSE3012,,odd,G_SYS,2,cloud;docker;devops;linux,7
-CSE4022,Thiết kế Vi mạch số (VLSI/FPGA),3,CSE2001;CSE3005,,even,G_SYS,2,vlsi;fpga;hardware;verilog,7
-CSE4023,Phát triển ứng dụng Di động,3,CSE3020;CSE3023,,any,G_SYS,2,mobile;rest_api;ui_ux,7
-CSE4024,Hệ thống phân tán,3,CSE3010;CSE3012;CSE3013,,even,G_SYS,2,distributed_systems;concurrency;cloud,7
-CSE4080,Thực tập tốt nghiệp doanh nghiệp,4,CSE4003,,odd,,,industry_experience;teamwork,7
-CSE4090,Khóa luận tốt nghiệp BCSE,10,CSE4003;CSE4080,,even,,,research;system_design;technical_writing,8
+code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,skills,recommended_term,derived_prereqs
+PHI1006,Triết học Mác - Lênin,3,,,any,,,critical_thinking,,
+PEC1008,Kinh tế chính trị Mác - Lênin,2,PHI1006,,any,,,economics,,
+PHI1002,Chủ nghĩa xã hội khoa học,2,PHI1006,,any,,,humanities,,
+HIS1001,Lịch sử Đảng Cộng sản Việt Nam,2,,,any,,,humanities,,
+POL1001,Tư tưởng Hồ Chí Minh,2,,,any,,,humanities,,
+FLF1107,Tiếng Anh B1,5,,,any,,,english,,
+FLF1108,Tiếng Anh B2,5,FLF1107,,any,,,english,,FLF1107
+THL1057,Nhà nước và pháp luật đại cương,2,,,any,,,law,,
+VJU1001,Tin học cơ sở,3,,,any,,,cs_fundamentals,,
+VJU2031,Tiếng Nhật sơ cấp 1,3,,,any,,,japanese,,
+VJU2032,Tiếng Nhật sơ cấp 2,2,VJU2031,,any,,,japanese,,
+VJU2001,Phương pháp luận nghiên cứu khoa học,2,,,any,,,research;technical_writing,,
+VJU2002,Giải tích 1,2,,,any,,,math;calculus,,
+VJU2030,Đại số tuyến tính 2,3,,,any,,,math;linear_algebra,,
+VJU2005,Vật lý 1,2,,,any,,,physics,,
+VJU2006,Vật lý 2,2,VJU2005,,any,,,physics,,VJU2005
+VJU2012,Khoa học toàn cầu và môi trường,2,,,any,,,sustainability,,
+AET2014,Nhập môn lập trình,2,,,any,,,programming,,
+AET2015,Nhập môn hệ thống máy tính,2,,,any,,,cs_fundamentals;computer_architecture,,
+CSE3001,Giải tích 2,3,VJU2002,,any,,,math;calculus,,VJU2002
+CSE3012,Nhập môn cơ sở dữ liệu và MySQL,3,,,any,,,sql;databases;data_modeling,,
+CSE3003,Toán rời rạc,3,VJU2002,,any,,,discrete_math;logic;graph_theory,,
+CSE3013,Xác suất - Thống kê,3,VJU2002,,any,,,probability;statistics,,
+CSE3014,Phương pháp số,2,VJU2002,,any,,,math;optimization,,
+CSE3010,Lập trình nâng cao,3,,,any,,,programming;debugging,,
+CSE3015,Lập trình hướng đối tượng,3,,,any,,,oop;software_design,,
+CSE3030,Mạng máy tính và truyền thông,3,,,any,,,networking;tcp_ip,,
+CSE3043,Mạch logic và kỹ thuật số,3,,,any,,,digital_design;hardware,,
+CSE3036,Thiết kế luận lý số,3,,,any,,,digital_design;hardware,,
+CSE3032,Kiến trúc máy tính,3,AET2015,,any,,,computer_architecture;hardware,,
+CSE3033,Nguyên lý hệ điều hành,3,,,any,,,os;linux;concurrency,,
+CSE3034,Cấu trúc dữ liệu và giải thuật,3,AET2014,,any,,,dsa;algorithms,,
+CSE3040,Khoa học dữ liệu,3,,,any,,,data_science;python;data_analysis,,
+CSE3041,Công nghệ phần mềm,3,CSE3015,,any,,,software_engineering;agile,,
+CSE3021,An ninh thông tin,3,,,any,,,security;cryptography,,
+CSE3047,Thiết kế hệ thống số với HDL,3,,,any,,,digital_design;hardware,,
+CSE3048,Thiết kế hệ thống SoC,3,VJU2006,,any,,,digital_design;embedded,,
+CSE3045,Học theo dự án khoa học và kỹ thuật,3,,,any,,,teamwork;research,,
+CSE3049,Đồ án theo chuyên ngành,2,CSE3034,,any,,,teamwork;system_design,,CSE3034
+CSE4001,Thực tập nghề nghiệp,3,CSE3034,,any,,,industry_experience;teamwork,,CSE3034
+CSE4002,Thực hành hướng nghiệp,2,,,any,,,communication;industry_experience,,
+CSE4050,Khóa luận tốt nghiệp,10,CSE3040;CSE3041;CSE3021;CSE3047;CSE3048;CSE3045;CSE3049;CSE4001;CSE4002,,any,,,research;technical_writing,8,CSE3040;CSE3041;CSE3021;CSE3047;CSE3048;CSE3045;CSE3049;CSE4001;CSE4002
+VJU2033,Giới thiệu về hệ thống pháp luật Việt Nam,2,,,any,LINH_VUC,2,law,,
+INE2004,Nguyên lý kinh tế,4,,,any,LINH_VUC,2,economics,,
+SOC2005,Xã hội học đại cương,2,,,any,LINH_VUC,2,humanities,,
+MNS2006,Khoa học quản lý đại cương,2,,,any,LINH_VUC,2,management,,
+VJU2004,Thống kê,2,,,any,LINH_VUC,2,statistics,,
+VJU2007,Hóa học 1,2,,,any,LINH_VUC,2,chemistry,,
+VJU2008,Hóa học 2,2,VJU2007,,any,LINH_VUC,2,chemistry,,VJU2007
+VJU2009,Sinh học 1,2,,,any,LINH_VUC,2,biology,,
+VJU2010,Sinh học 2,2,VJU2009,,any,LINH_VUC,2,biology,,
+VJU2011,Khoa học Trái đất,2,,,any,LINH_VUC,2,sustainability,,
+VJU2013,Sự phát triển và Năng lượng ở Châu Á,2,,,any,THE_KY_21,2,sustainability;economics,,
+VJU2014,Khoa học cơ bản về biến đổi khí hậu,2,,,any,THE_KY_21,2,sustainability,,
+VJU2015,"Thực phẩm, nước và sức khỏe",2,,,any,THE_KY_21,2,sustainability,,
+VJU2016,An ninh và phát triển bền vững,2,,,any,THE_KY_21,2,sustainability,,
+VJU2017,"Khoa học, Công nghệ và Xã hội",2,,,any,THE_KY_21,2,sustainability;critical_thinking,,
+VJU2018,Toàn cầu hóa và Khu vực hóa,2,,,any,THE_KY_21,2,humanities;economics,,
+VJU2019,Phát triển quốc tế và Khu vực,2,,,any,THE_KY_21,2,humanities;economics,,
+VJU2020,"Tôn giáo, Văn hóa và Xã hội",2,,,any,THE_KY_21,2,humanities,,
+VJU2021,Luật và Xã hội,2,,,any,THE_KY_21,2,law,,
+VJU2022,Quản trị kinh doanh,2,,,any,THE_KY_21,2,management;entrepreneurship,,
+VJU2023,Các vấn đề đương đại ở Đông Á,2,,,any,THE_KY_21,2,humanities,,
+VJU2024,Văn hóa và lịch sử Nhật Bản,2,,,any,THE_KY_21,2,humanities,,
+VJU2025,Kinh doanh Nhật Bản - Việt Nam,2,,,any,THE_KY_21,2,management,,
+VJU2026,Hệ thống pháp luật Nhật Bản,2,,,any,THE_KY_21,2,law,,
+VJU2027,So sánh xã hội Nhật Bản với xã hội Việt Nam,2,,,any,THE_KY_21,2,humanities,,
+VJU2028,So sánh Việt Nam và Nhật Bản,2,,,any,THE_KY_21,2,humanities,,
+VJU2029,Giới thiệu về giảng dạy tiếng Nhật như một ngoại ngữ,2,,,any,THE_KY_21,2,japanese;communication,,
+AET2012,Khoa học thông tin,2,,,any,THE_KY_21,2,cs_fundamentals,,
+AET2013,Phân tích dữ liệu khoa học,2,VJU2002,,any,THE_KY_21,2,data_analysis;statistics,,
+INE1052,Kinh tế lượng,2,,,any,THE_KY_21,2,economics;statistics,,
+AET2016,Thuật toán,2,VJU2002;VJU2030,,any,THE_KY_21,2,algorithms,,
+AET2017,Mô phỏng toán học,2,,,any,THE_KY_21,2,math;simulation,,
+AET2018,Vật liệu tiên tiến và kết cấu tiên tiến ứng dụng trong kỹ thuật,2,VJU2002,,any,THE_KY_21,2,materials,,
+AET2019,Nhiệt động lực học,2,VJU2002,,any,THE_KY_21,2,physics,,
+AET2020,Kỹ thuật truyền nhiệt,2,VJU2002,,any,THE_KY_21,2,physics,,
+AET2021,Thí nghiệm trong khoa học và kỹ thuật 1,2,VJU2005,,any,THE_KY_21,2,physics;research,,
+AET2022,Thí nghiệm trong khoa học và kỹ thuật 2,2,AET2021,,any,THE_KY_21,2,physics;research,,AET2021
+CSE3016,Tiếng Anh chuyên ngành,2,,,any,NGOAI_NGU_CN,1,english;technical_writing,,
+CSE3017,Tiếng Nhật chuyên ngành,2,,,any,NGOAI_NGU_CN,1,japanese,,
+CSE3050,Trí tuệ nhân tạo,3,,,any,CHUYEN_SAU,7,ai;search,,
+CSE3051,Các công cụ trong AI,3,,,any,CHUYEN_SAU,7,ai;deep_learning;python,,
+CSE3052,Phát triển ứng dụng Web,3,,,any,CHUYEN_SAU,7,web;frontend;javascript;rest_api,,
+CSE3053,Phát triển ứng dụng di động,3,,,any,CHUYEN_SAU,7,mobile;frontend,,
+CSE3077,Đảm bảo chất lượng phần mềm,3,,,any,CHUYEN_SAU,7,testing;software_engineering,,
+CSE3054,Quản lý và phân tích dữ liệu tài chính,3,,,any,CHUYEN_SAU,7,fintech;data_analysis,,
+CSE3055,Công nghệ tài chính và ứng dụng,3,,,any,CHUYEN_SAU,7,fintech,,
+CSE3056,Phát triển ứng dụng nâng cao,3,,,any,CHUYEN_SAU,7,software_design;software_engineering,,
+CSE3057,Học máy,3,CSE3013,,any,CHUYEN_SAU,7,ml;python,,
+CSE3058,Toán kỹ thuật,3,VJU2002,,any,CHUYEN_SAU,7,math,,
+CSE3059,Điện toán đám mây,3,CSE3001,,any,CHUYEN_SAU,7,cloud;devops;distributed_systems,,
+CSE3060,Tính toán song song,3,CSE3001,,any,CHUYEN_SAU,7,concurrency;distributed_systems,,
+CSE3061,Tương tác người và máy,3,,,any,CHUYEN_SAU,7,ui_ux;design,,
+CSE3062,Thị giác máy tính,3,,,any,CHUYEN_SAU,7,computer_vision;deep_learning,,
+CSE3063,Xử lý thông tin âm thanh và hình ảnh,3,,,any,CHUYEN_SAU,7,signal_processing;computer_vision,,
+CSE3064,Vận trù học,3,VJU2002,,any,CHUYEN_SAU,7,optimization,,
+CSE3065,Phân tích và thiết kế hệ thống,3,,,any,CHUYEN_SAU,7,system_design;software_design,,
+CSE3066,Đánh giá hiệu năng hệ thống,3,,,any,CHUYEN_SAU,7,testing;system_design,,
+CSE3067,Học máy trong kinh tế và tài chính,3,,,any,CHUYEN_SAU,7,ml;fintech,,
+CSE3068,Lý thuyết trò chơi,3,,,any,CHUYEN_SAU,7,optimization;economics,,
+CSE3069,Phát triển ứng dụng IoT,3,,,any,CHUYEN_SAU,7,iot;embedded,,
+CSE3070,Mạng cảm biến không dây,3,,,any,CHUYEN_SAU,7,iot;networking,,
+CSE3078,Thiết kế vi mạch số,3,,,any,CHUYEN_SAU,7,digital_design;hardware,,
+JPS3034,Kinh tế học vi mô,3,,,any,CHUYEN_SAU,7,economics,,
+JPS3035,Kinh tế học vĩ mô,3,,,any,CHUYEN_SAU,7,economics,,
+CSE3042,Công nghệ tài chính,3,,,any,CHUYEN_SAU,7,fintech,,

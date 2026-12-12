@@ -1,9 +1,10 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
   Database,
   Download,
+  FileSpreadsheet,
   Search,
   Trash2,
   Upload,
@@ -14,10 +15,11 @@ import {
   type CurriculumDetail,
   type CurriculumSummary,
   type HasseResponse,
+  type TranscriptResponse,
   type UserInfo,
 } from './client';
 import { HasseView } from './HasseView';
-import { coursesThroughTerm, SAMPLE_CSV } from './workspaceStorage';
+import { coursesThroughTerm, SAMPLE_CSV, standardPlanTerms, transcriptTemplate } from './workspaceStorage';
 
 interface CurriculumTabProps {
   curricula: CurriculumSummary[];
@@ -56,7 +58,38 @@ export function CurriculumTab({
   const [uploadMsg, setUploadMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [uploading, setUploading] = useState(false);
 
+  const transcriptRef = useRef<HTMLInputElement | null>(null);
+  const [readingTranscript, setReadingTranscript] = useState(false);
+  const [transcript, setTranscript] = useState<{ file: string; result: TranscriptResponse } | null>(null);
+  const [transcriptError, setTranscriptError] = useState<string | null>(null);
+  // Kết quả nhập chỉ đúng với CTĐT đang mở lúc đó.
+  useEffect(() => { setTranscript(null); setTranscriptError(null); }, [activeCurriculum?.id, activeCurriculum?.csv_content]);
+
   const passedSet = new Set(passed);
+
+  async function handleTranscript(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !activeCurriculum) return;
+    setReadingTranscript(true);
+    setTranscript(null);
+    setTranscriptError(null);
+    try {
+      const result = await apiClient.importTranscript(
+        activeCurriculum.id, file, activeCurriculum.id === 'custom' ? activeCurriculum.csv_content : null,
+      );
+      if (result.passed.length + result.failed.length + result.pending.length === 0) {
+        setTranscriptError(`Không môn nào trong “${file.name}” thuộc chương trình đang mở. Bảng điểm giữ nguyên.`);
+        return;
+      }
+      onSetPassed(result.passed);
+      setTranscript({ file: file.name, result });
+    } catch (err) {
+      setTranscriptError(formatApiError(err));
+    } finally {
+      setReadingTranscript(false);
+    }
+  }
 
   async function handleFileUpload(e: ChangeEvent<HTMLInputElement>, saveToCatalog: boolean) {
     const file = e.target.files?.[0];
@@ -88,12 +121,12 @@ export function CurriculumTab({
     }
   }
 
-  function downloadSample() {
+  function downloadCsv(text: string, filename: string) {
     // BOM để Excel trên Windows đọc đúng tiếng Việt.
-    const url = URL.createObjectURL(new Blob(['\ufeff' + SAMPLE_CSV], { type: 'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'ctdt-mau.csv';
+    a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -115,7 +148,7 @@ export function CurriculumTab({
     return c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
   });
 
-  const maxTerm = Math.max(0, ...(activeCurriculum?.courses ?? []).map((c) => c.recommended_term ?? 0));
+  const maxTerm = standardPlanTerms(activeCurriculum?.courses ?? []);
   const activeSummary = curricula.find((c) => c.id === activeCurriculum?.id);
 
   return (
@@ -231,7 +264,7 @@ export function CurriculumTab({
                 <li><code>elective_group</code> và <code>elective_required</code>: nhóm tự chọn và số môn cần học.</li>
                 <li><code>recommended_term</code>: học kỳ theo kế hoạch chuẩn.</li>
               </ul>
-              <button type="button" onClick={downloadSample} className="viz-tool mt-1.5">
+              <button type="button" onClick={() => downloadCsv(SAMPLE_CSV, 'ctdt-mau.csv')} className="viz-tool mt-1.5">
                 <Download size={12} /> Tải tệp mẫu (.csv)
               </button>
             </details>
@@ -261,6 +294,42 @@ export function CurriculumTab({
           )}
         </div>
 
+        {/* F3: transcript import */}
+        <div className="px-3 py-2 border-b border-[var(--border)] flex flex-col gap-1.5 text-[11px]">
+          <div className="flex items-center gap-1.5">
+            <input ref={transcriptRef} type="file" accept=".csv,.xlsx" className="hidden" aria-label="Tệp bảng điểm" onChange={(e) => void handleTranscript(e)} />
+            <button
+              type="button"
+              disabled={readingTranscript || !activeCurriculum || !!cycle}
+              onClick={() => transcriptRef.current?.click()}
+              className="viz-tool flex-1 justify-center"
+              title="Đánh dấu các môn đã đạt theo tệp bảng điểm (thay cho phần đang tick)"
+            >
+              <FileSpreadsheet size={13} /> {readingTranscript ? 'Đang đọc…' : 'Nhập bảng điểm (.csv / .xlsx)'}
+            </button>
+            <button
+              type="button"
+              disabled={!activeCurriculum}
+              onClick={() => activeCurriculum && downloadCsv(transcriptTemplate(activeCurriculum.courses), 'bang-diem-mau.csv')}
+              className="viz-tool"
+              title="Tệp có sẵn mã và tên môn, chỉ cần điền điểm"
+            >
+              <Download size={12} /> Tệp mẫu
+            </button>
+          </div>
+          {transcriptError && <div role="alert" className="rounded-md px-2.5 py-1.5 bg-red-500/10 text-red-400 border border-red-500/30">{transcriptError}</div>}
+          {transcript && (
+            <div role="status" className="rounded-md px-2.5 py-1.5 border border-[var(--border)] bg-[var(--bg-secondary)]/60 flex flex-col gap-0.5">
+              <span><b>{transcript.file}</b>: đã đạt {transcript.result.passed.length} môn.</span>
+              {!transcript.result.has_grades && <span>Không thấy cột điểm, nên mọi môn trong tệp được coi là đã học xong.</span>}
+              {transcript.result.failed.length > 0 && <span className="text-red-400">Chưa đạt, cần học lại: {transcript.result.failed.join(', ')}</span>}
+              {transcript.result.pending.length > 0 && <span>Chưa có điểm: {transcript.result.pending.length > 8 ? `${transcript.result.pending.length} môn` : transcript.result.pending.join(', ')}</span>}
+              {transcript.result.unknown_codes.length > 0 && <span className="text-[var(--text-secondary)]">Không thuộc chương trình này, đã bỏ qua: {transcript.result.unknown_codes.join(', ')}</span>}
+              {transcript.result.issues.map((i) => <span key={`${i.row}-${i.message}`} className="text-red-400">Dòng {i.row}: {i.message}</span>)}
+            </div>
+          )}
+        </div>
+
         {/* Transcript checklist */}
         <div className="px-3 py-2 border-b border-[var(--border)] flex items-center gap-2">
           <div className="relative flex-1">
@@ -276,7 +345,11 @@ export function CurriculumTab({
           <select
             value=""
             aria-label="Đánh dấu đã học theo kế hoạch chuẩn"
-            title="Đánh dấu đã học mọi môn theo kế hoạch chuẩn tới hết kỳ được chọn"
+            title={
+              activeCurriculum && maxTerm === 0
+                ? 'Chương trình này không công bố kế hoạch học từng kỳ'
+                : 'Đánh dấu đã học mọi môn theo kế hoạch chuẩn tới hết kỳ được chọn'
+            }
             disabled={!activeCurriculum || maxTerm === 0}
             onChange={(e) =>
               activeCurriculum &&

@@ -1,43 +1,98 @@
-code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,skills,recommended_term
-PHI1006,Triết học Mác - Lênin,3,,,odd,,,critical_thinking,1
-VJU1001,Tiếng Nhật cơ bản 1,5,,,odd,,,japanese;communication,1
-VJU2002,Giải tích 1,4,,,odd,,,math;calculus,1
-VJU2003,Đại số tuyến tính,3,,,odd,,,math;linear_algebra,1
-MJM1001,Nhập môn Cơ điện tử và Monozukuri,3,,,odd,,,mechatronics;manufacturing,1
-MJM1002,Hình họa và Vẽ kỹ thuật CAD,3,,,odd,,,cad;mechanical_design,1
-PEC1008,Kinh tế chính trị Mác - Lênin,2,PHI1006,,even,,,economics,2
-VJU1002,Tiếng Nhật cơ bản 2,4,VJU1001,,even,,,japanese,2
-VJU2007,Giải tích 2 và Phương trình vi phân,3,VJU2002,,even,,,math;differential_eq,2
-VJU2005,Vật lý đại cương (Cơ - Điện),4,VJU2002,,even,,,physics;mechanics;electronics,2
-MJM1003,Lập trình kỹ thuật C/Python,3,,,even,,,c_cpp;python;programming,2
-MJM2001,Cơ học lý thuyết,3,VJU2002,VJU2005,even,,,mechanics;dynamics,2
-VJU2004,Xác suất thống kê kỹ thuật,3,VJU2002;VJU2003,,odd,,,probability;statistics,3
-MJM2002,Sức bền vật liệu,3,MJM2001,,odd,,,materials;mechanical_design,3
-MJM2003,Kỹ thuật Điện - Điện tử cơ sở,4,VJU2005,,odd,,,circuits;electronics,3
-MJM2004,Kỹ thuật số và Vi điều khiển,3,MJM1003,MJM2003,odd,,,microcontrollers;embedded;c_cpp,3
-MJM2005,Nguyên lý máy và Chi tiết máy,3,MJM1002;MJM2001,,odd,,,mechanical_design;cad,3
-HIS1001,Lịch sử Đảng Cộng sản Việt Nam,2,PEC1008,,odd,,,humanities,3
-MJM3001,Lý thuyết điều khiển tự động,4,VJU2007;MJM2003,,even,,,control_theory;matlab,4
-MJM3002,Cảm biến và Kỹ thuật đo lường,3,MJM2003;VJU2004,,even,,,sensors;instrumentation,4
-MJM3003,Hệ thống truyền động điện - thủy lực,3,MJM2003;MJM2005,,even,,,actuators;mechatronics,4
-MJM3004,Công nghệ chế tạo cơ khí CNC,3,MJM1002;MJM2002,,even,,,cnc;manufacturing,4
-MJM3005,Thực hành Cơ điện tử 1,2,MJM2004,MJM3002,even,,,embedded;sensors;hardware,4
-POL1001,Tư tưởng Hồ Chí Minh,2,HIS1001,,even,,,humanities,4
-MJM3010,Kỹ thuật Robot công nghiệp,4,MJM2001;MJM3001,,odd,,,robotics;kinematics;control_theory,5
-MJM3011,PLC và Tự động hóa nhà máy,3,MJM2004;MJM3001,,odd,,,plc;industrial_automation,5
-MJM3012,Xử lý tín hiệu số (DSP),3,VJU2007;MJM1003,,odd,,,signal_processing;matlab,5
-MJM3013,Quản trị sản xuất tinh gọn (Lean/Kaizen),3,MJM1001;VJU2004,,odd,,,lean_manufacturing;quality_control,5
-MJM3014,Thiết kế hệ thống nhúng thời gian thực,3,MJM2004;MJM3005,,odd,,,rtos;embedded;c_cpp,5
-MJM4001,Thị giác máy cho Robot,3,MJM1003;MJM3012,,even,,,computer_vision;python;robotics,6
-MJM4002,Học máy ứng dụng trong Cơ điện tử,3,MJM1003;VJU2004;MJM3001,,even,,,ml;python;predictive_maintenance,6
-MJM4003,Đồ án Thiết kế hệ thống Cơ điện tử,4,MJM3010;MJM3011;MJM3014,,even,,,system_design;robotics;teamwork,6
-MJM4011,Xe tự hành và SLAM,3,MJM3010;MJM4001,,odd,G_ROBO,2,autonomous_systems;ros;robotics;computer_vision,7
-MJM4012,Hệ điều hành Robot (ROS2),3,MJM3010;MJM3014,,odd,G_ROBO,2,ros;linux;c_cpp;robotics,7
-MJM4013,Điều khiển thông minh (Fuzzy/RL),3,MJM3001;MJM4002,,even,G_ROBO,2,control_theory;ml;matlab,7
-MJM4014,Mô phỏng số và Bản sao số (Digital Twin),3,MJM2005;MJM3013,,any,G_ROBO,2,simulation;cad;iot,7
-MJM4021,IoT công nghiệp (IIoT) và SCADA,3,MJM3011;MJM3014,,odd,G_MFG,2,iot;plc;networking,7
-MJM4022,Đảm bảo chất lượng theo tiêu chuẩn Nhật Bản,3,MJM3013;VJU2004,,even,G_MFG,2,quality_control;statistics;lean_manufacturing,7
-MJM4023,Thiết kế vi cơ điện tử (MEMS),3,MJM2002;MJM3002,,odd,G_MFG,2,mems;sensors;hardware,7
-MJM4024,An toàn và Chuẩn hóa Robot công nghiệp,3,MJM3010;MJM3011,,any,G_MFG,2,safety_standards;industrial_automation,7
-MJM4080,Thực tập doanh nghiệp Nhật Bản,4,MJM4003,,odd,,,industry_experience;japanese,7
-MJM4090,Khóa luận tốt nghiệp Kỹ sư EMJM,10,MJM4003;MJM4080,,even,,,research;robotics;system_design,8
+code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,skills,recommended_term,derived_prereqs
+PHI1006,Triết học Mác - Lênin,3,,,any,,,critical_thinking,,
+PEC1008,Kinh tế chính trị Mác - Lênin,2,PHI1006,,any,,,economics,,
+PHI1002,Chủ nghĩa xã hội khoa học,2,,,any,,,humanities,,
+HIS1001,Lịch sử Đảng Cộng sản Việt Nam,2,,,any,,,humanities,,
+POL1001,Tư tưởng Hồ Chí Minh,2,,,any,,,humanities,,
+FLF1107,Tiếng Anh B1,5,,,any,,,english,,
+FLF1108,Tiếng Anh B2,5,FLF1107,,any,,,english,,
+THL1057,Nhà nước và pháp luật đại cương,2,,,any,,,law,,
+VJU1001,Tin học cơ sở,3,,,any,,,cs_fundamentals,,
+VJU2002,Toán 1 (Giải tích),2,,,any,,,math;calculus,,
+VJU2030,Toán 2 (Đại số),3,,,any,,,math;linear_algebra,,
+VJU2005,Vật lý 1,2,,,any,,,physics,,
+VJU2007,Hóa học 1,2,,,any,,,chemistry,,
+VJU2006,Vật lý 2,2,VJU2005,,any,,,physics,,
+AET2017,Mô phỏng toán học,2,VJU2002;VJU2030,,any,,,math;simulation,,
+JPS3001,Tiếng Nhật A1,5,,,any,,,japanese,,
+VJU2001,Phương pháp luận nghiên cứu khoa học,2,,,any,,,research;technical_writing,,
+AET2015,Nhập môn hệ thống máy tính,2,,,any,,,cs_fundamentals;computer_architecture,,
+VJU2012,Khoa học toàn cầu và môi trường,2,,,any,,,sustainability,,
+CSE3001,Giải tích 2,3,VJU2002,,any,,,math;calculus,,
+MJM3001,Nhập môn kỹ thuật,3,,,any,,,engineering,,
+MJM3002,Giải tích Tensor ứng dụng trong cơ học,3,VJU2002;VJU2030,,any,,,math;mechanics,,
+MJM3003,Khoa học và kỹ thuật vật liệu,2,,,any,,,materials,,
+CSE3004,Xác suất thống kê,4,VJU2002,,any,,,probability;statistics,,
+AET2019,Nhiệt động lực học,3,VJU2002;VJU2005,,any,,,physics,,
+MJM3005,An toàn lao động,2,,,any,,,safety,,
+MJM3012,Cơ học kỹ thuật,3,,,any,,,mechanics,,
+MJM3013,Sức bền Vật liệu,3,MJM3012,,any,,,mechanics;materials,,MJM3012
+MJM3014,Nguyên lý máy,2,MJM3012,,any,,,mechanics;machine_design,,
+MJM3015,Vẽ kỹ thuật cơ khí I,3,,,any,,,cad,,
+MJM3016,Nhập môn Kỹ thuật Điện tử công nghiệp,2,,,any,,,electronics,,
+MJM3017,Nhập môn cơ giới hóa tiên tiến,2,,,any,,,manufacturing,,
+MJM3018,Nhập môn cơ điện tử,2,MJM3012;MJM3015,,any,,,mechatronics,,
+MJM3019,Cơ sở thiết kế máy,3,MJM3014,,any,,,machine_design,,
+MJM3020,Tổ chức sản xuất kiểu Nhật,3,,,any,,,manufacturing;management,,
+MJM3022,Nhập môn Điện - Cơ,2,,,any,,,mechatronics;electronics,,
+MJM3023,Kỹ thuật điều khiển tự động,2,VJU2002;VJU2030,,any,,,control_systems,,
+MJM3024,Dao động kỹ thuật,3,MJM3012,,any,,,mechanics,,
+MJM3030,Cơ học chất lỏng,2,MJM3012,,any,,,mechanics,,
+MJM3031,Phương pháp phần tử hữu hạn,2,VJU2002;VJU2030;MJM3013,,any,,,simulation;mechanics,,
+MJM3032,Dung sai và kỹ thuật đo lường,2,MJM3015,,any,,,measurement,,
+MJM3033,Kỹ thuật tự động hóa,2,,,any,,,automation,,
+MJM3034,Vẽ kỹ thuật cơ khí II,2,MJM3015,,any,,,cad,,
+MJM3035,Hệ thống vi cơ - điện,2,MJM3022,,any,,,mechatronics;embedded,,
+MJM3036,Chế tạo máy trong công nghiệp Nhật Bản,2,,,any,,,manufacturing,,
+MJM3045,Cơ cấu chấp hành trong cơ điện tử,2,MJM3018,,any,,,mechatronics;robotics,,
+MJM3046,Cảm biến và xử lý tín hiệu,2,MJM3023,,any,,,signal_processing;iot,,
+MJM3047,Robot công nghiệp,3,MJM3012,,any,,,robotics,,
+MJM3048,PLC và mạng công nghiệp,2,MJM3023,,any,,,automation;plc;networking,,
+MJM3049,Tự động hóa thủy khí,2,MJM3016;MJM3023,,any,,,automation,,
+MJM3050,Đồ án cơ điện tử,2,MJM3018,,any,,,mechatronics;teamwork,,
+MJM4001,Thực tập nghề nghiệp I,3,MJM3018,,any,,,industry_experience;teamwork,,MJM3018
+MJM4002,Thực hành hướng nghiệp,2,,,any,,,communication;industry_experience,,
+MJM4003,Thực tập nghề nghiệp II,3,MJM4001,,any,,,industry_experience;teamwork,,MJM4001
+MJM4050,Đồ án tốt nghiệp,10,MJM3030;MJM3031;MJM3032;MJM3033;MJM3034;MJM3035;MJM3036;MJM3045;MJM3046;MJM3047;MJM3048;MJM3049;MJM3050;MJM4002;MJM4003,,any,,,research;technical_writing,9,MJM3030;MJM3031;MJM3032;MJM3033;MJM3034;MJM3035;MJM3036;MJM3045;MJM3046;MJM3047;MJM3048;MJM3049;MJM3050;MJM4002;MJM4003
+THL2003,Giới thiệu về hệ thống pháp luật Việt Nam,4,,,any,LINH_VUC,3,law,,
+INE2004,Nguyên lý kinh tế,4,,,any,LINH_VUC,3,economics,,
+SOC2005,Xã hội học đại cương,2,,,any,LINH_VUC,3,humanities,,
+MNS2006,Khoa học quản lý đại cương,2,,,any,LINH_VUC,3,management,,
+VJU2008,Hóa học 2,2,VJU2007,,any,LINH_VUC,3,chemistry,,
+VJU2009,Sinh học 1,2,,,any,LINH_VUC,3,biology,,
+VJU2010,Sinh học 2,2,VJU2009,,any,LINH_VUC,3,biology,,
+VJU2011,Khoa học Trái đất,2,,,any,LINH_VUC,3,sustainability,,
+VJU2013,Sự phát triển và Năng lượng ở Châu Á,2,,,any,THE_KY_21,3,sustainability;economics,,
+VJU2014,Khoa học cơ bản về biến đổi khí hậu,2,,,any,THE_KY_21,3,sustainability,,
+VJU2015,"Thực phẩm, nước và sức khỏe",2,,,any,THE_KY_21,3,sustainability,,
+VJU2016,An ninh và phát triển bền vững,2,,,any,THE_KY_21,3,sustainability,,
+VJU2017,"Khoa học, Công nghệ và Xã hội",2,,,any,THE_KY_21,3,sustainability;critical_thinking,,
+VJU2018,Toàn cầu hóa và Khu vực hóa,2,,,any,THE_KY_21,3,humanities;economics,,
+VJU2019,Phát triển quốc tế và Khu vực,2,,,any,THE_KY_21,3,humanities;economics,,
+VJU2020,"Tôn giáo, Văn hóa và Xã hội",2,,,any,THE_KY_21,3,humanities,,
+VJU2021,Luật và Xã hội,2,,,any,THE_KY_21,3,law,,
+VJU2022,Quản trị kinh doanh,2,,,any,THE_KY_21,3,management;entrepreneurship,,
+VJU2023,Các vấn đề đương đại ở Đông Á,2,,,any,THE_KY_21,3,humanities,,
+VJU2024,Văn hóa và lịch sử Nhật Bản,2,,,any,THE_KY_21,3,humanities,,
+VJU2025,Kinh doanh Nhật Bản - Việt Nam,2,,,any,THE_KY_21,3,management,,
+VJU2026,Hệ thống pháp luật Nhật Bản,2,,,any,THE_KY_21,3,law,,
+VJU2027,So sánh xã hội Nhật Bản với xã hội Việt Nam,2,,,any,THE_KY_21,3,humanities,,
+VJU2028,So sánh Việt Nam và Nhật Bản,2,,,any,THE_KY_21,3,humanities,,
+VJU2029,Giới thiệu về giảng dạy tiếng Nhật như một ngoại ngữ,2,,,any,THE_KY_21,3,japanese;communication,,
+AET2012,Khoa học thông tin,2,,,any,THE_KY_21,3,cs_fundamentals,,
+AET2013,Phân tích dữ liệu khoa học,2,VJU2002;CSE3004,,any,THE_KY_21,3,data_analysis;statistics,,
+INE1052,Kinh tế lượng,2,,,any,THE_KY_21,3,economics;statistics,,
+AET2016,Thuật toán,2,VJU2002,,any,THE_KY_21,3,algorithms;programming,,
+CSE3003,Toán rời rạc,3,VJU2002;VJU2030,,any,THE_KY_21,3,discrete_math;logic,,
+AET2018,Vật liệu tiên tiến và composite,2,VJU2002;VJU2005,,any,THE_KY_21,3,materials,,
+AET2021,Thí nghiệm trong khoa học và kỹ thuật 1,2,VJU2006,,any,THE_KY_21,3,physics;research,,
+AET2022,Thí nghiệm trong khoa học và kỹ thuật 2,2,AET2021,,any,THE_KY_21,3,physics;research,,
+CSE3069,Vi xử lý,2,,,any,THE_KY_21,3,embedded;hardware,,
+CSE3062,Xử lý ảnh,2,,,any,THE_KY_21,3,computer_vision,,
+CSE3061,Giao diện người - máy,3,,,any,THE_KY_21,3,ui_ux;design,,
+MJM3007,Phương pháp số trong kỹ thuật,3,VJU2002;VJU2030,,any,KHOI_NGANH,3,math;simulation,,
+MJM3008,Cơ khí đại cương,3,,,any,KHOI_NGANH,3,mechanics;manufacturing,,
+CSE3021,Tiếng Anh chuyên ngành,3,FLF1108,,any,KHOI_NGANH,3,english;technical_writing,,
+CSE3022,Tiếng Nhật chuyên ngành,3,JPS3001,,any,KHOI_NGANH,3,japanese,,
+AET2020,Kỹ thuật truyền nhiệt,3,VJU2002;VJU2005,,any,KHOI_NGANH,3,physics,,
+MJM3009,Thực hành kỹ thuật vật liệu,3,,,any,KHOI_NGANH,3,materials,,

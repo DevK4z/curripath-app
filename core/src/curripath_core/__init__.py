@@ -2,6 +2,7 @@ from .electives import (
     missing_prerequisites,
     recommend_electives_exact,
     recommend_electives_greedy,
+    recommend_electives_ilp,
 )
 from .graph import (
     CourseStatus,
@@ -48,6 +49,7 @@ from .scheduling import (
     schedule_list_heuristic,
     schedule_unbounded,
 )
+from .transcript import Transcript, load_transcript
 
 __all__ = [
     "Course",
@@ -64,6 +66,7 @@ __all__ = [
     "SkillCoverResult",
     "SolveStatus",
     "TermParity",
+    "Transcript",
     "ValidationIssue",
     "analyze_failure_impact",
     "compute_hasse_layers",
@@ -76,9 +79,11 @@ __all__ = [
     "is_outtree_forest",
     "load_curriculum_csv",
     "load_curriculum_xlsx",
+    "load_transcript",
     "missing_prerequisites",
     "recommend_electives_exact",
     "recommend_electives_greedy",
+    "recommend_electives_ilp",
     "schedule_branch_and_bound",
     "schedule_coffman_graham",
     "schedule_hu",

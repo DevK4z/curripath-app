@@ -87,6 +87,21 @@ class ValidateCurriculumResponse(BaseModel):
     hasse: HasseResponse | None = None
 
 
+class ValidationIssueOut(BaseModel):
+    row: int | None
+    field: str
+    message: str
+
+
+class TranscriptResponse(BaseModel):
+    passed: list[str]
+    failed: list[str]
+    pending: list[str]
+    unknown_codes: list[str]
+    issues: list[ValidationIssueOut]
+    has_grades: bool
+
+
 class OfficialComparisonOut(BaseModel):
     official_semesters: int | None
     optimized_semesters: int
@@ -152,6 +167,7 @@ class SkillCoverOut(BaseModel):
     gap: float | None
     runtime_ms: float
     algorithm: str
+    lp_bound: float | None = None
 
 
 class BipartiteEdgeOut(BaseModel):

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import cytoscape, { type Core } from 'cytoscape';
 import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import type { CourseItem, HasseResponse } from './client';
+import { hasseLayout } from './hasseLayout';
 
 interface HasseViewProps {
   courses: CourseItem[];
@@ -66,44 +67,25 @@ export function HasseView({
     if (!el) return;
 
     const isDark = theme === 'dark';
-    const layerBuckets = new Map<number, CourseItem[]>();
-    for (const c of courses) {
-      const layer = hasse ? (hasse.layers[c.code] ?? 0) : (c.recommended_term ? c.recommended_term - 1 : 0);
-      const list = layerBuckets.get(layer) ?? [];
-      list.push(c);
-      layerBuckets.set(layer, list);
-    }
-
-    const sortedLayers = Array.from(layerBuckets.keys()).sort((a, b) => a - b);
-    const elements: cytoscape.ElementDefinition[] = [];
-
-    const colSpacing = 175;
-    const rowSpacing = 84;
-    for (const layer of sortedLayers) {
-      const group = layerBuckets.get(layer) ?? [];
-      const offsetY = -((group.length - 1) * rowSpacing) / 2;
-      group.forEach((c, idx) => {
-        const st = hasse ? (hasse.status[c.code] ?? 'locked') : 'locked';
-        const inCycle = cycleNodeSet.has(c.code);
-        elements.push({
-          data: {
-            id: c.code,
-            label: `${c.code}\n${c.credits} TC`,
-            status: inCycle ? 'cycle' : st,
-            elective: c.elective_group ? 'yes' : 'no',
-          },
-          position: {
-            x: layer * colSpacing,
-            y: offsetY + idx * rowSpacing,
-          },
-        });
-      });
-    }
-
     // Use Hasse reduced edges when valid, or raw prereq edges when visualizing a cycle
     const edgesToRender: Array<[string, string]> = hasse
       ? hasse.hasse_edges
       : courses.flatMap((c) => c.prereqs.map((p): [string, string] => [p, c.code]));
+    const positions = hasseLayout(
+      courses.map((c) => c.code),
+      (code) => hasse?.layers[code] ?? Math.max(0, (courseMap.get(code)?.recommended_term ?? 1) - 1),
+      edgesToRender,
+    );
+
+    const elements: cytoscape.ElementDefinition[] = courses.map((c) => ({
+      data: {
+        id: c.code,
+        label: `${c.code}\n${c.credits} TC`,
+        status: cycleNodeSet.has(c.code) ? 'cycle' : hasse?.status[c.code] ?? 'locked',
+        elective: c.elective_group ? 'yes' : 'no',
+      },
+      position: positions.get(c.code),
+    }));
 
     edgesToRender.forEach(([u, v], idx) => {
       if (!courseMap.has(u) || !courseMap.has(v)) return;

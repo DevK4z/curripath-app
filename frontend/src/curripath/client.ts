@@ -124,6 +124,7 @@ export interface SkillCoverOut {
   gap: number | null;
   runtime_ms: number;
   algorithm: string;
+  lp_bound: number | null;
 }
 
 export interface BipartiteEdge {
@@ -180,6 +181,16 @@ export interface ValidationIssueItem {
   row: number | null;
   field: string;
   message: string;
+}
+
+export interface TranscriptResponse {
+  passed: string[];
+  failed: string[];
+  pending: string[];
+  unknown_codes: string[];
+  issues: ValidationIssueItem[];
+  /** Không có cột điểm nào được nhận ra: mọi môn trong tệp được coi là đã học xong. */
+  has_grades: boolean;
 }
 
 export class ApiError extends Error {
@@ -406,6 +417,13 @@ export class CurriPathApi {
     form.append('name', name);
     form.append('institution', institution);
     return this.requestJson('/api/v1/curricula/validate', { method: 'POST', body: form });
+  }
+
+  async importTranscript(curriculumId: string, file: File, customCsv?: string | null): Promise<TranscriptResponse> {
+    const form = new FormData();
+    form.append('file', file);
+    if (customCsv != null) form.append('custom_csv', new File([customCsv], 'ctdt.csv', { type: 'text/csv' }));
+    return this.requestJson(`/api/v1/curricula/${encodeURIComponent(curriculumId)}/transcript`, { method: 'POST', body: form });
   }
 
   async createCurriculum(file: File, name: string, institution: string): Promise<CurriculumSummary> {
