@@ -4,11 +4,12 @@ import { apiClient, formatApiError, type TokenResponse } from './client';
 
 interface AuthModalProps {
   open: boolean;
+  inBrowser: boolean;
   onClose: () => void;
   onAuthenticated: (resp: TokenResponse) => void;
 }
 
-export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
+export function AuthModal({ open, inBrowser, onClose, onAuthenticated }: AuthModalProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -83,6 +84,12 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
             Đăng ký (SV)
           </button>
         </div>
+
+        {inBrowser && (
+          <p className="notice-amber rounded-lg px-3 py-2 mb-3 text-xs">
+            Tài khoản và lộ trình chỉ lưu trong trình duyệt này, không đồng bộ sang máy khác. Đừng dùng mật khẩu thật của bạn.
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1 text-xs font-medium">

@@ -81,3 +81,21 @@ test('CurriPathApi normalizes trailing /api and /api/v1 in baseUrl', async () =>
   await proxyApi.health();
   assert.equal(urls[1], '/curripath-api/v1/health');
 });
+
+test('without a server address requests go to the in-browser engine, and a dead server can fall back to it', async () => {
+  const seen: string[] = [];
+  const reply = (where: string): typeof fetch => async (input) => {
+    seen.push(`${where} ${String(input)}`);
+    if (where === 'server') throw new TypeError('Failed to fetch');
+    return new Response('[]', { headers: { 'content-type': 'application/json' } });
+  };
+  const local = new CurriPathApi('', reply('server'), reply('browser'));
+  assert.equal(local.runsInBrowser, true);
+  await local.listCurricula();
+
+  const remote = new CurriPathApi('https://api.example', reply('server'), reply('browser'));
+  await assert.rejects(() => remote.listCurricula());
+  remote.useBrowserEngine();
+  await remote.listCurricula();
+  assert.deepEqual(seen, ['browser /api/v1/curricula', 'server https://api.example/api/v1/curricula', 'browser /api/v1/curricula']);
+});

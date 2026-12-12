@@ -1,3 +1,5 @@
+import { localFetch } from './engine/localFetch.ts';
+
 export type Parity = 'any' | 'odd' | 'even';
 export type TermParity = 'odd' | 'even';
 export type SolveStatus = 'optimal' | 'feasible' | 'infeasible' | 'timeout';
@@ -155,7 +157,16 @@ export interface ImpactResponse {
   warning: string | null;
 }
 
-export interface SavedPlan {
+export interface PlanExtra {
+  start_term_parity: TermParity;
+  algorithm: string;
+  /** Tệp CTĐT tự tải lên, để mở lại được lộ trình không thuộc danh mục. */
+  custom_csv: string | null;
+  custom_name: string;
+  custom_institution: string;
+}
+
+export interface SavedPlan extends PlanExtra {
   id: number;
   title: string;
   curriculum_id: string;
@@ -219,8 +230,10 @@ export function normalizeBaseUrl(raw: string): string {
 
 function resolveInitialBaseUrl(): string {
   if (typeof window !== 'undefined') {
-    const param = new URLSearchParams(window.location.search).get('curripath_api') ??
-      new URLSearchParams(window.location.search).get('api');
+    // Chỉ nhận địa chỉ từ đường dẫn khi chạy trên máy: nếu không, một liên kết lạ có thể
+    // khiến mật khẩu và phiên đăng nhập bị gửi tới máy chủ khác.
+    const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const param = isLocal ? new URLSearchParams(window.location.search).get('curripath_api') : null;
     if (param && param.trim()) {
       const cleaned = normalizeBaseUrl(param);
       try {
@@ -257,14 +270,31 @@ function resolveInitialBaseUrl(): string {
 export class CurriPathApi {
   private baseUrl: string;
   private fetchImpl: typeof fetch;
+  private localImpl: typeof fetch;
   private token: string | null = null;
 
   constructor(
     baseUrl: string = resolveInitialBaseUrl(),
     fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis),
+    localImpl: typeof fetch = localFetch,
   ) {
     this.baseUrl = normalizeBaseUrl(baseUrl);
     this.fetchImpl = fetchImpl;
+    this.localImpl = localImpl;
+  }
+
+  /** Không có địa chỉ máy chủ thì chạy ngay trong trình duyệt. */
+  get runsInBrowser(): boolean {
+    return !this.baseUrl;
+  }
+
+  /** Dùng bộ máy trong trình duyệt cho lần mở trang này (không quên địa chỉ máy chủ đã lưu). */
+  useBrowserEngine(): void {
+    this.baseUrl = '';
+  }
+
+  private send(path: string, init: RequestInit): Promise<Response> {
+    return this.runsInBrowser ? this.localImpl(path, init) : this.fetchImpl(this.buildUrl(path), init);
   }
 
   setBaseUrl(url: string): void {
@@ -303,7 +333,6 @@ export class CurriPathApi {
   }
 
   private buildUrl(path: string): string {
-    if (!this.baseUrl) return path;
     if (this.baseUrl.startsWith('/')) {
       return `${this.baseUrl}${path.replace(/^\/api/, '')}`;
     }
@@ -312,7 +341,7 @@ export class CurriPathApi {
 
   private async requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers = this.buildHeaders(init.headers as Record<string, string> | undefined);
-    const res = await this.fetchImpl(this.buildUrl(path), { ...init, headers });
+    const res = await this.send(path, { ...init, headers });
     if (!res.ok) {
       let message = `Lỗi máy chủ (HTTP ${res.status})`;
       let issues: ValidationIssueItem[] = [];
@@ -464,7 +493,7 @@ export class CurriPathApi {
     passed_courses: string[];
     semesters: string[][];
     notes?: string;
-  }): Promise<SavedPlan> {
+  } & Partial<PlanExtra>): Promise<SavedPlan> {
     return this.requestJson('/api/v1/plans', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -488,7 +517,7 @@ export class CurriPathApi {
     custom_institution?: string;
   }): Promise<Blob> {
     const headers = this.buildHeaders({ 'Content-Type': 'application/json' });
-    const res = await this.fetchImpl(this.buildUrl('/api/v1/export/pdf'), {
+    const res = await this.send('/api/v1/export/pdf', {
       method: 'POST',
       headers,
       body: JSON.stringify(payload),
