@@ -70,6 +70,14 @@ export function fitDraft(draft: CurriculumDraft | undefined, curriculum: Curricu
 export const scheduleKey = (config: PlannerConfig, passed: string[], forced: string[]) =>
   JSON.stringify([config, [...passed].sort(), [...forced].sort()]);
 
+/** Số kỳ của kế hoạch chuẩn, hoặc 0 khi chương trình không công bố kế hoạch từng kỳ (chỉ vài môn có ghi kỳ). */
+export function standardPlanTerms(courses: CourseItem[]): number {
+  const mandatory = courses.filter(c => !c.elective_group);
+  const dated = mandatory.filter(c => c.recommended_term != null);
+  if (dated.length === 0 || dated.length * 2 < mandatory.length) return 0;
+  return Math.max(...courses.map(c => c.recommended_term ?? 0));
+}
+
 /** Các môn đã học nếu đi đúng kế hoạch chuẩn tới hết kỳ `term`; nhóm tự chọn chỉ lấy đủ số môn yêu cầu. */
 export function coursesThroughTerm(courses: CourseItem[], groups: ElectiveGroupItem[], term: number): string[] {
   const left = new Map(groups.map(g => [g.group_id, g.required_count]));
@@ -84,6 +92,12 @@ export function coursesThroughTerm(courses: CourseItem[], groups: ElectiveGroupI
     })
     .map(c => c.code);
 }
+
+const csvCell = (text: string) => (/[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
+
+/** Bảng điểm trống của một CTĐT: điền điểm rồi nhập lại. Ô để trống là môn chưa có điểm. */
+export const transcriptTemplate = (courses: CourseItem[]): string =>
+  ['Mã học phần,Tên học phần,Điểm hệ 10,Điểm chữ', ...courses.map(c => `${csvCell(c.code)},${csvCell(c.name)},,`), ''].join('\n');
 
 export const SAMPLE_CSV = `code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,skills,recommended_term
 TOAN1,Giải tích 1,4,,,odd,,,math,1

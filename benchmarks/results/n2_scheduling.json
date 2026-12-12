@@ -6,44 +6,471 @@
     "platform": "macOS-15.8.3-arm64-arm-64bit-Mach-O",
     "machine": "arm64"
   },
-  "random_dags_1000": {
-    "num_graphs": 1000,
-    "node_range": [
-      8,
-      30
-    ],
-    "bnb_matches_cpsat": 1000,
-    "bnb_match_rate_pct": 100.0,
-    "bnb_proved_optimal": 1000,
-    "bnb_median_ms": 0.695,
-    "bnb_iqr_ms": 0.565,
-    "cpsat_median_ms": 2.052,
-    "cpsat_iqr_ms": 1.161,
-    "list_median_ms": 0.301,
-    "list_iqr_ms": 0.245,
-    "graham_max_ratio": 1.0,
-    "graham_median_ratio": 1.0,
-    "graham_violations": 0,
-    "cg_k2_total": 323,
-    "cg_k2_exact": 323,
-    "cg_k2_exact_pct": 100.0
+  "dag_families": [
+    {
+      "family": "random",
+      "num_graphs": 1000,
+      "node_range": [
+        8,
+        30
+      ],
+      "bnb_matches_cpsat": 1000,
+      "bnb_match_rate_pct": 100.0,
+      "bnb_proved_optimal": 1000,
+      "bnb_median_ms": 0.742,
+      "bnb_iqr_ms": 0.558,
+      "cpsat_median_ms": 2.759,
+      "cpsat_iqr_ms": 1.371,
+      "list_median_ms": 0.315,
+      "list_iqr_ms": 0.242,
+      "heuristics": [
+        {
+          "k": 2,
+          "graham_bound": 1.5,
+          "heuristic": "list",
+          "instances": 319,
+          "optimal": 318,
+          "optimal_pct": 99.69,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0003,
+          "max_ratio": 1.1,
+          "max_extra_semesters": 1,
+          "graham_violations": 0
+        },
+        {
+          "k": 2,
+          "graham_bound": 1.5,
+          "heuristic": "coffman_graham",
+          "instances": 319,
+          "optimal": 319,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 3,
+          "graham_bound": 1.6667,
+          "heuristic": "list",
+          "instances": 327,
+          "optimal": 327,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 3,
+          "graham_bound": 1.6667,
+          "heuristic": "coffman_graham",
+          "instances": 327,
+          "optimal": 327,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 4,
+          "graham_bound": 1.75,
+          "heuristic": "list",
+          "instances": 354,
+          "optimal": 354,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 4,
+          "graham_bound": 1.75,
+          "heuristic": "coffman_graham",
+          "instances": 354,
+          "optimal": 354,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        }
+      ]
+    },
+    {
+      "family": "sparse",
+      "num_graphs": 400,
+      "node_range": [
+        8,
+        30
+      ],
+      "bnb_matches_cpsat": 400,
+      "bnb_match_rate_pct": 100.0,
+      "bnb_proved_optimal": 400,
+      "bnb_median_ms": 0.688,
+      "bnb_iqr_ms": 0.397,
+      "cpsat_median_ms": 2.531,
+      "cpsat_iqr_ms": 0.954,
+      "list_median_ms": 0.282,
+      "list_iqr_ms": 0.191,
+      "heuristics": [
+        {
+          "k": 2,
+          "graham_bound": 1.5,
+          "heuristic": "list",
+          "instances": 148,
+          "optimal": 148,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 2,
+          "graham_bound": 1.5,
+          "heuristic": "coffman_graham",
+          "instances": 148,
+          "optimal": 148,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 3,
+          "graham_bound": 1.6667,
+          "heuristic": "list",
+          "instances": 123,
+          "optimal": 123,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 3,
+          "graham_bound": 1.6667,
+          "heuristic": "coffman_graham",
+          "instances": 123,
+          "optimal": 123,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 4,
+          "graham_bound": 1.75,
+          "heuristic": "list",
+          "instances": 129,
+          "optimal": 129,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 4,
+          "graham_bound": 1.75,
+          "heuristic": "coffman_graham",
+          "instances": 129,
+          "optimal": 129,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        }
+      ]
+    },
+    {
+      "family": "layered",
+      "num_graphs": 400,
+      "node_range": [
+        8,
+        30
+      ],
+      "bnb_matches_cpsat": 400,
+      "bnb_match_rate_pct": 100.0,
+      "bnb_proved_optimal": 400,
+      "bnb_median_ms": 0.69,
+      "bnb_iqr_ms": 0.405,
+      "cpsat_median_ms": 2.753,
+      "cpsat_iqr_ms": 1.189,
+      "list_median_ms": 0.298,
+      "list_iqr_ms": 0.186,
+      "heuristics": [
+        {
+          "k": 2,
+          "graham_bound": 1.5,
+          "heuristic": "list",
+          "instances": 142,
+          "optimal": 142,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 2,
+          "graham_bound": 1.5,
+          "heuristic": "coffman_graham",
+          "instances": 142,
+          "optimal": 142,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 3,
+          "graham_bound": 1.6667,
+          "heuristic": "list",
+          "instances": 128,
+          "optimal": 128,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 3,
+          "graham_bound": 1.6667,
+          "heuristic": "coffman_graham",
+          "instances": 128,
+          "optimal": 128,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 4,
+          "graham_bound": 1.75,
+          "heuristic": "list",
+          "instances": 130,
+          "optimal": 130,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        },
+        {
+          "k": 4,
+          "graham_bound": 1.75,
+          "heuristic": "coffman_graham",
+          "instances": 130,
+          "optimal": 130,
+          "optimal_pct": 100.0,
+          "median_ratio": 1.0,
+          "mean_ratio": 1.0,
+          "max_ratio": 1.0,
+          "max_extra_semesters": 0,
+          "graham_violations": 0
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "family": "planted",
+    "num_graphs": 1500,
+    "bnb_matches_opt": 1500,
+    "bnb_proved_optimal": 1500,
+    "bnb_median_ms": 0.608,
+    "bnb_iqr_ms": 0.332,
+    "heuristics": [
+      {
+        "k": 2,
+        "graham_bound": 1.5,
+        "heuristic": "list",
+        "instances": 500,
+        "optimal": 500,
+        "optimal_pct": 100.0,
+        "median_ratio": 1.0,
+        "mean_ratio": 1.0,
+        "max_ratio": 1.0,
+        "max_extra_semesters": 0,
+        "graham_violations": 0
+      },
+      {
+        "k": 2,
+        "graham_bound": 1.5,
+        "heuristic": "coffman_graham",
+        "instances": 500,
+        "optimal": 500,
+        "optimal_pct": 100.0,
+        "median_ratio": 1.0,
+        "mean_ratio": 1.0,
+        "max_ratio": 1.0,
+        "max_extra_semesters": 0,
+        "graham_violations": 0
+      },
+      {
+        "k": 3,
+        "graham_bound": 1.6667,
+        "heuristic": "list",
+        "instances": 500,
+        "optimal": 496,
+        "optimal_pct": 99.2,
+        "median_ratio": 1.0,
+        "mean_ratio": 1.0016,
+        "max_ratio": 1.25,
+        "max_extra_semesters": 1,
+        "graham_violations": 0
+      },
+      {
+        "k": 3,
+        "graham_bound": 1.6667,
+        "heuristic": "coffman_graham",
+        "instances": 500,
+        "optimal": 497,
+        "optimal_pct": 99.4,
+        "median_ratio": 1.0,
+        "mean_ratio": 1.0012,
+        "max_ratio": 1.25,
+        "max_extra_semesters": 1,
+        "graham_violations": 0
+      },
+      {
+        "k": 4,
+        "graham_bound": 1.75,
+        "heuristic": "list",
+        "instances": 500,
+        "optimal": 497,
+        "optimal_pct": 99.4,
+        "median_ratio": 1.0,
+        "mean_ratio": 1.0011,
+        "max_ratio": 1.25,
+        "max_extra_semesters": 1,
+        "graham_violations": 0
+      },
+      {
+        "k": 4,
+        "graham_bound": 1.75,
+        "heuristic": "coffman_graham",
+        "instances": 500,
+        "optimal": 496,
+        "optimal_pct": 99.2,
+        "median_ratio": 1.0,
+        "mean_ratio": 1.0015,
+        "max_ratio": 1.25,
+        "max_extra_semesters": 1,
+        "graham_violations": 0
+      }
+    ]
   },
+  "adversarial": [
+    {
+      "k": 2,
+      "heuristic": "list",
+      "graham_bound": 1.5,
+      "graphs_tried": 4812,
+      "max_ratio": 1.2,
+      "semesters": 6,
+      "optimum": 5,
+      "courses": 10
+    },
+    {
+      "k": 2,
+      "heuristic": "coffman_graham",
+      "graham_bound": 1.5,
+      "graphs_tried": 4812,
+      "max_ratio": 1.0,
+      "semesters": 0,
+      "optimum": 0,
+      "courses": 0
+    },
+    {
+      "k": 3,
+      "heuristic": "list",
+      "graham_bound": 1.6667,
+      "graphs_tried": 4812,
+      "max_ratio": 1.3333,
+      "semesters": 8,
+      "optimum": 6,
+      "courses": 18
+    },
+    {
+      "k": 3,
+      "heuristic": "coffman_graham",
+      "graham_bound": 1.6667,
+      "graphs_tried": 4812,
+      "max_ratio": 1.25,
+      "semesters": 5,
+      "optimum": 4,
+      "courses": 12
+    },
+    {
+      "k": 4,
+      "heuristic": "list",
+      "graham_bound": 1.75,
+      "graphs_tried": 4812,
+      "max_ratio": 1.25,
+      "semesters": 5,
+      "optimum": 4,
+      "courses": 16
+    },
+    {
+      "k": 4,
+      "heuristic": "coffman_graham",
+      "graham_bound": 1.75,
+      "graphs_tried": 4812,
+      "max_ratio": 1.2,
+      "semesters": 6,
+      "optimum": 5,
+      "courses": 20
+    }
+  ],
   "hu_forests_200": {
     "num_forests": 200,
     "hu_matches_cpsat": 200,
     "hu_exact_pct": 100.0,
-    "hu_median_ms": 0.0989,
-    "hu_iqr_ms": 0.0543
+    "hu_median_ms": 0.1172,
+    "hu_iqr_ms": 0.0486
   },
   "weighted_set_cover_200": {
     "num_instances": 200,
     "exact_proved_optimal": 200,
+    "ilp_matches_exact": 200,
+    "lp_relaxation_below_optimum": 78,
+    "ilp_median_ms": 0.9304,
+    "ilp_iqr_ms": 1.8144,
+    "greedy_optimal": 107,
+    "greedy_optimal_pct": 53.5,
     "greedy_max_ratio": 1.5,
     "greedy_median_ratio": 1.0,
     "chvatal_bound_violations": 0,
-    "greedy_median_ms": 0.0324,
-    "greedy_iqr_ms": 0.0134,
-    "exact_median_ms": 0.1133,
-    "exact_iqr_ms": 0.0864
+    "greedy_median_ms": 0.0368,
+    "greedy_iqr_ms": 0.0142,
+    "exact_median_ms": 0.113,
+    "exact_iqr_ms": 0.0835
   }
 }

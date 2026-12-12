@@ -117,12 +117,13 @@ def analyze_failure_impact(
     new_ub = new_total
     new_gap = 0.0 if new_ub == 0 else max(0.0, (new_ub - new_lb) / max(1e-9, float(abs(new_ub))))
 
-    warning: str | None = None
+    warning = suffix_res.warning
     if delay < 0:
-        warning = (
+        shorter = (
             "Cảnh báo nghịch lý Graham hoặc lộ trình gốc chưa tối ưu: "
             f"lộ trình mới ({new_total} kỳ) ngắn hơn lộ trình gốc ({baseline.total_semesters} kỳ)."
         )
+        warning = f"{shorter} {warning}" if warning else shorter
 
     combined_schedule = ScheduleResult(
         status=suffix_res.status,

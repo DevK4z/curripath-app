@@ -1,15 +1,21 @@
 from __future__ import annotations
 
 import math
+import random
+from fractions import Fraction
+
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from ortools.sat.python import cp_model
 
 from curripath_core.electives import (
     missing_prerequisites,
     recommend_electives_exact,
     recommend_electives_greedy,
+    recommend_electives_ilp,
 )
+from curripath_core.ilp import solve_cover_ilp, solve_cover_lp
 from curripath_core.impact import analyze_failure_impact
 from curripath_core.models import (
     Course,
@@ -289,3 +295,82 @@ def test_impact_validation_errors_and_heuristic_mode() -> None:
     )
     with pytest.raises(ValueError):
         analyze_failure_impact(cur, bad_base, ["A"], c)
+
+
+def _solve_cpsat_cover(cur: Curriculum, target: set[str]) -> int:
+    model = cp_model.CpModel()
+    x = {c.code: model.new_bool_var(c.code) for c in cur.courses}
+    for skill in target:
+        covering = [x[c.code] for c in cur.courses if skill in c.skills]
+        if covering:
+            model.add_bool_or(covering)
+    model.minimize(sum(c.credits * x[c.code] for c in cur.courses))
+    solver = cp_model.CpSolver()
+    solver.parameters.num_search_workers = 1
+    assert solver.solve(model) == cp_model.OPTIMAL
+    return int(solver.objective_value)
+
+
+def test_ilp_matches_cpsat_and_lp_bounds_hold() -> None:
+    """T6: the integer program is exact, and LP <= OPT <= greedy <= H(d) * LP (Chvatal, via duality)."""
+    rng = random.Random(7)
+    fractional_roots = 0
+    for _ in range(120):
+        skills = [f"s{i}" for i in range(rng.randint(3, 12))]
+        cur = Curriculum(
+            name="Cover",
+            institution="T",
+            courses=tuple(
+                Course(
+                    code=f"E{i}",
+                    name=f"E{i}",
+                    credits=rng.randint(1, 5),
+                    elective_group="G",
+                    skills=tuple(s for s in skills if rng.random() < 0.3),
+                )
+                for i in range(rng.randint(3, 18))
+            ),
+        )
+        target = set(skills)
+        ilp = recommend_electives_ilp(cur, target)
+        bnb = recommend_electives_exact(cur, target)
+        greedy = recommend_electives_greedy(cur, target)
+        opt = _solve_cpsat_cover(cur, target)
+        assert ilp.status == "optimal"
+        assert ilp.total_credits == bnb.total_credits == opt
+        picked = {s for c in cur.courses if c.code in ilp.selected_courses for s in c.skills}
+        assert picked >= target - ilp.uncoverable_skills
+        assert ilp.lp_bound is not None and ilp.lp_bound <= opt + 1e-9
+        d = max((len(set(c.skills) & ilp.covered_skills) for c in cur.courses), default=1)
+        assert greedy.total_credits <= _harmonic(max(1, d)) * ilp.lp_bound + 1e-6
+        fractional_roots += ilp.lp_bound % 1 > 1e-9
+    assert fractional_roots > 5
+
+
+def test_ilp_branches_when_the_relaxation_is_fractional_and_reports_a_bound_on_timeout() -> None:
+    # Odd cycle: the relaxation takes one half of each course (2.5), any real choice needs three.
+    ring = [[i, (i + 1) % 5] for i in range(5)]
+    lp = solve_cover_lp([1] * 5, ring)
+    assert lp.value == Fraction(5, 2)
+    assert lp.x == (Fraction(1, 2),) * 5
+    assert sum(lp.y) == lp.value
+    res = solve_cover_ilp([1] * 5, ring, incumbent=range(5))
+    assert (res.cost, res.lower_bound, res.timed_out) == (3, 3, False)
+
+    stopped = solve_cover_ilp([1] * 5, ring, incumbent=range(5), deadline=0.0)
+    assert stopped.timed_out and stopped.nodes == 1
+    assert (stopped.cost, stopped.lower_bound) == (5, 3)
+
+    with pytest.raises(ValueError):
+        solve_cover_lp([1], [[]])
+
+
+def test_ilp_with_nothing_left_to_cover() -> None:
+    cur = Curriculum(
+        name="Done",
+        institution="T",
+        courses=(Course(code="E", name="E", credits=3, elective_group="G", skills=("ml",)),),
+    )
+    res = recommend_electives_ilp(cur, {"ml", "unknown"}, passed={"E"})
+    assert (res.status, res.selected_courses, res.algorithm) == ("optimal", (), "ilp")
+    assert res.uncoverable_skills == {"unknown"}

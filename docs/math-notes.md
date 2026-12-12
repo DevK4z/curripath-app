@@ -2,6 +2,8 @@
 
 Tài liệu này trình bày đầy đủ các hạng mục **M1–M7** cho bài toán **Lập lộ trình học tập theo quan hệ tiên quyết (CurriPath)** thuộc học phần *Toán rời rạc*, Trường Đại học Việt Nhật – ĐHQGHN.
 
+Chứng minh đầy đủ của các định lý T1–T7 nằm ở [`chung-minh.md`](chung-minh.md). Nguồn dữ liệu nằm ở [`../data/SOURCES.md`](../data/SOURCES.md).
+
 ---
 
 ## M1. Đặc tả Hình thức Mô hình Toán học
@@ -27,13 +29,17 @@ Với DAG $G = (C, R)$:
 
 ### Bài toán Tối ưu Lộ trình Học kỳ (T2–T5, F3)
 Tìm tập học phần được chọn $S \subseteq C \setminus P$ và ánh xạ $s : S \to \{1, \dots, T\}$ tối thiểu hóa $T$ thỏa:
-1. Mọi môn bắt buộc và môn cưỡng bức ($c \in C_{\text{mand}} \cup F_{\text{forced}}$) thuộc $S$; mọi nhóm tự chọn $(G_j, m_j)$ thỏa $|(P \cup S) \cap G_j| \ge m_j$.
+1. Mọi môn bắt buộc và môn cưỡng bức ($c \in C_{\text{mand}} \cup F_{\text{forced}}$) thuộc $S$; mỗi nhóm tự chọn $(G_j, m_j)$ có **đúng** $m_j$ môn: $|(P \cup S) \cap G_j| = m_j$. Chỉ khi các môn đã học, môn cưỡng bức hoặc môn tiên quyết bắt buộc đã vượt định mức thì nhóm mới có nhiều hơn $m_j$ môn; khi đó không chọn thêm môn nào và hệ thống báo cảnh báo.
 2. Đóng theo tiên quyết & song hành: $\forall c \in S$, mọi $p \in \text{prereqs}(c) \setminus P$ thuộc $S$ với $s(p) < s(c)$, và mọi $q \in \text{coreqs}(c) \setminus P$ thuộc $S$ với $s(q) \le s(c)$.
 3. Giới hạn học kỳ: $\forall t \in \{1..T\}$, $|\{c \in S : s(c)=t\}| \le k$ và $\sum_{s(c)=t} \text{tc}(c) \le L$.
 4. Kỳ chẵn/lẻ: $\forall c \in S$, nếu $\text{par}(c) \ne \text{any}$ thì $\text{par}(c) = \text{parity}(t)$.
 
+Trong các lịch có cùng số kỳ nhỏ nhất, chương trình chọn lịch gần kế hoạch chuẩn của trường hơn bằng cách dời hoặc đổi chỗ từng cặp môn (`_follow_standard_plan`). Bước này là tìm kiếm cục bộ: nó không đổi số kỳ và không khẳng định là gần nhất.
+
 ### Bài toán Phủ Kỹ năng Nghề nghiệp — Weighted Set Cover (T6, F4)
 Cho tập kỹ năng mục tiêu $K^*$, đặt $K_{\text{rem}} = K^* \setminus \bigcup_{c \in P} K(c)$. Tìm tập học phần tự chọn $X$ tối thiểu hóa $\sum_{c \in X} \text{tc}(c)$ sao cho $\bigcup_{c \in X} K(c) \supseteq K_{\text{cov}}$, trong đó $K_{\text{cov}} = K_{\text{rem}} \cap \bigcup_{c \in E_{\text{avail}}} K(c)$ (các kỹ năng ngoài $K_{\text{cov}}$ được báo cáo minh bạch trong `uncoverable_skills`).
+
+Viết thành quy hoạch nguyên với biến $x_c \in \{0,1\}$: $\min \sum_c \text{tc}(c)\,x_c$ sao cho $\sum_{c:\, s \in K(c)} x_c \ge 1$ với mọi $s \in K_{\text{cov}}$. Mô-đun `ilp.py` giải nới lỏng tuyến tính bằng đơn hình đối ngẫu trên phân số chính xác (quy tắc Bland, không có sai số làm tròn), rồi rẽ nhánh trên biến phân số. Giá trị nới lỏng được trả về ở `lp_bound`.
 
 ### Bài toán Phân tích Tác động Trượt môn sau thi (F5)
 Khi sinh viên trượt tập môn $F$ ở kỳ $t_0$:
@@ -54,7 +60,7 @@ Tất cả 7 bất biến cốt lõi được kiểm chứng tự động bằng
 | 3 | Tính đúng đắn & duy nhất (T7) của rút gọn Hasse: $(R^-)^+ = R^+$, bỏ bất kỳ cạnh nào khỏi $R^-$ làm co hẹp bao đóng, và hoán vị nhãn đỉnh cho cùng tập cạnh $R^-$. | `core/tests/test_graph.py` |
 | 4 | Mọi lịch do B&B / Heuristic / Hu / Coffman–Graham sinh ra đều thỏa mãn mọi ràng buộc tiên quyết, song hành, $k$, $L$, chẵn/lẻ, định mức nhóm tự chọn; đồng thời $LB \le UB$ và $\text{gap} \ge 0$. | `core/tests/test_scheduling.py` |
 | 5 | B&B khớp **OR-Tools CP-SAT**, Coffman–Graham khớp OPT tại $k=2$, Hu khớp OPT trên rừng in-tree/out-tree, và List Heuristic thỏa cận Graham $H_{\text{list}} \le (2 - 1/k) \cdot \text{OPT}$. | `core/tests/test_scheduling.py` |
-| 6 | Weighted Set Cover: $\text{OPT}_{\text{exact}} \le \text{Cost}_{\text{greedy}} \le H(d) \cdot \text{OPT}_{\text{exact}}$ và cả hai phủ đủ mọi kỹ năng phủ được. | `core/tests/test_electives_impact.py` |
+| 6 | Weighted Set Cover: nhánh cận, quy hoạch nguyên và CP-SAT cho cùng giá trị; $\text{OPT}_{\text{exact}} \le \text{Cost}_{\text{greedy}} \le H(d) \cdot \text{OPT}_{\text{exact}}$ và cả hai phủ đủ mọi kỹ năng phủ được. | `core/tests/test_electives_impact.py` |
 | 7 | Phân tích trượt môn với B&B chính xác thỏa tính đơn điệu $\Delta \ge 0$ và giữ nguyên 100% học phần không trượt trong các kỳ $1 \dots t_0$. | `core/tests/test_electives_impact.py` |
 
 ---
@@ -70,7 +76,9 @@ Tất cả 7 bất biến cốt lõi được kiểm chứng tự động bằng
 | Hu (1961) (`schedule_hu`) | $P \mid \text{in/out-tree}, p_j=1 \mid C_{\max}$ | $O(\|V\| \log \|V\| + \|E\|)$ | Tối ưu tuyệt đối trên rừng cây |
 | Coffman–Graham (1972) | $P2 \mid \text{prec}, p_j=1 \mid C_{\max}$ | $O(n^2)$ trên Hasse $R^-$ | Tối ưu tuyệt đối khi $k=2$ |
 | List Heuristic (`schedule_list_heuristic`) | $P \mid \text{prec}, p_j=1 \mid C_{\max}$ | $O(n^2 + m)$ | Đảm bảo cận Graham $(2 - 1/k)$ khi $L=\infty$ |
-| Branch & Bound (`schedule_branch_and_bound`) | $P \mid \text{prec}, p_j=1 \mid C_{\max}$ (NP-hard theo Ullman 1975 khi $k$ tổng quát) | Hàm mũ trường hợp xấu nhất; thực tế **0.70 ms** median ($n \le 30$) | Dùng cận Fernandez–Hu, luật trội forced-node, phá đối xứng theo tập hậu duệ, IDA* với bảng chuyển vị `failed_budget` |
+| Branch & Bound (`schedule_branch_and_bound`) | $P \mid \text{prec}, p_j=1 \mid C_{\max}$ (NP-hard theo Ullman 1975 khi $k$ tổng quát) | Hàm mũ trường hợp xấu nhất; thực tế khoảng **0.7 ms** median ($n \le 30$) | Dùng cận Fernandez–Hu, luật trội forced-node, phá đối xứng theo tập hậu duệ, IDA* với bảng chuyển vị `failed_budget` |
+| Nhánh cận tổng quát (tín chỉ, chẵn/lẻ, song hành, tự chọn) | F3 đầy đủ | Hàm mũ trường hợp xấu nhất | Cận môn nặng (Mệnh đề 4′), gộp các môn tự chọn hoán đổi được, tìm nhanh theo hai chiều với số kỳ cho trước trước khi duyệt cây |
+| Quy hoạch nguyên (`ilp.py`) | Weighted Set Cover | Hàm mũ trường hợp xấu nhất | Đơn hình đối ngẫu trên phân số + nhánh cận |
 | Chvátal Greedy / Exact B&B (`electives.py`) | Weighted Set Cover (NP-hard theo Karp 1972) | Greedy $O(\|C\|\|K\|)$; Exact B&B dùng cận mật độ phân số $\sum_{s \in U} \min_{c \ni s} \frac{\text{tc}(c)}{\|K(c) \cap U\|}$ | Greedy đảm bảo xấp xỉ $H(d) = \sum_{i=1}^d \frac{1}{i}$ |
 
 ---
@@ -87,7 +95,9 @@ Mọi bộ giải tối ưu (`ScheduleResult`, `SkillCoverResult`) đều trả 
 
 ## M5. Ranh giới Phạm vi Thực hiện
 
-- **Đã cài đặt và kiểm chứng đầy đủ (v1.0):** `F1–F6`, `T1–T7`, `N1–N3`, `M1–M7`, `R1–R9` (gồm cả `curripath_core` thuần Python không gọi solver ngoài, FastAPI + SQLite + RBAC + PDF tiếng Việt, React + Cytoscape.js UI kế thừa hệ màu CodeLens, chứng minh Lean 4 không `sorry`, Docker Compose & GitHub Actions CI).
+- **Đã cài đặt:** `F1–F6`, `T1–T7`, `N1–N3`, `M1–M7`, `R1–R9` (`curripath_core` thuần Python không gọi bộ giải ngoài, FastAPI + SQLite + phân quyền + PDF tiếng Việt, giao diện React + Cytoscape.js, Docker Compose, GitHub Actions), và nhập bảng điểm từ CSV/Excel.
+- **Mức kiểm chứng:** T1 có chứng minh máy kiểm bằng Lean 4 không `sorry`. T2–T7 có chứng minh viết tay trong [`chung-minh.md`](chung-minh.md). Cài đặt được đối chiếu với CP-SAT và NetworkX bằng kiểm thử; kiểm thử không thay cho chứng minh chương trình đúng.
+- **Giới hạn của mô hình dữ liệu:** mỗi nhóm tự chọn đếm theo **số môn**, không đếm theo tín chỉ; điều kiện "môn A hoặc môn B" và "chọn trọn một mô-đun" chưa biểu diễn trực tiếp được. Cách xử lý ở từng chương trình ghi trong [`SOURCES.md`](../data/SOURCES.md).
 - **Ngoài phạm vi v1.0 (hướng mở rộng tương lai):** Quy hoạch động ngẫu nhiên MDP mô hình hóa xác suất trượt môn, biên Pareto đa mục tiêu (số kỳ vs độ đồng đều tải tín chỉ).
 
 ---
@@ -113,14 +123,25 @@ theorem hasTopoOrder_iff_acyclic {n : Nat} (G : Fin n → Fin n → Bool) :
 
 ## M7. Tổng hợp Kết quả Thực nghiệm & Chất lượng Kiểm thử (N1–N3, R3, R8)
 
-- **Độ phủ nhánh (Branch Coverage — R3):** `pytest core/tests --cov=curripath_core --cov-branch` đạt **89%** (mọi module đều $\ge 85\%$; yêu cầu $\ge 85\%$).
-- **Mutation Testing (`mutmut` trên `graph.py` — R3):** **367 / 414** mutants bị phát hiện (**88.6% kill rate**; 364 killed + 3 timeout).
-- **N1 (4 CTĐT đại học Việt Nam từ 3 trường: VJU BCSE, VJU EMJM, UET CS, HUST IT1):** B&B giải **4/4 tối ưu tuyệt đối** (`LB = UB = 8 kỳ`), rút gọn 10–15% cạnh dư trên Hasse; trượt 1 môn nền tảng kỳ 1 (`CSE1002`, `VJU2002`, `INT1008`, `IT1110`) làm trễ **+2 học kỳ** và ảnh hưởng dây chuyền **26–28 học phần**.
-- **N2 (1.000 DAG ngẫu nhiên $|C'| \in [8, 30]$, `seed=20261212`):**
-  - B&B khớp OR-Tools CP-SAT: **1.000 / 1.000 (100.0%)**, median **0.695 ms** (IQR 0.565 ms) vs CP-SAT median **2.052 ms** (nhanh hơn CP-SAT ~3×).
-  - Coffman–Graham ($k=2$): **323 / 323 (100.0%)** tối ưu.
-  - Hu (1961) trên 200 rừng in/out-tree: **200 / 200 (100.0%)** tối ưu (median **0.099 ms**).
-  - Weighted Set Cover (200 bộ): Exact B&B tối ưu **200 / 200** (median **0.113 ms**), tỉ lệ Greedy/Exact tối đa **1.50×** (0 vi phạm cận $H(d)$).
+- **Độ phủ nhánh (Branch Coverage — R3):** `pytest core/tests --cov=curripath_core --cov-branch` đạt **92%** (mỗi mô-đun từ 89%; yêu cầu $\ge 85\%$).
+- **Mutation Testing (`mutmut` trên `graph.py`, đo ở bản v1.0 — R3):** **367 / 414** mutants bị phát hiện (**88.6% kill rate**; 364 killed + 3 timeout).
+- **N1 (4 chương trình chính thức của 3 trường: VJU BCSE, VJU MJM, UET CS, HUST IT1 K70):** nhánh cận chứng minh được tối ưu ở cả 12 cấu hình đo. Bảng đầy đủ: [`n1_curricula.md`](../benchmarks/results/n1_curricula.md).
+
+  | CTĐT | Kỳ chuẩn | 6 môn / 18 TC | 7 môn / 22 TC | 8 môn / 24 TC |
+  |---|---:|---:|---:|---:|
+  | VJU BCSE (152 TC) | 8 | 10 | 8 | 7 |
+  | VJU MJM (166 TC) | 9 | 11 | 10 | 8 |
+  | UET CS (136 TC) | 8 | 8 | 7 | 6 |
+  | HUST IT1 (136 TC) | 8 | 9 | 8 | 7 |
+
+  Bỏ các điều kiện do dự án suy ra và kỳ lẻ/chẵn thì 12 kết quả này không đổi.
+- **N2 (`seed=20261212`), bảng đầy đủ: [`n2_scheduling.md`](../benchmarks/results/n2_scheduling.md):**
+  - Nhánh cận đúng tối ưu **3.300 / 3.300** đồ thị thuộc bốn họ (1.800 đồ thị đối chiếu CP-SAT, 1.500 đồ thị biết trước giá trị tối ưu).
+  - Trên đồ thị ngẫu nhiên, hai heuristic gần như luôn tối ưu: danh sách 318/319 với $k=2$ và 100% với $k=3,4$; Coffman–Graham 100%. Vì vậy họ này không đủ để đánh giá độ lệch.
+  - Trên đồ thị có lịch kín (không kỳ nào thừa chỗ), với $k=3,4$ cả hai đạt 99,2–99,4%, lệch nhiều nhất 1 kỳ, tỉ lệ lớn nhất **1,25**. Coffman–Graham với $k=2$ đúng 500/500, khớp định lý.
+  - Tìm trường hợp xấu: danh sách lên tới **1,3333** ($k=3$, cận 1,6667) và 1,2 ($k=2$, cận 1,5); Coffman–Graham 1,25 ($k=3$). Không trường hợp nào vượt cận Graham.
+  - Hu trên 200 rừng: **200 / 200** tối ưu.
+  - Phủ kỹ năng (200 bộ): nhánh cận và quy hoạch nguyên cùng giá trị **200 / 200**; tham lam tối ưu 107/200, tỉ lệ lớn nhất **1,5** (không vượt cận $H(d)$).
 - **N3 & R8 (DAG 5.000 đỉnh / 25.000 cạnh, `seed=20261212`):**
   - `dag_reduction_bitset`: median **0.0257 s** (IQR 0.0018 s) — đạt chuẩn `< 60 s`.
   - Baseline Python `set` (trước tối ưu R8): **0.6395 s** (**24.9×** chậm hơn).

@@ -99,3 +99,20 @@ test('without a server address requests go to the in-browser engine, and a dead 
   await remote.listCurricula();
   assert.deepEqual(seen, ['browser /api/v1/curricula', 'server https://api.example/api/v1/curricula', 'browser /api/v1/curricula']);
 });
+
+test('importTranscript sends the file, and the CSV only for a custom curriculum', async () => {
+  const calls: Array<{ url: string; form: FormData }> = [];
+  const fakeFetch: typeof fetch = async (input, init) => {
+    calls.push({ url: String(input), form: init?.body as FormData });
+    return new Response(JSON.stringify({ passed: ['A'] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  const api = new CurriPathApi('http://localhost:8000', fakeFetch);
+  const file = new File(['code,grade\nA,9\n'], 'diem.csv', { type: 'text/csv' });
+  assert.deepEqual((await api.importTranscript('vju_cse', file)).passed, ['A']);
+  await api.importTranscript('custom', file, 'code,name,credits\nA,A,3\n');
+
+  assert.equal(calls[0].url, 'http://localhost:8000/api/v1/curricula/vju_cse/transcript');
+  assert.equal((calls[0].form.get('file') as File).name, 'diem.csv');
+  assert.equal(calls[0].form.has('custom_csv'), false);
+  assert.equal(await (calls[1].form.get('custom_csv') as File).text(), 'code,name,credits\nA,A,3\n');
+});

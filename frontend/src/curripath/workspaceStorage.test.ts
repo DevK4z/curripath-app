@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { CurriculumDetail, ScheduleResponse } from './client.ts';
 import {
-  coursesThroughTerm, DEFAULT_CONFIG, emptyDraft, emptyWorkspace, fitDraft, readWorkspace, SAMPLE_CSV, scheduleKey, WORKSPACE_KEY, writeWorkspace,
+  coursesThroughTerm, DEFAULT_CONFIG, emptyDraft, emptyWorkspace, fitDraft, readWorkspace, SAMPLE_CSV, scheduleKey, standardPlanTerms, transcriptTemplate, WORKSPACE_KEY, writeWorkspace,
 } from './workspaceStorage.ts';
 
 const course = (code: string, term: number | null, group: string | null = null) => ({
@@ -55,6 +55,21 @@ test('"done through term n" takes only as many electives as each group requires'
 test('the sample file has the same columns as the shipped curricula', () => {
   const shipped = readFileSync(new URL('../../../data/vju_cse.csv', import.meta.url), 'utf8');
   const lines = SAMPLE_CSV.trim().split('\n');
-  assert.equal(lines[0], shipped.split(/\r?\n/)[0]);
+  // The shipped file has one column more: the conditions that are not in the official document.
+  assert.equal(`${lines[0]},derived_prereqs`, shipped.split(/\r?\n/)[0]);
   for (const line of lines) assert.equal(line.split(',').length, lines[0].split(',').length);
+});
+
+test('a standard plan exists only when most mandatory courses have a term', () => {
+  assert.equal(standardPlanTerms([course('A', 1), course('B', 4), course('C', null)]), 4);
+  assert.equal(standardPlanTerms([course('A', null), course('B', null), course('THESIS', 8)]), 0);
+  assert.equal(standardPlanTerms([]), 0);
+});
+
+test('the transcript template quotes names that contain commas', () => {
+  const named = { ...course('A', 1), name: 'Thực phẩm, nước và "sức khỏe"' };
+  assert.equal(
+    transcriptTemplate([named, course('B', 2)]),
+    'Mã học phần,Tên học phần,Điểm hệ 10,Điểm chữ\nA,"Thực phẩm, nước và ""sức khỏe""",,\nB,B,,\n',
+  );
 });
