@@ -3,9 +3,11 @@ from __future__ import annotations
 import math
 import time
 from collections import deque
+from dataclasses import replace
 from typing import AbstractSet
 
 from .graph import topo_sort_kahn
+from .ilp import solve_cover_ilp
 from .models import Course, Curriculum, SkillCoverResult, SolveStatus
 
 
@@ -341,6 +343,45 @@ def recommend_electives_exact(
         gap=_compute_gap(lb_out, float(best_cost)),
         runtime_ms=(time.perf_counter() - t0) * 1000.0,
         algorithm="exact_bnb",
+    )
+
+
+def recommend_electives_ilp(
+    curriculum: Curriculum,
+    target_skills: AbstractSet[str],
+    passed: AbstractSet[str] = frozenset(),
+    electives_only: bool = True,
+    time_limit_s: float = 5.0,
+) -> SkillCoverResult:
+    """T6: Exact minimum-credit cover by 0-1 integer programming (LP-based branch and bound)."""
+    t0 = time.perf_counter()
+    _, _, coverable, candidates, masks = _prepare_wsc(curriculum, target_skills, passed, electives_only)
+    greedy = recommend_electives_greedy(
+        curriculum, target_skills, passed=passed, electives_only=electives_only
+    )
+    if not coverable:
+        return replace(greedy, algorithm="ilp", lp_bound=0.0)
+
+    index = {c.code: i for i, c in enumerate(candidates)}
+    res = solve_cover_ilp(
+        weights=[c.credits for c in candidates],
+        rows=[[i for i, mask in enumerate(masks) if mask >> e & 1] for e in range(len(coverable))],
+        incumbent=[index[code] for code in greedy.selected_courses],
+        deadline=t0 + time_limit_s,
+    )
+    lb, ub = float(res.lower_bound), float(res.cost)
+    return replace(
+        greedy,
+        status="optimal" if lb >= ub else "feasible",
+        selected_courses=tuple(candidates[i].code for i in res.selected),
+        total_credits=res.cost,
+        lb=lb,
+        ub=ub,
+        gap=_compute_gap(lb, ub),
+        runtime_ms=(time.perf_counter() - t0) * 1000.0,
+        algorithm="ilp",
+        lp_bound=float(res.lp_value),
+        nodes_explored=res.nodes,
     )
 
 

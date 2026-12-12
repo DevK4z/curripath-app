@@ -4,6 +4,7 @@ import json
 import math
 import platform
 import random
+import re
 import statistics
 import sys
 import time
@@ -17,6 +18,7 @@ from curripath_core import (
     ScheduleConstraints,
     recommend_electives_exact,
     recommend_electives_greedy,
+    recommend_electives_ilp,
     schedule_branch_and_bound,
     schedule_coffman_graham,
     schedule_hu,
@@ -82,7 +84,11 @@ def _solve_cpsat_unit(n: int, edges: list[tuple[int, int]], k: int, time_limit: 
     return int(solver.value(cmax)), elapsed_ms
 
 
-def _make_cur(n: int, edges: list[tuple[int, int]]) -> Curriculum:
+def _make_cur(n: int, edges: list[tuple[int, int]], rng: random.Random | None = None) -> Curriculum:
+    """With `rng` the courses are listed in random order, so that ties tell the heuristics nothing."""
+    order = list(range(n))
+    if rng is not None:
+        rng.shuffle(order)
     prereqs: dict[int, list[str]] = {i: [] for i in range(n)}
     for u, v in edges:
         prereqs[v].append(f"C{u}")
@@ -91,62 +97,109 @@ def _make_cur(n: int, edges: list[tuple[int, int]]) -> Curriculum:
         institution="Bench",
         courses=tuple(
             Course(code=f"C{i}", name=f"C{i}", credits=3, prereqs=tuple(prereqs[i]))
-            for i in range(n)
+            for i in order
         ),
     )
 
 
-def run_dag_benchmark(num_graphs: int = 1000) -> dict[str, object]:
-    rng = random.Random(SEED)
-    exact_matches = 0
-    bnb_optimal_count = 0
-    cg_k2_total = 0
-    cg_k2_exact = 0
-    graham_ratios: list[float] = []
-    graham_violations = 0
-    bnb_times_ms: list[float] = []
-    cpsat_times_ms: list[float] = []
-    list_times_ms: list[float] = []
+def _random_dag(rng: random.Random, n: int) -> list[tuple[int, int]]:
+    """Each pair i < j is an edge with one probability p in [0.10, 0.35]."""
+    p = rng.uniform(0.10, 0.35)
+    return [(i, j) for i in range(n) for j in range(i + 1, n) if rng.random() < p]
 
-    for idx in range(num_graphs):
+
+def _sparse_dag(rng: random.Random, n: int) -> list[tuple[int, int]]:
+    """About one edge per course, as in real curricula: the limit k matters, not the longest path."""
+    p = rng.uniform(0.8, 1.6) * 2 / n
+    return [(i, j) for i in range(n) for j in range(i + 1, n) if rng.random() < p]
+
+
+def _layered_dag(rng: random.Random, n: int) -> list[tuple[int, int]]:
+    """Layers of random width; a course depends on one to three courses of the layer before."""
+    layers: list[list[int]] = []
+    start = 0
+    while start < n:
+        width = min(n - start, rng.randint(1, 6))
+        layers.append(list(range(start, start + width)))
+        start += width
+    edges: list[tuple[int, int]] = []
+    for above, below in zip(layers, layers[1:]):
+        for v in below:
+            edges.extend((u, v) for u in rng.sample(above, min(len(above), rng.randint(1, 3))))
+    return edges
+
+
+def _planted_dag(rng: random.Random, k: int) -> tuple[int, list[tuple[int, int]]]:
+    """A hidden schedule with every semester full, and edges that respect it: OPT = n / k is known."""
+    terms = rng.randint(4, 30 // k)
+    n = k * terms
+    p = rng.uniform(0.15, 0.50)
+    return n, [
+        (i, j)
+        for i in range(n)
+        for j in range(i + 1, n)
+        if i // k < j // k and rng.random() < (p if j // k - i // k == 1 else 0.03)
+    ]
+
+
+FAMILIES: list[tuple[str, str, int]] = [
+    ("random", "Ngẫu nhiên, p = 0,10–0,35", 1000),
+    ("sparse", "Thưa, khoảng 1 cạnh mỗi môn", 400),
+    ("layered", "Phân tầng", 400),
+]
+
+
+def _summary(name: str, values: list[tuple[int, int, int]]) -> dict[str, object]:
+    """values: (k, length found, optimum). The deviation is length / OPT; Graham's bound is 2 - 1/k."""
+    ratios = [length / opt for _, length, opt in values]
+    optimal = sum(1 for _, length, opt in values if length == opt)
+    return {
+        "heuristic": name,
+        "instances": len(values),
+        "optimal": optimal,
+        "optimal_pct": round(100.0 * optimal / max(1, len(values)), 2),
+        "median_ratio": round(statistics.median(ratios), 4) if ratios else None,
+        "mean_ratio": round(statistics.fmean(ratios), 4) if ratios else None,
+        "max_ratio": round(max(ratios), 4) if ratios else None,
+        "max_extra_semesters": max((length - opt for _, length, opt in values), default=0),
+        "graham_violations": sum(1 for k, length, opt in values if length > (2 - 1 / k) * opt + 1e-9),
+    }
+
+
+def run_dag_benchmark(family: str, num_graphs: int, seed: int) -> dict[str, object]:
+    rng = random.Random(seed)
+    generate = {"random": _random_dag, "sparse": _sparse_dag, "layered": _layered_dag}[family]
+    exact_matches = bnb_optimal_count = 0
+    bnb_times: list[float] = []
+    cpsat_times: list[float] = []
+    list_times: list[float] = []
+    found: dict[tuple[str, int], list[tuple[int, int, int]]] = {}
+
+    for _ in range(num_graphs):
         n = rng.randint(8, 30)
-        p = rng.uniform(0.10, 0.35)
+        edges = generate(rng, n)
         k = rng.choice([2, 3, 4])
-        edges: list[tuple[int, int]] = []
-        for i in range(n):
-            for j in range(i + 1, n):
-                if rng.random() < p:
-                    edges.append((i, j))
-
-        cur = _make_cur(n, edges)
+        cur = _make_cur(n, edges, rng)
         opt, cp_ms = _solve_cpsat_unit(n, edges, k)
-        cpsat_times_ms.append(cp_ms)
+        cpsat_times.append(cp_ms)
 
         constraints = ScheduleConstraints(max_courses=k, use_parity=False, use_coreqs=False)
         bb = schedule_branch_and_bound(cur, constraints, time_limit_s=1.0)
-        bnb_times_ms.append(bb.runtime_ms)
-        if bb.status == "optimal":
-            bnb_optimal_count += 1
-        if bb.total_semesters == opt:
-            exact_matches += 1
+        bnb_times.append(bb.runtime_ms)
+        bnb_optimal_count += bb.status == "optimal"
+        exact_matches += bb.total_semesters == opt
 
         heur = schedule_list_heuristic(cur, constraints)
-        list_times_ms.append(heur.runtime_ms)
-        ratio = heur.total_semesters / opt
-        graham_ratios.append(ratio)
-        if ratio > (2.0 - 1.0 / k) + 1e-9:
-            graham_violations += 1
+        list_times.append(heur.runtime_ms)
+        cg = schedule_coffman_graham(cur, max_courses=k)
+        found.setdefault(("list", k), []).append((k, heur.total_semesters, opt))
+        found.setdefault(("coffman_graham", k), []).append((k, cg.total_semesters, opt))
 
-        if k == 2:
-            cg_k2_total += 1
-            cg = schedule_coffman_graham(cur, max_courses=2)
-            if cg.total_semesters == opt:
-                cg_k2_exact += 1
-
-    bnb_med, bnb_iqr = _iqr(bnb_times_ms)
-    cp_med, cp_iqr = _iqr(cpsat_times_ms)
-    list_med, list_iqr = _iqr(list_times_ms)
+    bnb_med, bnb_iqr = _iqr(bnb_times)
+    cp_med, cp_iqr = _iqr(cpsat_times)
+    list_med, list_iqr = _iqr(list_times)
     return {
+        "family": family,
         "num_graphs": num_graphs,
         "node_range": [8, 30],
         "bnb_matches_cpsat": exact_matches,
@@ -158,13 +211,98 @@ def run_dag_benchmark(num_graphs: int = 1000) -> dict[str, object]:
         "cpsat_iqr_ms": round(cp_iqr, 3),
         "list_median_ms": round(list_med, 3),
         "list_iqr_ms": round(list_iqr, 3),
-        "graham_max_ratio": round(max(graham_ratios), 4),
-        "graham_median_ratio": round(statistics.median(graham_ratios), 4),
-        "graham_violations": graham_violations,
-        "cg_k2_total": cg_k2_total,
-        "cg_k2_exact": cg_k2_exact,
-        "cg_k2_exact_pct": round(100.0 * cg_k2_exact / max(1, cg_k2_total), 2),
+        "heuristics": _by_k(found),
     }
+
+
+def _by_k(found: dict[tuple[str, int], list[tuple[int, int, int]]]) -> list[dict[str, object]]:
+    return [
+        {"k": k, "graham_bound": round(2 - 1 / k, 4), **_summary(name, values)}
+        for (name, k), values in sorted(found.items(), key=lambda kv: (kv[0][1], kv[0][0] != "list"))
+    ]
+
+
+def run_planted_benchmark(num_graphs: int, seed: int) -> dict[str, object]:
+    """Full semesters leave no slack: the hardest case for a greedy rule. OPT is known without a solver."""
+    rng = random.Random(seed)
+    found: dict[tuple[str, int], list[tuple[int, int, int]]] = {}
+    matches = proved = 0
+    times: list[float] = []
+    for index in range(num_graphs):
+        k = 2 + index % 3
+        n, edges = _planted_dag(rng, k)
+        opt = n // k
+        cur = _make_cur(n, edges, rng)
+        constraints = ScheduleConstraints(max_courses=k, use_parity=False, use_coreqs=False)
+        bb = schedule_branch_and_bound(cur, constraints, time_limit_s=1.0)
+        times.append(bb.runtime_ms)
+        matches += bb.total_semesters == opt
+        proved += bb.status == "optimal"
+        found.setdefault(("list", k), []).append((k, schedule_list_heuristic(cur, constraints).total_semesters, opt))
+        found.setdefault(("coffman_graham", k), []).append(
+            (k, schedule_coffman_graham(cur, max_courses=k).total_semesters, opt)
+        )
+    med, iqr = _iqr(times)
+    return {
+        "family": "planted",
+        "num_graphs": num_graphs,
+        "bnb_matches_opt": matches,
+        "bnb_proved_optimal": proved,
+        "bnb_median_ms": round(med, 3),
+        "bnb_iqr_ms": round(iqr, 3),
+        "heuristics": _by_k(found),
+    }
+
+
+def run_adversarial_benchmark(restarts: int, steps: int, seed: int) -> list[dict[str, object]]:
+    """Search for bad cases: change the edges of a planted graph, keep a change that does not shorten the answer."""
+    rng = random.Random(seed)
+    rows: list[dict[str, object]] = []
+    for k in (2, 3, 4):
+        constraints = ScheduleConstraints(max_courses=k, use_parity=False, use_coreqs=False)
+        for name in ("list", "coffman_graham"):
+            worst = (1.0, 0, 0, 0)
+            for _ in range(restarts):
+                n, start = _planted_dag(rng, k)
+                opt = n // k
+                allowed = [(i, j) for i in range(n) for j in range(i + 1, n) if i // k < j // k]
+                edges = set(start)
+                # One fixed order of the courses per restart: the search changes the graph, not the ties.
+                order = list(range(n))
+                rng.shuffle(order)
+
+                def length(current: set[tuple[int, int]]) -> tuple[int, int]:
+                    cur = _make_cur(n, sorted(current))
+                    cur = Curriculum(cur.name, cur.institution, tuple(cur.courses[i] for i in order))
+                    res = (
+                        schedule_list_heuristic(cur, constraints)
+                        if name == "list"
+                        else schedule_coffman_graham(cur, max_courses=k)
+                    )
+                    # Later semesters that are not full are closer to spilling into one more.
+                    return res.total_semesters, -len(res.semesters[-1]) if res.total_semesters == opt else len(res.semesters[-1])
+
+                best = length(edges)
+                for _ in range(steps):
+                    changed = edges ^ {rng.choice(allowed) for _ in range(rng.randint(1, 3))}
+                    value = length(changed)
+                    if value >= best:
+                        edges, best = changed, value
+                if best[0] / opt > worst[0]:
+                    worst = (best[0] / opt, best[0], opt, n)
+            rows.append(
+                {
+                    "k": k,
+                    "heuristic": name,
+                    "graham_bound": round(2 - 1 / k, 4),
+                    "graphs_tried": restarts * (steps + 1),
+                    "max_ratio": round(worst[0], 4),
+                    "semesters": worst[1],
+                    "optimum": worst[2],
+                    "courses": worst[3],
+                }
+            )
+    return rows
 
 
 def run_hu_forest_benchmark(num_forests: int = 200) -> dict[str, object]:
@@ -203,6 +341,8 @@ def run_wsc_benchmark(num_instances: int = 200) -> dict[str, object]:
     exact_opt = 0
     greedy_times: list[float] = []
     exact_times: list[float] = []
+    ilp_times: list[float] = []
+    ilp_matches = fractional = greedy_optimal = 0
 
     for _ in range(num_instances):
         n_skills = rng.randint(8, 16)
@@ -218,6 +358,11 @@ def run_wsc_benchmark(num_instances: int = 200) -> dict[str, object]:
 
         g = recommend_electives_greedy(cur, target, electives_only=True)
         e = recommend_electives_exact(cur, target, electives_only=True, time_limit_s=2.0)
+        i = recommend_electives_ilp(cur, target, electives_only=True, time_limit_s=2.0)
+        ilp_times.append(i.runtime_ms)
+        ilp_matches += i.status == "optimal" and i.total_credits == e.total_credits
+        fractional += i.lp_bound is not None and i.lp_bound < i.total_credits - 1e-9
+        greedy_optimal += g.total_credits == e.total_credits
         greedy_times.append(g.runtime_ms)
         exact_times.append(e.runtime_ms)
         if e.status == "optimal":
@@ -231,9 +376,16 @@ def run_wsc_benchmark(num_instances: int = 200) -> dict[str, object]:
 
     g_med, g_iqr = _iqr(greedy_times)
     e_med, e_iqr = _iqr(exact_times)
+    i_med, i_iqr = _iqr(ilp_times)
     return {
         "num_instances": num_instances,
         "exact_proved_optimal": exact_opt,
+        "ilp_matches_exact": ilp_matches,
+        "lp_relaxation_below_optimum": fractional,
+        "ilp_median_ms": round(i_med, 4),
+        "ilp_iqr_ms": round(i_iqr, 4),
+        "greedy_optimal": greedy_optimal,
+        "greedy_optimal_pct": round(100.0 * greedy_optimal / num_instances, 2),
         "greedy_max_ratio": round(max(ratios), 4) if ratios else 1.0,
         "greedy_median_ratio": round(statistics.median(ratios), 4) if ratios else 1.0,
         "chvatal_bound_violations": bound_violations,
@@ -244,11 +396,16 @@ def run_wsc_benchmark(num_instances: int = 200) -> dict[str, object]:
     }
 
 
+NAMES = {"list": "Danh sách (đường dài nhất)", "coffman_graham": "Coffman–Graham"}
+
+
 def main() -> None:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    dag_stats = run_dag_benchmark(1000)
-    hu_stats = run_hu_forest_benchmark(200)
-    wsc_stats = run_wsc_benchmark(200)
+    dags = [run_dag_benchmark(family, count, SEED + i) for i, (family, _, count) in enumerate(FAMILIES)]
+    planted = run_planted_benchmark(1500, SEED + 10)
+    adversarial = run_adversarial_benchmark(restarts=12, steps=400, seed=SEED + 11)
+    hu = run_hu_forest_benchmark(200)
+    wsc = run_wsc_benchmark(200)
 
     report = {
         "benchmark": "N2_scheduling_and_setcover",
@@ -258,28 +415,84 @@ def main() -> None:
             "platform": platform.platform(),
             "machine": platform.machine(),
         },
-        "random_dags_1000": dag_stats,
-        "hu_forests_200": hu_stats,
-        "weighted_set_cover_200": wsc_stats,
+        "dag_families": dags,
+        "planted": planted,
+        "adversarial": adversarial,
+        "hu_forests_200": hu,
+        "weighted_set_cover_200": wsc,
     }
     (RESULTS_DIR / "n2_scheduling.json").write_text(
-        json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
-    md = (
-        "# N2: Thực nghiệm Lập lịch (1.000 đồ thị ngẫu nhiên) & Weighted Set Cover (200 bộ)\n\n"
-        f"- **Seed cố định:** `{SEED}`\n"
-        f"- **1.000 DAG ngẫu nhiên ($|C'| \\in [8, 30], k \\in \\{{2,3,4\\}}$):**\n"
-        f"  - Branch & Bound khớp OR-Tools CP-SAT: **{dag_stats['bnb_matches_cpsat']}/{dag_stats['num_graphs']} ({dag_stats['bnb_match_rate_pct']}%)**, "
-        f"median = **{dag_stats['bnb_median_ms']} ms** (IQR {dag_stats['bnb_iqr_ms']} ms) vs CP-SAT median = **{dag_stats['cpsat_median_ms']} ms** (IQR {dag_stats['cpsat_iqr_ms']} ms)\n"
-        f"  - Coffman–Graham ($k=2$) tối ưu tuyệt đối: **{dag_stats['cg_k2_exact']}/{dag_stats['cg_k2_total']} ({dag_stats['cg_k2_exact_pct']}%)**\n"
-        f"  - List Heuristic: tỉ lệ $H_{{\\text{{list}}}}/\\text{{OPT}}$ median = **{dag_stats['graham_median_ratio']}**, max = **{dag_stats['graham_max_ratio']}** (vi phạm cận Graham $(2-1/k)$: **{dag_stats['graham_violations']}**)\n"
-        f"- **200 rừng in-tree / out-tree (Thuật toán Hu 1961):**\n"
-        f"  - Khớp tối ưu CP-SAT: **{hu_stats['hu_matches_cpsat']}/{hu_stats['num_forests']} ({hu_stats['hu_exact_pct']}%)**, median = **{hu_stats['hu_median_ms']} ms**\n"
-        f"- **200 bộ Weighted Set Cover (Chvátal Greedy vs Exact B&B):**\n"
-        f"  - Exact B&B tối ưu: **{wsc_stats['exact_proved_optimal']}/{wsc_stats['num_instances']}**, median = **{wsc_stats['exact_median_ms']} ms** (IQR {wsc_stats['exact_iqr_ms']} ms)\n"
-        f"  - Tỉ lệ Greedy/Exact: median = **{wsc_stats['greedy_median_ratio']}**, max = **{wsc_stats['greedy_max_ratio']}** (vi phạm cận $H(d)$: **{wsc_stats['chvatal_bound_violations']}**)\n"
+    lines = [
+        "# N2: Lập lịch trên đồ thị sinh ngẫu nhiên và phủ kỹ năng",
+        "",
+        f"Hạt giống cố định `{SEED}`. Mỗi đồ thị có 8–30 môn, k chọn trong {{2, 3, 4}}. Tỉ lệ là số kỳ tìm được / số kỳ tối ưu.",
+        "",
+        "## Nhánh cận so với giá trị tối ưu",
+        "",
+        "| Họ đồ thị | Số đồ thị | Đúng tối ưu | Tự chứng minh tối ưu | Nhánh cận, trung vị (IQR) | CP-SAT, trung vị (IQR) |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for (_, label, _), r in zip(FAMILIES, dags):
+        lines.append(
+            f"| {label} | {r['num_graphs']} | {r['bnb_matches_cpsat']} | {r['bnb_proved_optimal']} | "
+            f"{r['bnb_median_ms']} ms ({r['bnb_iqr_ms']}) | {r['cpsat_median_ms']} ms ({r['cpsat_iqr_ms']}) |"
+        )
+    lines.append(
+        f"| Lịch kín cho trước | {planted['num_graphs']} | {planted['bnb_matches_opt']} | {planted['bnb_proved_optimal']} | "
+        f"{planted['bnb_median_ms']} ms ({planted['bnb_iqr_ms']}) | – |"
     )
+    lines += [
+        "",
+        "Ba họ đầu lấy giá trị tối ưu từ OR-Tools CP-SAT. Họ \"lịch kín cho trước\" được sinh từ một lịch có mọi kỳ đủ k môn, "
+        "nên số kỳ tối ưu là n/k mà không cần bộ giải.",
+        "",
+        "## Từng heuristic so với tối ưu và cận Graham",
+        "",
+        "| Họ đồ thị | k | Heuristic | Tối ưu | Tỉ lệ trung bình | Tỉ lệ lớn nhất | Lệch nhiều nhất | Cận 2 − 1/k | Vượt cận |",
+        "|---|---:|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for label, r in [*((f[1], d) for f, d in zip(FAMILIES, dags)), ("Lịch kín cho trước", planted)]:
+        for h in r["heuristics"]:  # type: ignore[attr-defined]
+            lines.append(
+                f"| {label} | {h['k']} | {NAMES[h['heuristic']]} | {h['optimal']}/{h['instances']} ({h['optimal_pct']}%) | "
+                f"{h['mean_ratio']} | {h['max_ratio']} | {h['max_extra_semesters']} kỳ | {h['graham_bound']} | {h['graham_violations']} |"
+            )
+    lines += [
+        "",
+        "## Tìm trường hợp xấu",
+        "",
+        "Từ một đồ thị có lịch kín, đổi dần các cạnh và giữ thay đổi làm heuristic không tốt lên. Đây là trường hợp xấu nhất tìm được, "
+        "không phải trường hợp xấu nhất có thể có.",
+        "",
+        "| k | Heuristic | Đồ thị đã thử | Tìm được / tối ưu | Tỉ lệ | Cận 2 − 1/k |",
+        "|---:|---|---:|---:|---:|---:|",
+    ]
+    for h in adversarial:
+        lines.append(
+            f"| {h['k']} | {NAMES[str(h['heuristic'])]} | {h['graphs_tried']} | {h['semesters'] or '–'} / {h['optimum'] or '–'} | "
+            f"{h['max_ratio']} | {h['graham_bound']} |"
+        )
+    lines += [
+        "",
+        "## Thuật toán Hu trên 200 rừng (in-tree và out-tree)",
+        "",
+        f"Đúng tối ưu {hu['hu_matches_cpsat']}/{hu['num_forests']}, trung vị {hu['hu_median_ms']} ms.",
+        "",
+        "## Phủ kỹ năng có trọng số, 200 bộ",
+        "",
+        "| Cách giải | Đúng tối ưu | Trung vị (IQR) |",
+        "|---|---:|---:|",
+        f"| Tham lam Chvátal | {wsc['greedy_optimal']}/{wsc['num_instances']} ({wsc['greedy_optimal_pct']}%) | {wsc['greedy_median_ms']} ms ({wsc['greedy_iqr_ms']}) |",
+        f"| Nhánh cận | {wsc['exact_proved_optimal']}/{wsc['num_instances']} | {wsc['exact_median_ms']} ms ({wsc['exact_iqr_ms']}) |",
+        f"| Quy hoạch nguyên (đơn hình + nhánh cận) | {wsc['ilp_matches_exact']}/{wsc['num_instances']} | {wsc['ilp_median_ms']} ms ({wsc['ilp_iqr_ms']}) |",
+        "",
+        f"Tham lam / tối ưu: trung vị {wsc['greedy_median_ratio']}, lớn nhất {wsc['greedy_max_ratio']}; vượt cận H(d): {wsc['chvatal_bound_violations']} lần. "
+        f"Ở {wsc['lp_relaxation_below_optimum']} bộ, nới lỏng tuyến tính thấp hơn nghiệm nguyên, nên cần rẽ nhánh hoặc làm tròn lên.",
+    ]
+    md = re.sub(r"(?<=\d)\.(?=\d)", ",", "\n".join(lines) + "\n")  # Vietnamese decimal comma
     (RESULTS_DIR / "n2_scheduling.md").write_text(md, encoding="utf-8")
     print(md)
 

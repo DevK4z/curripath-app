@@ -33,6 +33,8 @@ def test_health_and_seeded_curricula(client: TestClient) -> None:
     assert len(items) >= 4
     slugs = {item["id"] for item in items}
     assert {"vju_cse", "vju_emjm", "uet_cs", "hust_it1"} <= slugs
+    credits = {item["id"]: item["total_credits"] for item in items}
+    assert [credits[i] for i in ("vju_cse", "vju_emjm", "uet_cs", "hust_it1")] == [152, 166, 136, 136]
 
     detail = client.get("/api/v1/curricula/vju_cse")
     assert detail.status_code == 200
@@ -139,8 +141,8 @@ def test_rbac_auth_curricula_crud_and_personal_plans(client: TestClient) -> None
         json={
             "title": "Lộ trình K2026",
             "curriculum_id": "vju_cse",
-            "passed_courses": ["VJU2002", "CSE1002"],
-            "semesters": [["CSE2002", "CSE3003"]],
+            "passed_courses": ["VJU2002", "AET2014"],
+            "semesters": [["CSE3034", "CSE3003"]],
         },
     )
     assert save_plan.status_code == 201
@@ -162,13 +164,13 @@ def test_hasse_schedule_electives_impact_and_pdf_export(client: TestClient) -> N
     # Hasse (F2)
     h_res = client.post(
         "/api/v1/curricula/vju_cse/hasse",
-        json={"passed": ["PHI1006", "VJU1001", "VJU2002", "VJU2003", "CSE1001", "CSE1002"]},
+        json={"passed": ["PHI1006", "VJU1001", "VJU2002", "VJU2030", "AET2014"]},
     )
     assert h_res.status_code == 200
     h_data = h_res.json()
-    assert h_data["status"]["CSE1002"] == "completed"
-    assert h_data["status"]["CSE2002"] == "eligible"
-    assert h_data["status"]["CSE4090"] == "locked"
+    assert h_data["status"]["AET2014"] == "completed"
+    assert h_data["status"]["CSE3034"] == "eligible"
+    assert h_data["status"]["CSE4050"] == "locked"
 
     # Schedule (F3 + N1 comparison)
     s_res = client.post(
@@ -193,8 +195,8 @@ def test_hasse_schedule_electives_impact_and_pdf_export(client: TestClient) -> N
     e_res = client.post(
         "/api/v1/curricula/vju_cse/electives",
         json={
-            "target_skills": ["deep_learning", "nlp", "docker", "nonexistent_skill"],
-            "passed": ["CSE1002"],
+            "target_skills": ["deep_learning", "cloud", "ml", "nonexistent_skill"],
+            "passed": ["AET2014"],
             "electives_only": True,
         },
     )
@@ -210,7 +212,7 @@ def test_hasse_schedule_electives_impact_and_pdf_export(client: TestClient) -> N
         "/api/v1/curricula/vju_cse/impact",
         json={
             "baseline_semesters": s_data["semesters"],
-            "failed_courses": ["CSE1002"],
+            "failed_courses": ["AET2014"],
             "max_courses": 7,
             "max_credits": 22,
             "start_term_parity": "odd",
@@ -252,7 +254,7 @@ def test_review_regressions_pdf_xml_escape_api_422_and_jwt_hardening(client: Tes
         json={
             "title": "<b>Unclosed & <script>Lộ trình A < B",
             "curriculum_id": "vju_cse",
-            "semesters": [["CSE1002"]],
+            "semesters": [["AET2014"]],
             "passed": ["VJU2002"],
             "student_name": "Nguyễn <A> & B",
         },
@@ -272,8 +274,8 @@ def test_review_regressions_pdf_xml_escape_api_422_and_jwt_hardening(client: Tes
     imp_bad = client.post(
         "/api/v1/curricula/vju_cse/impact",
         json={
-            "baseline_semesters": [["CSE1002", "UNKNOWN_COURSE"]],
-            "failed_courses": ["CSE1002"],
+            "baseline_semesters": [["AET2014", "UNKNOWN_COURSE"]],
+            "failed_courses": ["AET2014"],
         },
     )
     assert imp_bad.status_code == 422
@@ -287,3 +289,38 @@ def test_review_regressions_pdf_xml_escape_api_422_and_jwt_hardening(client: Tes
         headers={"Authorization": f"Bearer {bad_hdr}.{bad_pay}.sig"},
     )
     assert r_bad_jwt.status_code == 401
+
+
+def test_transcript_import_marks_passed_failed_and_unknown_courses(client: TestClient) -> None:
+    grades = "Mã học phần,Điểm hệ 10,Điểm chữ\nVJU1001,8.5,A\nAET2014,3,F\nCSE3034,,\nZZZ9999,9,A\n"
+    url = "/api/v1/curricula/vju_cse/transcript"
+    res = client.post(url, files={"file": ("diem.csv", grades.encode("utf-8"), "text/csv")})
+    assert res.status_code == 200, res.text
+    assert res.json() == {
+        "passed": ["VJU1001"],
+        "failed": ["AET2014"],
+        "pending": ["CSE3034"],
+        "unknown_codes": ["ZZZ9999"],
+        "issues": [],
+        "has_grades": True,
+    }
+
+    unclear = client.post(url, files={"file": ("diem.csv", "code,Điểm\nVJU1001,3.5\n".encode(), "text/csv")})
+    assert unclear.status_code == 422
+    assert "thang 4" in unclear.json()["detail"]["issues"][0]["message"]
+
+    custom = client.post(
+        "/api/v1/curricula/custom/transcript",
+        files={
+            "file": ("diem.csv", b"code,grade\nX1,9\n", "text/csv"),
+            "custom_csv": ("ctdt.csv", "code,name,credits\nX1,Môn X,3\n".encode(), "text/csv"),
+        },
+    )
+    assert custom.status_code == 200 and custom.json()["passed"] == ["X1"]
+
+
+def test_exact_skill_cover_is_the_integer_program(client: TestClient) -> None:
+    res = client.post("/api/v1/curricula/vju_cse/electives", json={"target_skills": ["ml", "cloud", "iot"]})
+    exact = res.json()["exact"]
+    assert exact["algorithm"] == "ilp" and exact["status"] == "optimal"
+    assert exact["lp_bound"] <= exact["total_credits"] == exact["lb"]

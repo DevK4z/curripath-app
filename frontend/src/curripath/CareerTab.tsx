@@ -304,7 +304,7 @@ export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }
                       <td className="p-2 text-right font-mono">{result.greedy.runtime_ms.toFixed(1)}</td>
                     </tr>
                     <tr className="bg-[var(--accent)]/10">
-                      <td className="p-2 font-semibold text-[var(--accent)]">Exact B&amp;B</td>
+                      <td className="p-2 font-semibold text-[var(--accent)]">Quy hoạch nguyên</td>
                       <td className="p-2 font-mono font-semibold text-[11px]">
                         {result.exact.selected_courses.join(', ') || '—'}
                       </td>
@@ -314,7 +314,8 @@ export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }
                   </tbody>
                 </table>
                 <div className="px-2.5 py-1.5 text-[11px] text-[var(--text-secondary)] bg-[var(--bg-secondary)]/50">
-                  Tỉ lệ xấp xỉ Greedy/Exact = <b>{ratio}×</b> · LB = {result.exact.lb} TC · Gap ={' '}
+                  Tham lam / tối ưu = <b>{ratio}×</b>
+                  {result.exact.lp_bound != null && ` · Cận LP = ${result.exact.lp_bound.toFixed(2)} TC`} · LB = {result.exact.lb} TC · Gap ={' '}
                   {result.exact.gap != null ? `${(result.exact.gap * 100).toFixed(1)}%` : '0%'}
                 </div>
               </div>
@@ -352,7 +353,7 @@ export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }
         <div className="editor-toolbar justify-between">
           <span className="text-xs font-semibold">Đồ thị hai phía Học phần ↔ Kỹ năng (F4)</span>
           <span className="text-[11px] text-[var(--text-secondary)]">
-            Cột trái: Học phần · Cột phải: Kỹ năng K* · Đậm: Nghiệm tối ưu Exact B&amp;B
+            Cột trái: Học phần · Cột phải: Kỹ năng K* · Đậm: Nghiệm tối ưu
           </span>
         </div>
         {result && result.bipartite_edges.length > 0 ? (

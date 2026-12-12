@@ -15,9 +15,9 @@ from curripath_core import Curriculum, load_curriculum_csv
 
 BUILTIN_CURRICULA: list[tuple[str, str, str, str]] = [
     ("vju_cse", "vju_cse.csv", "Khoa học và Kỹ thuật máy tính (BCSE)", "Trường ĐH Việt Nhật – ĐHQGHN"),
-    ("vju_emjm", "vju_emjm.csv", "Cơ điện tử thông minh (EMJM)", "Trường ĐH Việt Nhật – ĐHQGHN"),
+    ("vju_emjm", "vju_emjm.csv", "Cơ điện tử thông minh (MJM) – hướng Hệ thống cơ điện tử", "Trường ĐH Việt Nhật – ĐHQGHN"),
     ("uet_cs", "uet_cs.csv", "Khoa học máy tính (CS)", "Trường ĐH Công nghệ – ĐHQGHN"),
-    ("hust_it1", "hust_it1.csv", "Khoa học máy tính (IT1)", "Trường CNTT&TT – ĐHBK Hà Nội"),
+    ("hust_it1", "hust_it1.csv", "Khoa học máy tính (IT1) – K70", "Trường CNTT&TT – ĐHBK Hà Nội"),
 ]
 
 
