@@ -1,0 +1,100 @@
+const SKILL_ACRONYMS: Record<string, string> = {
+  ai: 'AI',
+  api: 'API',
+  aws: 'AWS',
+  bi: 'BI',
+  cad: 'CAD',
+  ci: 'CI',
+  cd: 'CD',
+  cicd: 'CI/CD',
+  cnn: 'CNN',
+  cpp: 'C++',
+  cpu: 'CPU',
+  cs: 'CS',
+  css: 'CSS',
+  cv: 'Computer Vision',
+  db: 'Database',
+  dbms: 'DBMS',
+  devops: 'DevOps',
+  dl: 'Deep Learning',
+  dsa: 'DSA',
+  eda: 'EDA',
+  erp: 'ERP',
+  etl: 'ETL',
+  fpga: 'FPGA',
+  gcp: 'GCP',
+  gis: 'GIS',
+  git: 'Git',
+  gpu: 'GPU',
+  hci: 'HCI',
+  hpc: 'HPC',
+  html: 'HTML',
+  http: 'HTTP',
+  iot: 'IoT',
+  it: 'IT',
+  js: 'JavaScript',
+  k8s: 'Kubernetes',
+  llm: 'LLM',
+  ml: 'ML',
+  mlops: 'MLOps',
+  nlp: 'NLP',
+  nosql: 'NoSQL',
+  oop: 'OOP',
+  os: 'OS',
+  pcb: 'PCB',
+  php: 'PHP',
+  qa: 'QA',
+  rest: 'REST',
+  rl: 'Reinforcement Learning',
+  rnn: 'RNN',
+  ros: 'ROS',
+  rtos: 'RTOS',
+  sdk: 'SDK',
+  seo: 'SEO',
+  sql: 'SQL',
+  tcp: 'TCP/IP',
+  ts: 'TypeScript',
+  ui: 'UI',
+  ux: 'UX',
+  uiux: 'UI/UX',
+  vhdl: 'VHDL',
+  vr: 'VR/AR',
+  webgl: 'WebGL',
+};
+
+/** Chuyển mã kỹ năng (vd: `deep_learning`, `nlp`) thành nhãn dễ đọc (`Deep Learning`, `NLP`). */
+export function formatSkill(raw: string): string {
+  const key = raw.trim().toLowerCase();
+  if (!key) return raw;
+  if (SKILL_ACRONYMS[key]) return SKILL_ACRONYMS[key];
+  return raw
+    .trim()
+    .split(/[_\-\s]+/)
+    .filter(Boolean)
+    .map((part) => {
+      const lower = part.toLowerCase();
+      if (SKILL_ACRONYMS[lower]) return SKILL_ACRONYMS[lower];
+      return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+    })
+    .join(' ');
+}
+
+/** Rút gọn tên học phần để hiển thị gọn trên nút biểu đồ. */
+export function truncateLabel(text: string, maxLen = 20): string {
+  const clean = text.trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+/** Định dạng ngắn ngày lưu lộ trình. */
+export function formatShortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+export function parityLabel(parity: 'any' | 'odd' | 'even'): string {
+  if (parity === 'odd') return 'Chỉ mở kỳ lẻ';
+  if (parity === 'even') return 'Chỉ mở kỳ chẵn';
+  return 'Mở mọi kỳ';
+}
