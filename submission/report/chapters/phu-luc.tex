@@ -1,0 +1,79 @@
+\chapter{Hướng dẫn cài đặt và sử dụng}
+\section{Dùng ngay, không cần cài đặt}
+Mở \url{https://devk4z.github.io/curripath-app/} bằng trình duyệt mới. Lần đầu cần mạng và đợi tải khoảng 10\,MB.
+
+\section{Chạy trên máy}
+Cần Python 3.11 trở lên và Node.js 22.
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=2mm,formatcom=\fontspec{texgyrecursor-regular.otf}]
+git clone https://github.com/DevK4z/curripath-app.git && cd curripath-app
+# Máy chủ API (http://localhost:8000/docs)
+python3 -m venv .venv
+.venv/bin/pip install -e "./core[dev]" -e "./api[dev]"
+.venv/bin/uvicorn curripath_api.main:app --reload --port 8000
+# Giao diện, ở cửa sổ dòng lệnh khác (http://localhost:5173)
+cd frontend && npm install && npm run dev
+\end{Verbatim}
+Hoặc dùng Docker: \code{docker compose up --build} (giao diện cổng 5173, API cổng 8000).
+
+\section{Kiểm thử, chứng minh và thực nghiệm}
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=2mm,formatcom=\fontspec{texgyrecursor-regular.otf}]
+.venv/bin/pytest core/tests api/tests
+.venv/bin/pytest core/tests --cov=curripath_core --cov-branch
+cd frontend && npm test
+cd lean && lake build          # cần cài elan (Lean 4)
+./benchmarks/run_all.sh        # sinh lại benchmarks/results/
+\end{Verbatim}
+
+\section{Tài khoản demo}
+\begin{center}\small
+\begin{tabular}{llll}
+\toprule
+Tên đăng nhập & Mật khẩu & Vai trò & Dùng để\\\midrule
+\code{student} & \code{student123} & sinh viên & lưu, xem, xóa lộ trình của mình\\
+\code{staff} & \code{staff123} & cán bộ & thêm và xóa CTĐT dùng chung\\
+\bottomrule
+\end{tabular}
+\end{center}
+Hai tài khoản được tạo tự động khi khởi tạo cơ sở dữ liệu. Không dùng mật khẩu này khi triển khai thật.
+
+\vspace{-4pt}
+\section{Các bước sử dụng}
+\begin{enumerate}
+\item \textbf{CTĐT \& Hasse:} chọn một chương trình hoặc bấm ``Tải CTĐT riêng''; đánh dấu môn đã học trên sơ đồ hoặc ``Nhập bảng điểm''.
+\item \textbf{Lập lộ trình:} đặt số môn, tín chỉ tối đa, kỳ bắt đầu; chọn chế độ; bấm ``Tối ưu lộ trình''; đọc trạng thái lời giải; ``Xuất PDF''.
+\item \textbf{Gợi ý nghề nghiệp:} chọn định hướng hoặc kỹ năng, bấm ``Tìm tập môn tối ưu'', rồi đưa các môn vào lộ trình.
+\item \textbf{Phân tích trượt môn:} bấm chọn môn giả lập trượt, bấm ``Phân tích tác động''.
+\end{enumerate}
+
+\chapter{Bảng phân công công việc}
+\todo{Nhóm tự điền, khớp với tệp bang-phan-cong.md và lịch sử commit; mỗi thành viên ký.}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xp{1.3cm}p{2cm}}
+\toprule
+Thành viên & Mảng toán & Mảng mã nguồn / kiểm thử & Tỉ lệ & Chữ ký\\\midrule
+\svA\ \msA & M1, T1, T7, Lean (M6) & \code{graph.py}, \code{lean/} & \todo{\%} & \\[18pt]
+\svB\ \msB & T2–T5, M7 & \code{scheduling.py} & \todo{\%} & \\[18pt]
+\svC\ \msC & T6, M4 & \code{electives.py}, \code{ilp.py}, \code{api/} & \todo{\%} & \\[18pt]
+\svD\ \msD & M3, M5, thực nghiệm & \code{frontend/}, \code{benchmarks/}, CI & \todo{\%} & \\[18pt]
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\chapter{Khai báo sử dụng công cụ AI (mục 1.8)}
+\todo{Nhóm phải đối chiếu và bổ sung cho đúng thực tế trước khi nộp.}
+Nhóm có sử dụng công cụ AI. Bảng~\ref{tab:ai} ghi công cụ, mục đích và phần chịu ảnh hưởng, theo những gì truy được từ lịch sử kho mã.
+{\small\begin{longtable}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6.4cm}}
+\caption{Công cụ AI đã sử dụng}\label{tab:ai}\\
+\toprule
+Công cụ & Mục đích & Phần chịu ảnh hưởng\\\midrule
+\endfirsthead
+\toprule
+Công cụ & Mục đích & Phần chịu ảnh hưởng\\\midrule
+\endhead
+Claude (Anthropic) qua Claude Code, mô hình Claude Opus 5.5 & Viết mã, viết chứng minh, chép dữ liệu, tách kho mã & Các commit ghi đồng tác giả Claude, gồm: CTĐT chính thức, chứng minh T2–T7, quy hoạch nguyên, nhập bảng điểm (\code{1a52d2d}); bản chạy không máy chủ bằng Pyodide và hoàn thiện giao diện (\code{17c278f}); tách kho, khung giao diện độc lập, CI, Docker, README (\code{dc5e10d}, \code{58d9045}).\\
+Google Antigravity (Gemini) & \todo{Nhóm ghi rõ mục đích} & Đường dẫn trong kết quả \code{cProfile} của \code{n3_dag_perf.json} cho thấy mã đã được chạy trong thư mục làm việc của công cụ này. \todo{Nhóm ghi rõ phần mã/tài liệu do công cụ hỗ trợ, kể cả commit 246d323 và b14811a nếu có.}\\
+Claude (Anthropic) qua Claude Code, mô hình Claude Opus 5.6 và Claude Sonnet 5.6 & Soạn hồ sơ nộp & Bản thảo báo cáo này (kể cả ví dụ tính tay, Mệnh đề tối ưu tiệm cận của Kahn/DFS, Định lý~\ref{dl:npkho} và chứng minh của nó, các phân tích độ phức tạp theo mã cài đặt), slide, mẫu bảng phân công, kịch bản video, ảnh chụp giao diện.\\
+\todo{Công cụ khác} & & \\
+\bottomrule
+\end{longtable}}
+\textbf{Trách nhiệm.} Nhóm chịu trách nhiệm hoàn toàn về nội dung nộp. Mọi số liệu thực nghiệm lấy từ \code{benchmarks/results/} và \code{docs/math-notes.md}, tái lập được từ mã đã nộp (thời gian chạy phụ thuộc máy). Thành viên phải giải thích được chứng minh và mã của phần mình khi vấn đáp.

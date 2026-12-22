@@ -1,0 +1,33 @@
+\chapter{Mở đầu}
+
+\section{Bài toán thực tiễn}
+Một chương trình đào tạo (CTĐT) đại học có hàng chục học phần ràng buộc nhau bằng điều kiện tiên quyết. Bốn chương trình khảo sát trong báo cáo này có từ 63 đến 107 học phần. Với cỡ đó, ba câu hỏi sau khó trả lời bằng tay:
+\begin{enumerate}
+\item Chương trình có quan hệ tiên quyết vòng tròn không? Nếu có thì vòng nào?
+\item Sinh viên đã học một số môn, mỗi kỳ học được tối đa $k$ môn và $L$ tín chỉ, thì cần ít nhất bao nhiêu kỳ nữa? Lịch cụ thể ra sao?
+\item Chọn môn tự chọn nào để có đủ kỹ năng cho nghề mong muốn với ít tín chỉ nhất? Nếu trượt một môn thì tốt nghiệp chậm mấy kỳ?
+\end{enumerate}
+CurriPath phát triển Dự án 1.3 của giáo trình~\cite{giaotrinh} (kiểm tra chu trình, sắp xếp tô pô, số học kỳ tối thiểu khi mỗi kỳ học tối đa 5 môn) thành một ứng dụng web trả lời cả ba câu hỏi. Mỗi lời giải đều đi kèm bằng chứng về chất lượng: hoặc đã chứng minh tối ưu, hoặc nêu rõ khoảng cách tới cận dưới.
+
+\section{Người dùng mục tiêu}
+\begin{itemize}
+\item \textbf{Sinh viên} học vượt, học chậm tiến độ hoặc chuyển ngành: nhập bảng điểm, nhận lộ trình ngắn nhất, xem ảnh hưởng khi trượt môn, xuất PDF.
+\item \textbf{Cán bộ đào tạo}: kiểm tra tệp CTĐT mới có chu trình không, quản lý danh mục CTĐT dùng chung.
+\end{itemize}
+
+\section{Phạm vi và giới hạn}
+Sản phẩm thực hiện các chức năng F1–F6 của đề: nhập và kiểm tra CTĐT; vẽ sơ đồ Hasse; lập lộ trình với giới hạn số môn, tín chỉ, kỳ chẵn/lẻ, song hành và nhóm tự chọn; gợi ý tự chọn theo kỹ năng; phân tích trượt môn; xuất PDF và phân quyền. Các giới hạn chính:
+\begin{itemize}
+\item Nhóm tự chọn đếm theo \emph{số môn}, không đếm theo tín chỉ. Điều kiện ``môn A hoặc môn B'' và ``chọn trọn một mô-đun'' chưa biểu diễn trực tiếp được.
+\item Mô hình không xét thời khóa biểu, sĩ số lớp, xác suất trượt hay độ khó của môn.
+\item Lộ trình là gợi ý; văn bản của trường mới là căn cứ chính thức.
+\end{itemize}
+
+\section{Đóng góp}
+\begin{enumerate}
+\item Mô hình hình thức gộp tiên quyết, song hành, hai giới hạn mỗi kỳ, kỳ chẵn/lẻ và chọn môn tự chọn vào một bài toán tối ưu (Chương~\ref{ch:mohinh}).
+\item Lõi thuật toán tự cài đặt bằng Python, không gọi bộ giải ngoài: Warshall, bao đóng và rút gọn bắc cầu bằng bitset, Hu, Coffman–Graham, lập lịch danh sách, nhánh cận, tham lam Chvátal, quy hoạch nguyên bằng đơn hình trên phân số chính xác (Chương~\ref{ch:thuattoan}).
+\item Chứng minh đầy đủ các kết quả T1–T7; riêng T1 được máy kiểm chứng bằng Lean 4, không dùng \code{sorry}.
+\item Một ứng dụng ba lớp chạy được theo hai cách: có máy chủ FastAPI, hoặc hoàn toàn trong trình duyệt nhờ Pyodide (Chương~\ref{ch:phanmem}).
+\item Thực nghiệm tái lập được trên 4 CTĐT của 3 trường, 3.300 đồ thị sinh ngẫu nhiên và một DAG 5.000 đỉnh, đối chứng với OR-Tools CP-SAT và NetworkX (Chương~\ref{ch:thucnghiem}).
+\end{enumerate}

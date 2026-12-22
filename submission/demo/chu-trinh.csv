@@ -1,0 +1,4 @@
+code,name,credits,prereqs
+A,Mon A,3,C
+B,Mon B,3,A
+C,Mon C,3,B

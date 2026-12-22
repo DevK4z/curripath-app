@@ -1,0 +1,351 @@
+\chapter{Thuật toán}\label{ch:thuattoan}
+Chương này trình bày mã giả, chứng minh tính đúng (M2), độ phức tạp (M3), cận dưới và độ khó (M7), và phần hình thức hóa bằng Lean 4 (M6). Trong các mục \ref{sec:t2}–\ref{sec:t5}, ta xét mô hình thuần: tập $C'$ gồm $n$ môn đã cố định, quan hệ tiên quyết $R$ không có chu trình, mỗi kỳ tối đa $k$ môn, không giới hạn tín chỉ, không có kỳ chẵn/lẻ hay song hành. \emph{Độ dài} của một đường đi tính bằng số đỉnh, $\ell$ là độ dài đường đi dài nhất, $T^*$ là số kỳ tối ưu.
+
+\section{Thứ tự tô pô (T1)}
+\begin{algorithm}[H]
+\caption{Sắp xếp tô pô Kahn (\texttt{topo\_sort\_kahn})}\label{alg:kahn}
+\KwIn{Đồ thị có hướng $G=(C,R)$}
+\KwOut{Thứ tự tô pô, hoặc một chu trình cụ thể}
+tính bậc vào $d(v)$ của mọi đỉnh; $Z\gets$ hàng đợi các đỉnh có $d(v)=0$; $A\gets[\,]$\;
+\While{$Z\neq\varnothing$}{
+  lấy $u$ khỏi $Z$; thêm $u$ vào cuối $A$\;
+  \ForEach{$(u,v)\in R$}{$d(v)\gets d(v)-1$; \lIf{$d(v)=0$}{thêm $v$ vào $Z$}}
+}
+\lIf{$|A|<|C|$}{báo chu trình tìm bằng DFS ba màu}
+\KwRet $A$\;
+\end{algorithm}
+
+\begin{dinhly}[T1]\label{dl:topo}
+Đồ thị có hướng hữu hạn $G$ có thứ tự tô pô khi và chỉ khi $G$ không có chu trình.
+\end{dinhly}
+\begin{proof}
+($\Rightarrow$) Giả sử $\mathrm{pos}$ là thứ tự tô pô và có chu trình $v_1\to v_2\to\dots\to v_r\to v_1$. Khi đó $\mathrm{pos}(v_1)<\mathrm{pos}(v_2)<\dots<\mathrm{pos}(v_r)<\mathrm{pos}(v_1)$, mâu thuẫn.
+
+($\Leftarrow$) Giả sử $G$ không có chu trình. Mọi đồ thị con khác rỗng của $G$ có đỉnh bậc vào bằng 0: nếu không, xuất phát từ một đỉnh bất kỳ rồi đi ngược cạnh mãi; vì số đỉnh hữu hạn nên phải gặp lại một đỉnh, tạo thành chu trình. Vậy có thể lần lượt lấy ra một đỉnh bậc vào 0, xóa nó, rồi lặp lại trên phần còn lại (vẫn không có chu trình). Thứ tự lấy ra là thứ tự tô pô, vì khi $v$ được lấy ra thì mọi $u$ với $(u,v)\in R$ đã được lấy ra trước.
+\end{proof}
+Chiều ($\Leftarrow$) chính là chứng minh tính đúng của Thuật toán~\ref{alg:kahn}: bất biến vòng lặp là ``$d(v)$ bằng số tiền nhiệm của $v$ chưa nằm trong $A$''. Định lý này được kiểm chứng bằng Lean ở mục~\ref{sec:lean}.
+
+\section{Bao đóng và rút gọn bắc cầu (T1, T7)}\label{sec:t7}
+Một \emph{rút gọn bắc cầu} của $G$ là quan hệ $F\subseteq C\times C$ có $F^+=R^+$ và không tập con thực sự nào của $F$ có cùng bao đóng. Đặt
+\[H=\{(u,v)\in R^+:\ \text{không có } w \text{ sao cho } (u,w)\in R^+ \text{ và } (w,v)\in R^+\}.\]
+
+\begin{bode}\label{bd:h1}Nếu $F^+=R^+$ thì $H\subseteq F$.\end{bode}
+\begin{proof}
+Lấy $(u,v)\in H$. Vì $(u,v)\in F^+$ nên có đường đi $u=x_0,x_1,\dots,x_r=v$ gồm các cạnh của $F$, $r\ge1$. Nếu $r\ge2$ thì $w=x_1$ thỏa $(u,w),(w,v)\in F^+=R^+$, trái với $(u,v)\in H$. Vậy $r=1$, tức $(u,v)\in F$.
+\end{proof}
+\begin{bode}\label{bd:h2}$H^+=R^+$.\end{bode}
+\begin{proof}
+Vì $H\subseteq R^+$ và $R^+$ bắc cầu nên $H^+\subseteq R^+$. Ngược lại, với $(u,v)\in R^+$, gọi $\mu(u,v)\ge1$ là số cạnh của đường đi dài nhất từ $u$ đến $v$ trong $G$; số này hữu hạn vì $G$ hữu hạn và không có chu trình. Ta chứng minh $(u,v)\in H^+$ bằng quy nạp mạnh theo $\mu(u,v)$. Nếu $(u,v)\in H$ thì xong; trường hợp $\mu(u,v)=1$ luôn rơi vào đây, vì một đỉnh trung gian $w$ sẽ cho đường đi ít nhất 2 cạnh. Nếu $(u,v)\notin H$ thì có $w$ với $(u,w),(w,v)\in R^+$. Nối hai đường đi dài nhất được $\mu(u,w)+\mu(w,v)\le\mu(u,v)$. Cả hai số hạng đều $\ge1$ nên đều nhỏ hơn $\mu(u,v)$. Theo giả thiết quy nạp, $(u,w)$ và $(w,v)$ thuộc $H^+$, do đó $(u,v)\in H^+$.
+\end{proof}
+\begin{dinhly}[T7]\label{dl:hasse}
+Mọi DAG hữu hạn có đúng một rút gọn bắc cầu, đó là $H$. Hơn nữa $H\subseteq R$.
+\end{dinhly}
+\begin{proof}
+Theo Bổ đề~\ref{bd:h2}, $H^+=R^+$. Theo Bổ đề~\ref{bd:h1}, mọi $F$ có cùng bao đóng đều chứa $H$, nên không tập con thực sự nào của $H$ có cùng bao đóng: $H$ là một rút gọn bắc cầu. Nếu $F$ là một rút gọn bắc cầu bất kỳ thì $H\subseteq F$ và $H^+=F^+$; do $F$ tối tiểu nên $F=H$. Áp dụng Bổ đề~\ref{bd:h1} với $F=R$ được $H\subseteq R$.
+\end{proof}
+\begin{hequa}\label{hq:hasse}
+$H=\{(u,v)\in R:\ \text{không có } w \text{ với } (u,w)\in R \text{ và } (w,v)\in R^+\}$.
+\end{hequa}
+\begin{proof}
+Vì $H\subseteq R$, chỉ cần xét $(u,v)\in R$ và chứng minh: có $w$ với $(u,w),(w,v)\in R^+$ khi và chỉ khi có $w'$ với $(u,w')\in R$, $(w',v)\in R^+$. Chiều từ phải sang trái hiển nhiên. Chiều ngược lại, lấy $w'$ là đỉnh thứ hai trên một đường đi từ $u$ đến $w$; khi đó $(u,w')\in R$, và $w'=w$ hoặc $w'\prec w\prec v$, nên $(w',v)\in R^+$.
+\end{proof}
+\begin{nhanxet}
+Không thể bỏ giả thiết ``không có chu trình''. Với ba đỉnh đôi một đến được nhau, cả $\{1\to2,2\to3,3\to1\}$ lẫn $\{1\to3,3\to2,2\to1\}$ đều có cùng bao đóng và đều tối tiểu.
+\end{nhanxet}
+
+\begin{algorithm}[H]
+\caption{Bao đóng và rút gọn bắc cầu bằng bitset (\texttt{dag\_reduction\_bitset})}\label{alg:bitset}
+\KwIn{DAG $(C,R)$ và một thứ tự tô pô}
+\KwOut{Cạnh Hasse $H$ và bitset $\mathit{reach}[u]$ biểu diễn $\{v:(u,v)\in R^+\}$}
+$H\gets\varnothing$\;
+\ForEach{$u$ theo thứ tự tô pô ngược}{
+  $I\gets0$; $D\gets0$\;
+  \ForEach{$(u,w)\in R$}{$I\gets I\mathbin{|}\mathit{reach}[w]$; bật bit $w$ của $D$}
+  $\mathit{reach}[u]\gets D\mathbin{|}I$\;
+  \ForEach{$(u,v)\in R$}{\lIf{bit $v$ của $I$ bằng 0}{$H\gets H\cup\{(u,v)\}$}}
+}
+\KwRet $H,\mathit{reach}$\;
+\end{algorithm}
+\noindent\textbf{Tính đúng.} Bất biến: khi xử lý $u$, $\mathit{reach}[w]$ đã đúng với mọi $w$ đứng sau $u$. Vì $R^+(u)=\bigcup_{(u,w)\in R}(\{w\}\cup R^+(w))$ nên $\mathit{reach}[u]$ đúng. Bit $v$ của $I$ bằng 1 khi và chỉ khi có $w$ với $(u,w)\in R$, $(w,v)\in R^+$; theo Hệ quả~\ref{hq:hasse}, đó đúng là điều kiện để bỏ cạnh $(u,v)$.
+
+Lõi còn có \code{warshall_matrix} ($O(n^3)$, theo giáo trình) và \code{warshall_bitset}. Hai hàm này dùng cho đồ thị bất kỳ, kể cả khi có chu trình, và làm đối chứng cho Thuật toán~\ref{alg:bitset}.
+
+\section{Không giới hạn số môn: đường đi dài nhất (T2)}\label{sec:t2}
+Tính theo thứ tự tô pô: $\sigma(v)=1$ nếu $v$ không có môn tiên quyết trong $C'$, ngược lại $\sigma(v)=1+\max_{(u,v)\in R}\sigma(u)$.
+\begin{bode}\label{bd:sigma}$\sigma(v)$ bằng số đỉnh của đường đi dài nhất kết thúc tại $v$.\end{bode}
+\begin{proof}
+Quy nạp theo thứ tự tô pô. Nếu $v$ không có cạnh vào thì đường đi duy nhất kết thúc tại $v$ gồm một đỉnh. Nếu có, đường đi dài nhất kết thúc tại $v$ gồm một đường đi kết thúc tại một tiền nhiệm $u$, cộng thêm $v$; độ dài lớn nhất là $1+\max_u\sigma(u)$ theo giả thiết quy nạp.
+\end{proof}
+\begin{dinhly}[T2]\label{dl:dai}
+Khi $k=\infty$, $T^*=\ell$ và $\sigma$ là một lịch tối ưu. Hơn nữa $s(v)\ge\sigma(v)$ với mọi lịch $s$ và mọi $v$.
+\end{dinhly}
+\begin{proof}
+\emph{Cận dưới.} Gọi $v_1\to\dots\to v_\ell$ là một đường đi dài nhất. Trong lịch $s$ bất kỳ, $1\le s(v_1)<\dots<s(v_\ell)$ là các số nguyên, nên $s(v_\ell)\ge\ell$. \emph{Đạt được.} Với mọi $(u,v)\in R$, $\sigma(v)\ge1+\sigma(u)$ nên $\sigma$ hợp lệ; độ dài của nó là $\max_v\sigma(v)=\ell$ theo Bổ đề~\ref{bd:sigma}. \emph{Sớm nhất.} Áp dụng lập luận cận dưới cho đường đi dài nhất kết thúc tại $v$.
+\end{proof}
+Khi có môn tự chọn, số kỳ tối thiểu là ngưỡng $D$ nhỏ nhất sao cho có cách chọn hợp lệ chỉ dùng các môn có $\sigma\le D$. Lý do: tập $S$ chứa đủ tiên quyết thì $\sigma$ tính trong $S$ và tính trên toàn bộ môn chưa học là như nhau. \code{schedule_unbounded} tăng dần $D$ cho tới khi có cách chọn.
+
+\section{Cận dưới của số kỳ (T3)}
+Gọi \emph{mức} $\lambda(v)$ là số đỉnh của đường đi dài nhất bắt đầu từ $v$, và $N_{\ge i}$ là số môn có mức $\ge i$.
+\begin{menhde}\label{md:canduoi}
+$T^*\ge\max(\ell,\lceil n/k\rceil)$. Tổng quát hơn, với mọi $i\in\{1,\dots,\ell\}$: $T^*\ge(i-1)+\lceil N_{\ge i}/k\rceil$.
+\end{menhde}
+\begin{proof}
+$T^*\ge\ell$ theo Định lý~\ref{dl:dai}, vì giới hạn số môn chỉ thu hẹp tập lịch. Với cận thứ hai, $N_{\ge i}$ môn cần ít nhất $\lceil N_{\ge i}/k\rceil$ kỳ, nên có môn $x$ với $\lambda(x)\ge i$ và $s(x)\ge\lceil N_{\ge i}/k\rceil$. Từ $x$ còn một đường đi có ít nhất $i-1$ đỉnh nữa phía sau, mỗi đỉnh cần thêm ít nhất một kỳ. Lấy $i=1$ được $\lceil n/k\rceil$; lấy $i=\ell$ được ít nhất $\ell$.
+\end{proof}
+Cận theo mức được Hu~\cite{hu} và Fernandez–Bussell~\cite{fernandez} dùng cho bài toán lập lịch tổng quát hơn. Khi có thêm giới hạn tín chỉ $L$, các môn nặng như khóa luận cho một cận tốt hơn.
+\begin{menhde}[Cận môn nặng]\label{md:monnang}
+Gọi $B=\{b_1,\dots,b_r\}$ là các môn đôi một không học chung kỳ được, tức $\tc(b_i)+\tc(b_j)>L$. Với $b\in B$, gọi $\occ(b)\le k$ là $1$ cộng số môn nhiều nhất, không quá $k-1$, trong các môn cần học có tổng tín chỉ không quá $L-\tc(b)$. Khi đó
+\[T^*\ \ge\ r+\left\lceil\frac{\max\bigl(0,\,n-\sum_{b\in B}\occ(b)\bigr)}{k}\right\rceil.\]
+\end{menhde}
+\begin{proof}
+Các môn của $B$ nằm ở $r$ kỳ khác nhau. Kỳ chứa $b$ có nhiều nhất $\occ(b)$ môn, nên $r$ kỳ đó chứa nhiều nhất $\sum\occ(b)$ môn. Các môn còn lại nằm ở những kỳ khác, mỗi kỳ nhiều nhất $k$ môn.
+\end{proof}
+Ví dụ, BCSE với $k=6$, $L=18$ có 54 môn và khóa luận 10 tín chỉ, $\occ=5$, nên $T^*\ge1+\lceil49/6\rceil=10$, trong khi $\lceil54/6\rceil=9$. Nhờ cận này mà lịch 10 kỳ ở Chương~\ref{ch:thucnghiem} được chứng nhận tối ưu.
+
+\section{Lập lịch danh sách, Coffman–Graham và cận Graham (T3, T4)}
+\begin{algorithm}[H]
+\caption{Lập lịch danh sách trên mô hình thuần}\label{alg:list}
+\KwIn{DAG $(C',R)$, số $k$, một thứ tự ưu tiên}
+\KwOut{Lịch $s$}
+$t\gets1$\;
+\While{còn môn chưa xếp}{
+  $A_t\gets$ các môn chưa xếp mà mọi môn tiên quyết đã ở các kỳ trước $t$\;
+  xếp $\min(k,|A_t|)$ môn ưu tiên cao nhất của $A_t$ vào kỳ $t$; $t\gets t+1$\;
+}
+\end{algorithm}
+Ba thuật toán của phần mềm chỉ khác nhau ở thứ tự ưu tiên:
+\begin{itemize}
+\item \code{schedule_list_heuristic}: đường đi còn lại dài nhất trước. Hàm này còn xử lý tín chỉ, chẵn/lẻ và song hành.
+\item \code{schedule_hu}: mức cao trước, chỉ nhận rừng cây (mục~\ref{sec:t5}).
+\item \code{schedule_coffman_graham}: tính nhãn $1,\dots,n$ từ các môn cuối ngược lên. Mỗi bước, trong các môn mà mọi môn đứng ngay sau (theo sơ đồ Hasse) đã có nhãn, chọn môn có dãy nhãn giảm dần của các môn đứng sau nhỏ nhất theo thứ tự từ điển. Sau đó ưu tiên nhãn lớn trước. Với $k=2$ thuật toán tối ưu~\cite{coffman}; kết quả này được trích dẫn, báo cáo không chứng minh lại.
+\end{itemize}
+
+Gọi một kỳ là \emph{đầy} nếu có đúng $k$ môn, \emph{vơi} nếu có ít hơn. Ở kỳ vơi, mọi môn sẵn sàng đều được xếp. Mỗi kỳ có ít nhất một môn, vì phần còn lại khác rỗng của một DAG luôn có môn sẵn sàng.
+\begin{bode}\label{bd:voi}
+Nếu kỳ $t$ vơi và $s(v)>t$ thì có $x\prec v$ với $s(x)=t$.
+\end{bode}
+\begin{proof}
+Xét $W=\{x:(x=v\text{ hoặc }x\prec v)\text{ và }s(x)\ge t\}$, khác rỗng vì chứa $v$. Lấy $x\in W$ tối tiểu theo $\prec$. Mọi môn tiên quyết của $x$ là tổ tiên của $v$ nhưng không thuộc $W$, nên đều nằm ở kỳ trước $t$. Vì $s(x)\ge t$ nên đầu kỳ $t$ môn $x$ chưa xếp và đã sẵn sàng. Kỳ $t$ vơi nên $x$ được xếp ngay ở kỳ $t$. Vì $s(v)>t$ nên $x\ne v$, do đó $x\prec v$.
+\end{proof}
+\begin{dinhly}[T4, Graham~\cite{graham66}]\label{dl:graham}
+Với mọi thứ tự ưu tiên, số kỳ $T$ của lịch danh sách thỏa $T\le\left(2-\dfrac1k\right)T^*$.
+\end{dinhly}
+\begin{proof}
+Gọi $f$ là số kỳ đầy, $p$ là số kỳ vơi, $T=f+p$.
+
+\emph{Bước 1: $p\le T^*$.} Nếu $p=0$ thì hiển nhiên. Nếu không, gọi các kỳ vơi là $t_1<\dots<t_p$. Lấy một môn $c_p$ ở kỳ $t_p$. Áp dụng Bổ đề~\ref{bd:voi} cho kỳ $t_{p-1}$ và môn $c_p$ được $c_{p-1}\prec c_p$ ở kỳ $t_{p-1}$. Lặp lại, ta có dây chuyền $c_1\prec c_2\prec\dots\prec c_p$. Trong lịch tối ưu, $p$ môn này nằm ở $p$ kỳ khác nhau, nên $T^*\ge p$.
+
+\emph{Bước 2: đếm số môn.} Các kỳ đầy chứa $kf$ môn, mỗi kỳ vơi có ít nhất 1 môn, nên $n\ge kf+p$. Lịch tối ưu chứa không quá $k$ môn mỗi kỳ, nên $n\le kT^*$. Suy ra $f\le T^*-p/k$.
+
+\emph{Kết luận.} $T=f+p\le T^*+p\left(1-\frac1k\right)\le T^*+T^*\left(1-\frac1k\right)=\left(2-\frac1k\right)T^*$.
+\end{proof}
+\textbf{Cận này không cải thiện được cho thứ tự ưu tiên tùy ý.} Lấy một dây chuyền $k$ môn và $k(k-1)$ môn độc lập. Lịch tối ưu dài $k$: mỗi kỳ một môn của dây chuyền và $k-1$ môn độc lập. Nếu ưu tiên các môn độc lập, chúng lấp đầy $k-1$ kỳ đầu, rồi dây chuyền cần thêm $k$ kỳ. Tổng cộng $2k-1$ kỳ, tỉ số đúng bằng $2-1/k$.
+
+\textbf{Phạm vi áp dụng.} Khi có thêm giới hạn tín chỉ, kỳ chẵn/lẻ hoặc song hành, một kỳ có thể vơi dù còn môn sẵn sàng. Bổ đề~\ref{bd:voi} không còn đúng, nên phần mềm không khẳng định cận Graham cho trường hợp đó.
+
+\section{Thuật toán Hu trên rừng cây (T5)}\label{sec:t5}
+\emph{Rừng in-tree} là DAG mà mỗi đỉnh có nhiều nhất một cạnh ra. Khi đó $(u,v)\in R$ kéo theo $\lambda(u)=\lambda(v)+1$. Thuật toán Hu là Thuật toán~\ref{alg:list} với ưu tiên $\lambda$ lớn trước. Gọi $T$ là số kỳ của lịch Hu; với $t\le T$, gọi $h_t$ là mức cao nhất trong các môn chưa xếp ở đầu kỳ $t$.
+\begin{bode}\label{bd:hu1}Với $1\le t<T$: $h_{t+1}\in\{h_t-1,h_t\}$.\end{bode}
+\begin{proof}
+Tập môn chưa xếp chỉ nhỏ đi nên $h_{t+1}\le h_t$. Nếu $h_t=1$ thì $h_{t+1}\ge1=h_t$, vì đầu kỳ $t+1\le T$ vẫn còn môn chưa xếp. Nếu $h_t>1$, lấy $x$ chưa xếp ở đầu kỳ $t$ với $\lambda(x)=h_t$. Môn đứng ngay sau $x$ có mức $h_t-1$ và không thể học cùng kỳ hay trước $x$, nên đầu kỳ $t+1$ nó vẫn chưa xếp. Vậy $h_{t+1}\ge h_t-1$.
+\end{proof}
+\begin{bode}\label{bd:hu2}
+Cố định mức $h$, gọi $B_t$ là tập môn sẵn sàng ở kỳ $t$ có mức $\ge h$. Nếu $|B_t|<k$ thì $|B_{t+1}|\le|B_t|$.
+\end{bode}
+\begin{proof}
+Các môn mức $\ge h$ được ưu tiên trước mọi môn mức $<h$, và chỉ có $|B_t|<k$ môn như vậy, nên tất cả $B_t$ được xếp ở kỳ $t$. Do đó mỗi $y\in B_{t+1}$ vừa mới trở thành sẵn sàng, tức có một môn tiên quyết $x_y$ được xếp ở kỳ $t$. Ta có $\lambda(x_y)=\lambda(y)+1>h$ nên $x_y\in B_t$. Vì mỗi đỉnh có nhiều nhất một cạnh ra, $y\mapsto x_y$ là đơn ánh từ $B_{t+1}$ vào $B_t$.
+\end{proof}
+\begin{dinhly}[T5, Hu~\cite{hu}]\label{dl:hu}
+Trên rừng in-tree, lịch Hu tối ưu và $T^*=\max_{1\le i\le\ell}\left(i-1+\lceil N_{\ge i}/k\rceil\right)$.
+\end{dinhly}
+\begin{proof}
+Theo Mệnh đề~\ref{md:canduoi}, chỉ cần chỉ ra một mức $h$ có $T\le h-1+\lceil N_{\ge h}/k\rceil$; khi đó $T\le\max_i(\cdots)\le T^*\le T$ nên tất cả bằng nhau.
+
+Đặt $g(t)=t-1+h_t$ với $1\le t\le T$. Theo Bổ đề~\ref{bd:hu1}, $g(t+1)-g(t)\in\{0,1\}$. Ở kỳ cuối, mọi môn còn lại đều được xếp nên không môn nào là tiên quyết của môn khác; nếu một môn còn lại có mức $>1$ thì môn đứng sau nó cũng còn lại, mâu thuẫn. Vậy $h_T=1$ và $g(T)=T$. Gọi $t$ là chỉ số nhỏ nhất có $g(t)=T$, và đặt $h=h_t$, tức $T=t-1+h$.
+
+\emph{Trường hợp $t=1$.} Khi đó $T=h_1=\ell$ và $h-1+\lceil N_{\ge h}/k\rceil\ge h-1+1=T$.
+
+\emph{Trường hợp $t>1$.} Đặt $t'=t-1$. Do $t$ nhỏ nhất và $g$ tăng mỗi bước không quá 1, $g(t')=T-1$, suy ra $h_{t'}=h_t=h$.
+\begin{itemize}
+\item Ở đầu kỳ $t'$, mức cao nhất còn lại là $h$. Mọi môn mức $h$ còn lại đều sẵn sàng, vì môn tiên quyết của chúng có mức $h+1$ nên đã xếp xong. Vì $h_t=h$, sau kỳ $t'$ vẫn còn ít nhất một môn mức $h$ chưa xếp. Môn này đã sẵn sàng ở kỳ $t'$ mà không được chọn, nên kỳ $t'$ có đủ $k$ môn, và các môn đó đều có mức $\ge h$. Nói riêng, $|B_{t'}|\ge k+1$.
+\item Với mọi kỳ $r<t'$, ta có $|B_r|\ge k$: nếu $|B_r|<k$ thì áp dụng Bổ đề~\ref{bd:hu2} liên tiếp được $|B_{t'}|\le\dots\le|B_r|<k$, mâu thuẫn. Vì mức cao được ưu tiên nên kỳ $r$ xếp đúng $k$ môn mức $\ge h$.
+\end{itemize}
+Vậy $t'$ kỳ đầu xếp $kt'$ môn mức $\ge h$, và sau đó vẫn còn ít nhất một môn mức $h$. Do đó $N_{\ge h}\ge kt'+1$, nên $\lceil N_{\ge h}/k\rceil\ge t'+1=t$ và $h-1+\lceil N_{\ge h}/k\rceil\ge T$.
+\end{proof}
+\begin{dinhly}[Rừng out-tree]\label{dl:outtree}
+Đặt $R^{-1}=\{(v,u):(u,v)\in R\}$. Ánh xạ $s$ là lịch hợp lệ dài không quá $T$ của $(C',R)$ khi và chỉ khi $s'(v)=T+1-s(v)$ là lịch hợp lệ dài không quá $T$ của $(C',R^{-1})$. Do đó chạy Hu trên $R^{-1}$ rồi đảo thứ tự các kỳ cho lịch tối ưu của rừng mà mỗi đỉnh có nhiều nhất một cạnh vào.
+\end{dinhly}
+\begin{proof}
+Phép $x\mapsto T+1-x$ là song ánh của $\{1,\dots,T\}$ lên chính nó và đảo ngược thứ tự. Với $(u,v)\in R$: $s(u)<s(v)\iff s'(v)<s'(u)$, đúng là ràng buộc của cạnh $(v,u)\in R^{-1}$. Số môn ở kỳ $t$ của $s$ bằng số môn ở kỳ $T+1-t$ của $s'$, nên giới hạn $k$ được giữ nguyên. Áp dụng hai lần trở về lịch ban đầu, nên hai bài toán có cùng giá trị tối ưu. Đảo chiều rừng out-tree được rừng in-tree, nên Định lý~\ref{dl:hu} áp dụng được cho $R^{-1}$.
+\end{proof}
+
+\section{Nhánh cận (T3)}\label{sec:bnb}
+Với mô hình thuần, \code{schedule_branch_and_bound} tìm kiếm sâu dần theo số kỳ cho phép: bắt đầu từ cận dưới, thử xem phần còn lại có xong trong $b$ kỳ không, nếu không thì tăng $b$.
+
+\begin{algorithm}[H]
+\caption{Nhánh cận cho mô hình thuần: hàm \texttt{can\_finish}$(M,b)$}\label{alg:bnb}
+\KwIn{$M$: tập môn chưa xếp (bitset); $b$: số kỳ còn lại}
+\KwOut{Có xếp hết $M$ trong $b$ kỳ được không}
+\lIf{$M=\varnothing$}{\KwRet đúng}
+\lIf{$b=0$ hoặc đã biết $M$ không xong được trong $b$ kỳ}{\KwRet sai}
+$A\gets$ các môn sẵn sàng của $M$\;
+\lIf{cận dưới của $M$ (Mệnh đề~\ref{md:canduoi}) $>b$}{ghi nhớ $(M,b)$; \KwRet sai}
+\lIf{$|A|\le k$}{\KwRet \texttt{can\_finish}$(M\setminus A,\,b-1)$}
+$E\gets\{x\in A:\lambda(x)=b\}$ \tcp*{bắt buộc học ngay kỳ này}
+\lIf{$|E|>k$}{ghi nhớ $(M,b)$; \KwRet sai}
+gom $A\setminus E$ thành các lớp có cùng tập môn phụ thuộc còn lại\;
+\ForEach{cách lấy $k-|E|$ môn, chỉ phân biệt theo số môn mỗi lớp}{
+  \lIf{\texttt{can\_finish}$(M\setminus(E\cup\text{phần lấy}),\,b-1)$}{\KwRet đúng}
+}
+ghi nhớ $(M,b)$; \KwRet sai\;
+\end{algorithm}
+Hai bổ đề sau, chứng minh bằng lập luận trao đổi, cho thấy các bước rút gọn không làm mất nghiệm tối ưu.
+\begin{bode}\label{bd:doi}
+Có lịch tối ưu mà mỗi kỳ $t$ xếp đúng $\min(k,|A_t|)$ môn.
+\end{bode}
+\begin{proof}
+Trong các lịch tối ưu, lấy lịch có $\sum_vs(v)$ nhỏ nhất. Nếu có kỳ $t$ còn chỗ và môn sẵn sàng $x\in A_t$ nằm ở kỳ sau $t$, chuyển $x$ về kỳ $t$. Các môn tiên quyết của $x$ vẫn ở trước $t$, các môn phụ thuộc $x$ vẫn ở sau kỳ cũ của $x$, kỳ $t$ không vượt $k$. Lịch mới vẫn tối ưu và có tổng nhỏ hơn, mâu thuẫn.
+\end{proof}
+\begin{bode}\label{bd:doixung}
+Nếu hai môn sẵn sàng $x,y$ có cùng tập môn phụ thuộc còn lại thì đổi chỗ chúng trong một lịch hợp lệ cho một lịch hợp lệ cùng độ dài.
+\end{bode}
+\begin{proof}
+Môn tiên quyết của cả hai đã xếp ở các kỳ trước kỳ đang xét. Mọi môn phụ thuộc $x$ cũng phụ thuộc $y$ và ngược lại, nên nằm sau cả $s(x)$ lẫn $s(y)$. Đổi chỗ không vi phạm ràng buộc nào và không đổi số môn mỗi kỳ.
+\end{proof}
+Môn có $\lambda(x)=b$ phải học ngay vì phía sau nó còn $b-1$ môn nối tiếp. Bảng ghi nhớ lưu những $(M,b)$ đã chứng minh là không thể.
+
+\textbf{Mô hình đầy đủ.} Khi có tín chỉ, chẵn/lẻ, song hành và nhóm tự chọn, chương trình duyệt các cách chọn tự chọn theo thứ tự cận dưới tăng dần (cận gồm cả Mệnh đề~\ref{md:monnang}). Với mỗi cách chọn, nó tìm nhanh một lịch ngắn hơn trước, rồi mới duyệt cây trên các tập môn cực đại của từng kỳ. Các môn tự chọn hoán đổi được cho nhau (cùng nhóm, tín chỉ, chẵn/lẻ, tiên quyết, song hành, kỳ sớm nhất và không môn nào phụ thuộc vào) chỉ xét một đại diện. Nếu hết thời gian, kết quả có trạng thái \code{feasible} kèm $\LB<\UB$, không ghi là tối ưu.
+
+\section{Phủ kỹ năng: tham lam và quy hoạch nguyên (T6)}
+Ký hiệu như Chương~\ref{ch:coso}: $U$ là tập kỹ năng cần phủ, $w_c=\tc(c)$, $d=\max_c|S_c|$.
+
+\begin{algorithm}[H]
+\caption{Tham lam Chvátal (\texttt{recommend\_electives\_greedy})}\label{alg:greedy}
+\KwIn{$U$, các $S_c$ và $w_c$}\KwOut{Tập môn $X$ phủ $U$}
+$X\gets\varnothing$; $V\gets U$\;
+\While{$V\ne\varnothing$}{
+ chọn $c$ có $S_c\cap V\ne\varnothing$ và $w_c/|S_c\cap V|$ nhỏ nhất\;
+ $X\gets X\cup\{c\}$; $V\gets V\setminus S_c$\;
+}
+\KwRet $X$\;
+\end{algorithm}
+Khi $c$ được chọn, chia đều $w_c$ cho các kỹ năng \emph{mới} được phủ: mỗi $e\in S_c\cap V$ nhận \emph{giá} $\pi(e)=w_c/|S_c\cap V|$. Mỗi kỹ năng được phủ lần đầu đúng một lần, nên tổng tín chỉ tham lam chọn là $\sum_{e\in U}\pi(e)$.
+\begin{bode}\label{bd:gia}Với mọi môn $c$: $\sum_{e\in S_c}\pi(e)\le H(|S_c|)\,w_c$.\end{bode}
+\begin{proof}
+Xếp các kỹ năng của $S_c$ theo thứ tự được phủ: $e_1,\dots,e_q$ (phủ cùng lúc thì xếp tùy ý). Xét bước tham lam phủ $e_i$, với $V$ là tập chưa phủ ngay trước bước đó. Lúc này $e_i,\dots,e_q$ đều chưa được phủ, nên $|S_c\cap V|\ge q-i+1$. Môn $c$ là một lựa chọn có thể ở bước đó, mà tham lam chọn tỉ lệ nhỏ nhất, nên
+$\pi(e_i)\le w_c/|S_c\cap V|\le w_c/(q-i+1)$. Cộng theo $i$ được $\sum_i\pi(e_i)\le H(q)\,w_c$.
+\end{proof}
+\begin{dinhly}[T6, Chvátal~\cite{chvatal}]\label{dl:chvatal}
+Tham lam dùng không quá $H(d)\cdot\OPT$ tín chỉ.
+\end{dinhly}
+\begin{proof}
+Gọi $X^*$ là một cách phủ tối ưu. Mỗi $e\in U$ thuộc ít nhất một $S_c$ với $c\in X^*$, và $\pi(e)>0$, nên
+\[\sum_{e\in U}\pi(e)\le\sum_{c\in X^*}\sum_{e\in S_c}\pi(e)\le\sum_{c\in X^*}H(|S_c|)\,w_c\le H(d)\sum_{c\in X^*}w_c=H(d)\cdot\OPT.\qedhere\]
+\end{proof}
+\textbf{Cận gần như đạt được.} Lấy $U=\{e_1,\dots,e_d\}$, các môn $c_i$ chỉ phủ $e_i$ với trọng số $1/i$, và môn $c_0$ phủ cả $U$ với trọng số $1+\varepsilon$. Tham lam lần lượt chọn $c_d,c_{d-1},\dots,c_1$, tổng $H(d)$, còn tối ưu là $1+\varepsilon$. Nhân mọi trọng số với một bội chung thích hợp được số tín chỉ nguyên.
+
+\textbf{Quy hoạch nguyên.} Đặt $x_c=1$ khi chọn môn $c$:
+\begin{equation}\min\sum_cw_cx_c\quad\text{với}\quad\sum_{c:e\in S_c}x_c\ge1\ \ \forall e\in U,\qquad x_c\in\{0,1\}.\label{eq:ilp}\end{equation}
+Bỏ điều kiện nguyên được bài toán tuyến tính (LP). Đối ngẫu của nó là
+\begin{equation}\max\sum_{e\in U}y_e\quad\text{với}\quad\sum_{e\in S_c}y_e\le w_c\ \ \forall c,\qquad y_e\ge0.\label{eq:dual}\end{equation}
+\begin{menhde}\label{md:doingau}
+Với $y$ bất kỳ thỏa \eqref{eq:dual}: $\sum_ey_e\le\OPT$. Vì $w_c$ nguyên nên $\left\lceil\sum_ey_e\right\rceil\le\OPT$.
+\end{menhde}
+\begin{proof}
+Với $X$ là một cách phủ bất kỳ, $\sum_{e\in U}y_e\le\sum_{c\in X}\sum_{e\in S_c}y_e\le\sum_{c\in X}w_c$.
+\end{proof}
+Hàm \code{recommend_electives_ilp} là nhánh cận trên LP. Nó giải \eqref{eq:dual} bằng đơn hình: $y=0$ khả thi vì $w_c>0$, nên không cần pha 1; quy tắc Bland~\cite{bland} bảo đảm dừng. Mọi phép tính dùng phân số chính xác nên không có sai số làm tròn. Nếu nghiệm $x$ của LP nguyên thì đó là nghiệm tối ưu của nút. Nếu $\lceil\mathrm{LP}\rceil$ không nhỏ hơn nghiệm tốt nhất đang có thì cắt nhánh (Mệnh đề~\ref{md:doingau}). Nếu không, chọn một biến phân số và xét hai nhánh $x_c=1$, $x_c=0$. Hai nhánh chia hết mọi nghiệm nguyên và mỗi nhánh bớt một biến, nên thuật toán dừng với nghiệm tối ưu. Lõi còn có một nhánh cận tổ hợp độc lập (\code{recommend_electives_exact}) để đối chứng.
+
+\section{Độ phức tạp (M3)}
+Bảng~\ref{tab:dophuctap} nêu cận trên trong trường hợp xấu nhất, đếm theo mã đã cài đặt. Ký hiệu $m=|R|$, $m_H$ là số cạnh Hasse, $\omega$ là số bit xử lý trong một phép toán từ máy (CPython lưu số nguyên lớn theo các chữ số 30 bit).
+
+\begin{table}[H]\centering\small
+\caption{Độ phức tạp trường hợp xấu nhất}\label{tab:dophuctap}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{3.8cm}l>{\raggedright\arraybackslash}X}
+\toprule
+Thuật toán & Thời gian & Bộ nhớ & Tính tối ưu\\\midrule
+Kahn, DFS, Tarjan & $O(n+m)$ & $O(n+m)$ & Đúng\\
+Warshall ma trận & $O(n^3)$ & $O(n^2)$ & Đúng, mọi đồ thị\\
+Warshall bitset & $O(n^3/\omega)$ & $O(n^2/\omega)$ & Đúng, mọi đồ thị\\
+Rút gọn bitset (Thuật toán~\ref{alg:bitset}) & $O((n+m)\,n/\omega+m\log n)$ & $O(n^2/\omega+m)$ & Đúng, trên DAG\\
+Đường đi dài nhất & $O(n+m)$ & $O(n+m)$ & Tối ưu khi $k=L=\infty$\\
+Hu & $O((n^2/k+n)\log n+m)$ & $O(n+m)$ & Tối ưu trên rừng cây\\
+Coffman–Graham & $O(n(n+m_H)\log n)$, cộng rút gọn & $O(n^2/\omega+m)$ & Tối ưu khi $k=2$\\
+Lập lịch danh sách & $O(n^2\log n+m)$ & $O(n+m)$ & $\le(2-1/k)T^*$ (thuần)\\
+Nhánh cận lập lịch & Hàm mũ theo $n$ & $O(2^n)$ trạng thái & Tối ưu nếu chạy hết\\
+Tham lam Chvátal & $O(|C|\cdot|U|)$ phép bitset & $O(|C|)$ bitset & $\le H(d)\cdot\OPT$\\
+Quy hoạch nguyên & Hàm mũ theo $|C|$ & mỗi nút một bảng đơn hình & Tối ưu nếu chạy hết\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Với Hu, cài đặt sắp lại danh sách sẵn sàng ở mỗi kỳ. Các kỳ đầy có tối đa $n/k$ kỳ, mỗi kỳ tối đa $n$ môn sẵn sàng; ở các kỳ vơi, tổng số môn sẵn sàng không quá $n$. Do đó tổng là $n^2/k+n$ môn cần sắp. Dùng hàng đợi ưu tiên sẽ còn $O(n\log n+m)$; với $n$ vài chục môn thì khác biệt không đáng kể.
+
+\textbf{So sánh phương án.} Với bao đóng, Warshall đúng cho mọi đồ thị nhưng chậm; trên DAG thưa, Thuật toán~\ref{alg:bitset} tận dụng thứ tự tô pô nên chỉ duyệt mỗi cạnh một lần. Với lập lịch, heuristic danh sách cho nghiệm tức thì và làm cận trên ban đầu cho nhánh cận; nhánh cận trả giá bằng thời gian hàm mũ để có chứng nhận tối ưu.
+
+\section{Cận dưới và độ khó (M7)}
+\begin{menhde}[Tối ưu tiệm cận]
+Mọi thuật toán kiểm tra tính không chu trình trên đồ thị cho bằng danh sách kề phải đọc $\Omega(n+m)$ dữ liệu trong trường hợp xấu nhất. Vì vậy Kahn và DFS là tối ưu tiệm cận.
+\end{menhde}
+\begin{proof}
+Xét DAG gồm mọi cạnh $(i,j)$ với $i<j\le n-1$, và một đỉnh $n$ không có cạnh. Nếu thuật toán trả lời ``không có chu trình'' mà bỏ sót một cạnh $(i,j)$, đổi cạnh đó thành khuyên $(i,i)$ sẽ tạo chu trình nhưng thuật toán vẫn trả lời như cũ, tức là sai. Nếu bỏ sót danh sách kề của một đỉnh, thêm một khuyên vào danh sách đó cũng dẫn tới mâu thuẫn. Vậy phải đọc mọi cạnh và mọi danh sách.
+\end{proof}
+\begin{dinhly}[Lập lộ trình với giới hạn tín chỉ là NP-khó]\label{dl:npkho}
+Cho CTĐT không có điều kiện tiên quyết và giới hạn $L$ tín chỉ mỗi kỳ. Quyết định xem có học xong trong 2 kỳ được không là bài toán NP-đầy đủ. Do đó Bài toán 1 là NP-khó, và nếu $\mathrm P\ne\mathrm{NP}$ thì không có thuật toán đa thức nào bảo đảm tỉ số xấp xỉ nhỏ hơn $3/2$ cho nó.
+\end{dinhly}
+\begin{proof}
+Bài toán thuộc NP vì một lịch kiểm tra được trong thời gian đa thức. Quy dẫn từ PARTITION, một bài toán NP-đầy đủ~\cite{karp}: cho các số nguyên dương $a_1,\dots,a_n$ có tổng $2A$, hỏi có chia được thành hai phần tổng $A$ không. Tạo $n$ học phần với $\tc(c_i)=a_i$, đặt $R=Q=\varnothing$, $k=n$, $L=A$. Học xong trong 2 kỳ khi và chỉ khi chia được các $a_i$ thành hai nhóm, mỗi nhóm có tổng không quá $A$. Vì tổng là $2A$ nên mỗi nhóm có tổng đúng $A$. Phép dựng là đa thức.
+
+Giả sử có thuật toán đa thức với tỉ số $\rho<3/2$. Trên các bộ dữ liệu vừa dựng, nếu $T^*=2$ thì nó trả về số kỳ nhỏ hơn 3, tức đúng 2; nếu $T^*\ge3$ (hoặc không khả thi) thì nó không thể trả về 2. Thuật toán đó giải được PARTITION, mâu thuẫn với $\mathrm P\ne\mathrm{NP}$.
+\end{proof}
+Các kết quả về độ khó khác, trích dẫn từ tài liệu:
+\begin{itemize}
+\item Mô hình thuần NP-khó khi $k$ là một phần của dữ liệu vào~\cite{ullman}. Ngay cả việc quyết định $T^*\le3$ cũng là NP-đầy đủ~\cite{lenstra}, nên không có thuật toán đa thức với tỉ số nhỏ hơn $4/3$ trừ khi $\mathrm P=\mathrm{NP}$.
+\item Phủ kỹ năng NP-khó ngay cả khi mọi môn có cùng số tín chỉ, vì chứa bài toán phủ tập~\cite{karp}. Feige~\cite{feige} chứng minh rằng, với một giả thiết độ phức tạp mạnh hơn $\mathrm P\ne\mathrm{NP}$, không thể đạt tỉ số $(1-\varepsilon)\ln|U|$. Vì $H(d)\le1+\ln d$, tham lam gần như tốt nhất có thể trong các thuật toán đa thức.
+\end{itemize}
+\textbf{Hệ quả thiết kế.} Phần mềm không hứa thời gian đa thức cho nghiệm tối ưu. Nó luôn có sẵn một nghiệm từ heuristic, đặt giới hạn thời gian cho phần tìm kiếm chính xác, và báo $\LB$, $\UB$, $\gap$ để người dùng biết nghiệm đã được chứng nhận hay chưa.
+
+\section{Hình thức hóa bằng Lean 4 (M6)}\label{sec:lean}
+\subsection{Định lý được hình thức hóa}
+Định lý~\ref{dl:topo} được chứng minh trong tệp \code{lean/CurriPath/TopoAcyclic.lean} bằng Lean 4.14.0~\cite{lean4}, không dùng thư viện Mathlib và không có \code{sorry}. Đồ thị trên $n$ đỉnh là hàm \code{G : Fin n → Fin n → Bool}. Các định nghĩa và phát biểu chính:
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=2mm]
+inductive Reach {n : Nat} (G : Fin n → Fin n → Bool) :
+    Fin n → Fin n → Prop where
+  | single {u v : Fin n} (h : G u v = true) : Reach G u v
+  | step {u v w : Fin n} (h : G u v = true)
+      (hr : Reach G v w) : Reach G u w
+
+def Acyclic {n : Nat} (G : Fin n → Fin n → Bool) : Prop :=
+  ∀ u : Fin n, ¬ Reach G u u
+
+def HasTopoOrder {n : Nat} (G : Fin n → Fin n → Bool) : Prop :=
+  ∃ pos : Fin n → Nat, ∀ u v : Fin n, G u v = true → pos u < pos v
+
+theorem hasTopoOrder_iff_acyclic {n : Nat}
+    (G : Fin n → Fin n → Bool) : HasTopoOrder G ↔ Acyclic G
+\end{Verbatim}
+\code{Reach} là bao đóng bắc cầu $R^+$ định nghĩa theo quy nạp. \code{HasTopoOrder} yêu cầu một hàm hạng tăng ngặt trên mọi cạnh, không yêu cầu các đỉnh có hạng khác nhau. Điều này tương đương với việc có thứ tự tô pô: từ hàm hạng, sắp các đỉnh theo hạng và phá hòa tùy ý, vì hai đỉnh cùng hạng không có cạnh nối. Bước chuyển này lập luận bằng tay, không nằm trong tệp Lean.
+
+\subsection{Cấu trúc chứng minh}
+\begin{itemize}
+\item \textbf{Chiều thuận} (\code{hasTopoOrder_implies_acyclic}). Bổ đề \code{reach_lt_of_topo} chứng minh bằng quy nạp trên \code{Reach}: nếu $v$ đến được từ $u$ thì \code{pos u < pos v}. Một chu trình \code{Reach G u u} cho \code{pos u < pos u}, vô lý.
+\item \textbf{Chiều đảo} (\code{acyclic_implies_hasTopoOrder}). Lấy $\mathrm{pos}(u)=|\{w:(w,u)\in R^+\}|$, tức số tổ tiên của $u$. Với cạnh $(u,v)$, mọi tổ tiên của $u$ là tổ tiên của $v$ (bổ đề \code{reach_trans}); ngoài ra $u$ là tổ tiên của $v$ nhưng không phải tổ tiên của chính nó. Tập tổ tiên của $u$ vì vậy là tập con thực sự, nên \code{pos u < pos v}.
+\end{itemize}
+Chiều đảo khác với chứng minh giấy của Định lý~\ref{dl:topo}. Chứng minh giấy lần lượt gỡ đỉnh bậc vào 0; trong Lean, cách đó đòi hỏi lập luận về đồ thị con thay đổi qua từng bước. Hàm hạng đếm tổ tiên tránh được việc này.
+
+\subsection{Các điểm khó khi hình thức hóa}
+\begin{itemize}
+\item \emph{Không có Mathlib} nên không có sẵn lực lượng của tập hữu hạn. Tệp tự định nghĩa hàm đếm \code{countLe m P} và chứng minh hai bổ đề: tập con thì đếm không lớn hơn; tập con thực sự thì đếm nhỏ hơn hẳn.
+\item \emph{Chỉ số có ràng buộc.} Hàm đếm chạy trên số tự nhiên, còn đỉnh thuộc \code{Fin n}. Vị từ đếm phải mang theo bằng chứng $i<n$: \code{∃ hi : i < n, Reach G ⟨i, hi⟩ u}.
+\item \emph{Tính quyết định được.} \code{Reach} là mệnh đề không có sẵn thủ tục quyết định, nên chiều đảo dùng logic cổ điển (\code{classical}).
+\end{itemize}
+
+\subsection{Kết quả kiểm tra bằng máy}
+CI biên dịch tệp, kiểm tra không có chuỗi \code{sorry}, rồi in các tiên đề mà định lý phụ thuộc:
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=2mm]
+Build completed successfully.
+'CurriPath.hasTopoOrder_iff_acyclic' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+\end{Verbatim}
+Đây là ba tiên đề chuẩn của Lean. Không có \code{sorryAx} trong danh sách, nên chứng minh không còn chỗ trống.
+
+\textbf{Phạm vi.} Lean kiểm chứng \emph{định lý toán học} T1, không kiểm chứng mã Python. Tính đúng của cài đặt được kiểm tra bằng kiểm thử ở Chương~\ref{ch:thucnghiem}. T2–T7 có chứng minh viết tay trong chương này, chưa hình thức hóa.
