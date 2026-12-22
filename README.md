@@ -4,6 +4,8 @@
 
 Tách ra từ [CodeLens](https://github.com/DevK4z/codelens), giữ nguyên lịch sử commit của các phần CurriPath.
 
+[Website](https://devk4z.github.io/curripath-app/) · [Báo lỗi](https://github.com/DevK4z/curripath-app/issues)
+
 ## Tính năng
 
 - **CTĐT & Hasse:** chọn một trong 4 chương trình có sẵn hoặc tải tệp `.csv`/`.xlsx` (có tệp mẫu), đánh dấu môn đã học trên sơ đồ hoặc nhập bảng điểm `.csv`/`.xlsx`, báo chu trình tiên quyết.
