@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: curripath-api
+    runtime: docker
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    plan: free
+    region: singapore
+    healthCheckPath: /api/v1/health
+    buildFilter:
+      paths:
+        - core/**
+        - api/**
+        - data/**
+        - .dockerignore
+        - render.yaml
+    envVars:
+      - key: CORS_ORIGINS
+        value: https://devk4z.github.io
+      - key: CURRIPATH_JWT_SECRET
+        generateValue: true
+      - key: CURRIPATH_DB_PATH
+        value: /tmp/curripath.db
