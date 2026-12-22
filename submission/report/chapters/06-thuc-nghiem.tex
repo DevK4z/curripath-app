@@ -1,0 +1,225 @@
+\chapter{Kiểm thử và thực nghiệm}\label{ch:thucnghiem}
+
+\section{Chiến lược kiểm thử (R3) và tích hợp liên tục (R9)}
+Kiểm thử gồm bốn tầng: kiểm thử đơn vị cho từng hàm; kiểm thử trên bốn CTĐT thật (tổng tín chỉ từng chương trình và khối tự chọn phải khớp văn bản); kiểm thử theo tính chất bằng Hypothesis~\cite{hypothesis} trên dữ liệu sinh ngẫu nhiên; kiểm thử tích hợp API. Giá trị đúng để đối chiếu đến từ NetworkX~\cite{networkx} và OR-Tools CP-SAT~\cite{ortools}, là các cài đặt độc lập với lõi.
+
+\begin{table}[H]\centering\small
+\caption{Bảy bất biến kiểm thử bằng Hypothesis (M2)}\label{tab:batbien}
+\begin{tabularx}{\textwidth}{clXr}
+\toprule
+\# & Kết quả & Tính chất phải đúng với mọi dữ liệu sinh ra & Số ví dụ\\\midrule
+1 & T1 & Có thứ tự tô pô khi và chỉ khi không có chu trình & 80\\
+2 & T1 & Rút gọn bắc cầu giữ nguyên bao đóng & \multirow{2}{*}{60}\\
+3 & T7 & Sơ đồ Hasse tối tiểu, duy nhất, trùng kết quả NetworkX & \\
+4 & T3, T4 & Nhánh cận bằng CP-SAT; lịch danh sách $\le(2-1/k)\OPT$ & \multirow{2}{*}{40}\\
+5 & T3 & Coffman–Graham tối ưu khi $k=2$ & \\
+6 & T6 & Chính xác $\le$ tham lam $\le H(d)\,\cdot$ chính xác; phủ đủ & 40\\
+7 & F5 & Trượt môn không làm lộ trình ngắn đi; các kỳ đã qua giữ nguyên & 30\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Ngoài ra có một kiểm thử tính chất cho T5: Hu bằng CP-SAT trên rừng in-tree và out-tree ngẫu nhiên (30 ví dụ).
+
+\begin{table}[H]\centering\small
+\caption{Kết quả lần chạy CI trên nhánh chính (commit 58d9045)}\label{tab:ci}
+\begin{tabular}{lr}
+\toprule
+Hạng mục & Kết quả\\\midrule
+Kiểm thử lõi & 76 đạt\\
+Kiểm thử tích hợp API & 10 đạt\\
+Kiểm thử giao diện & 14 đạt\\
+Độ phủ nhánh của \code{curripath_core} & 91,98\% (ngưỡng CI 85\%)\\
+\code{mypy --strict} (lõi, API) & không lỗi (9 và 7 tệp)\\
+Lean 4 & \code{lake build} thành công, không \code{sorry}\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Độ phủ nhánh theo mô-đun (\%)}\label{tab:phu}
+\begin{tabular}{cccccccc}
+\toprule
+electives & graph & ilp & impact & io & models & scheduling & transcript\\\midrule
+92 & 97 & 97 & 93 & 92 & 99 & 90 & 100\\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Kiểm thử đột biến.} Độ phủ chỉ cho biết dòng nào đã chạy, không cho biết kiểm thử có bắt được lỗi không. \code{mutmut} sửa nhỏ mã nguồn (đột biến) rồi chạy lại kiểm thử. Trên \code{graph.py}, kiểm thử phát hiện 367/414 đột biến (\textbf{88,6\%}; gồm 364 bị diệt và 3 quá thời gian). Số này đo ở phiên bản v1.0 và không được CI đo lại.
+
+\textbf{Quy trình.} CI chạy trên mỗi lần đẩy lên nhánh chính và mỗi pull request, gồm: kiểm thử và dựng giao diện, kiểm tra R1, kiểm thử lõi kèm ngưỡng độ phủ, \code{mypy}, kiểm thử API, chạy thử N1 và chứng minh Lean.
+
+\section{Câu hỏi thực nghiệm, môi trường và tái lập}
+\begin{description}[leftmargin=1.2cm]
+\item[N1] Trên CTĐT thật, số kỳ tối thiểu là bao nhiêu, có chứng nhận được tối ưu không, và heuristic cách tối ưu bao xa?
+\item[N2] Trên đồ thị ngẫu nhiên, nhánh cận và hai heuristic đúng tối ưu bao nhiêu lần; cận $2-1/k$ có bị vượt không; phủ kỹ năng tham lam lệch bao nhiêu?
+\item[N3] Bao đóng và Hasse trên DAG 5.000 đỉnh, 25.000 cạnh mất bao lâu so với NetworkX và so với cài đặt trước tối ưu?
+\end{description}
+\textbf{Cấu hình máy:} macOS 15.8.3, arm64, 8 CPU, Python 3.15.2. \textbf{Hạt giống:} \code{20261212}. \textbf{Chỉ số:} số kỳ, $\LB$, $\UB$, $\gap$, tỉ lệ trên tối ưu, trung vị và khoảng tứ phân vị (IQR) của thời gian chạy. Kết quả gốc nằm trong \code{benchmarks/results/}; chạy lại bằng \code{./benchmarks/run_all.sh}. Thời gian chạy phụ thuộc máy; số kỳ và số đếm thì không đổi khi giữ hạt giống.
+
+\section{Chuẩn siêu dữ liệu tối ưu (M4)}
+Mọi bộ giải trả về $\mathit{status}$, cận dưới $\LB$, cận trên $\UB$, khoảng cách tương đối, thời gian chạy, lý do dừng và số nút đã duyệt. Đây là các bài toán cực tiểu, nên $\LB\le\OPT\le\UB$ và
+\[\gap=\frac{\UB-\LB}{\max(10^{-9},|\UB|)}.\]
+$\gap=0$ nghĩa là nghiệm đã được chứng nhận tối ưu.
+
+\section{N1: bốn chương trình đào tạo thực tế}
+Dữ liệu chép từ văn bản công khai của ba trường~\cite{ctdtbcse,ctdtmjm,ctdtuet,ctdthust}. Một phần điều kiện và thông tin kỳ chẵn/lẻ do dự án suy ra (mục~\ref{sec:hanche}), nên thực nghiệm chạy hai chế độ: dữ liệu đầy đủ, và chỉ dùng điều kiện ghi trong tài liệu.
+
+\begin{table}[H]\centering\small
+\caption{Đồ thị tiên quyết của bốn CTĐT}\label{tab:n1graph}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrrlrrl}
+\toprule
+CTĐT & TC & Môn & Cạnh (tài liệu + suy ra) & Hasse & Tầng & Trượt một môn thì trễ (F5)\\\midrule
+\dong{n1_graph}
+\bottomrule
+\end{tabular}}
+\end{table}
+F5 được đo trên lịch ngắn nhất với 7 môn / 22 TC, cho trượt lần lượt từng môn.
+
+\begin{table}[H]\centering\small
+\caption{Số kỳ tối thiểu, dữ liệu đầy đủ. ``list'' là số kỳ của heuristic}\label{tab:n1full}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrrlll}
+\toprule
+CTĐT & Kỳ chuẩn & $\infty$ & 6 môn / 18 TC & 7 môn / 22 TC & 8 môn / 24 TC\\\midrule
+\dong{n1_full}
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Số kỳ tối thiểu, chỉ dùng điều kiện trong tài liệu, không xét kỳ chẵn/lẻ}\label{tab:n1doc}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrrlll}
+\toprule
+CTĐT & Kỳ chuẩn & $\infty$ & 6 môn / 18 TC & 7 môn / 22 TC & 8 môn / 24 TC\\\midrule
+\dong{n1_doc}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,width=0.95\textwidth,height=6.3cm,ymin=0,ymax=14,bar width=8pt,ylabel={Số kỳ},
+ symbolic x coords={BCSE,MJM,UET,HUST},xtick=data,enlarge x limits=0.18,
+ nodes near coords,nodes near coords style={font=\scriptsize},legend style={font=\footnotesize,at={(0.5,1.02)},anchor=south,legend columns=4}]
+\addplot coordinates {(BCSE,8) (MJM,9) (UET,8) (HUST,8)};
+\addplot coordinates {(BCSE,10) (MJM,11) (UET,8) (HUST,9)};
+\addplot coordinates {(BCSE,8) (MJM,10) (UET,7) (HUST,8)};
+\addplot coordinates {(BCSE,7) (MJM,8) (UET,6) (HUST,7)};
+\legend{Chuẩn,6/18,7/22,8/24}
+\end{axis}
+\end{tikzpicture}
+\caption{N1: số kỳ tối ưu so với số kỳ chuẩn}\label{fig:n1}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Siêu dữ liệu M4 của nhánh cận trên 12 cấu hình; thời gian tính bằng ms}\label{tab:m4}
+\begin{tabular}{llrrrlrr}
+\toprule
+CTĐT & Môn/TC & $\LB$ & $\UB$ & $\gap$ & status & Đầy đủ & Tài liệu\\\midrule
+\dong{n1_m4}
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Nhận xét.}
+\begin{itemize}
+\item Nhánh cận chứng nhận tối ưu ở cả 12 cấu hình đầy đủ, và 12 cấu hình chỉ dùng tài liệu cũng cho đúng các số kỳ đó. Kết luận về số kỳ không phụ thuộc vào phần dữ liệu dự án suy ra.
+\item Heuristic danh sách dài hơn tối ưu 1 kỳ ở một số cấu hình (MJM 6/18 và 8/24 với dữ liệu đầy đủ; thêm BCSE 7/22, 8/24 khi chỉ dùng tài liệu).
+\item Trần 6 môn / 18 TC làm BCSE, MJM, HUST vượt thời gian chuẩn; 8 môn / 24 TC cho phép rút ngắn. Đây là kết quả trên mô hình, chưa xét thời khóa biểu và quy chế tín chỉ tối đa của từng trường.
+\end{itemize}
+
+\section{N2: đồ thị sinh ngẫu nhiên}
+3.300 đồ thị có 8–30 môn, $k\in\{2,3,4\}$. Ba họ đầu lấy giá trị tối ưu từ CP-SAT. Họ ``lịch kín'' được sinh từ một lịch mà mọi kỳ đủ $k$ môn, nên biết trước $\OPT=n/k$.
+\begin{table}[H]\centering\small
+\caption{Nhánh cận so với giá trị tối ưu; thời gian là trung vị (IQR)}\label{tab:n2bnb}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrrrll}
+\toprule
+Họ đồ thị & Số đồ thị & Đúng tối ưu & Tự chứng minh & Nhánh cận & CP-SAT\\\midrule
+\dong{n2_bnb}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+{\small\begin{longtable}{lclrrrlr}
+\caption{Hai heuristic so với tối ưu và cận Graham}\label{tab:n2heur}\\
+\toprule
+Họ & $k$ & Heuristic & Tối ưu & TB & Lớn nhất & Lệch max & Vượt cận\\\midrule
+\endfirsthead
+\toprule
+Họ & $k$ & Heuristic & Tối ưu & TB & Lớn nhất & Lệch max & Vượt cận\\\midrule
+\endhead
+\dong{n2_heur}
+\bottomrule
+\end{longtable}}
+
+\begin{table}[H]\centering\small
+\caption{Trường hợp xấu nhất \emph{tìm được} bằng biến đổi cạnh cục bộ}\label{tab:n2adv}
+\begin{tabular}{clrrrr}
+\toprule
+$k$ & Heuristic & Đã thử & Tìm được / tối ưu & Tỉ lệ & $2-1/k$\\\midrule
+\dong{n2_adv}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,width=0.8\textwidth,height=5.8cm,ymin=1,ymax=2,bar width=11pt,ylabel={Tỉ lệ trên tối ưu},
+ xlabel={$k$},symbolic x coords={2,3,4},xtick=data,enlarge x limits=0.25,
+ legend style={font=\footnotesize,at={(0.5,1.02)},anchor=south,legend columns=3}]
+\addplot coordinates {(2,1.2) (3,1.3333) (4,1.25)};
+\addplot coordinates {(2,1.0) (3,1.25) (4,1.2)};
+\addplot coordinates {(2,1.5) (3,1.6667) (4,1.75)};
+\legend{Danh sách,Coffman–Graham,Cận Graham}
+\end{axis}
+\end{tikzpicture}
+\caption{N2: trường hợp xấu tìm được so với cận lý thuyết}\label{fig:n2}
+\end{figure}
+
+\textbf{Thuật toán Hu} trên 200 rừng in-tree và out-tree: đúng tối ưu 200/200, trung vị 0,1172 ms.
+
+\begin{table}[H]\centering\small
+\caption{Phủ kỹ năng có trọng số trên 200 bộ}\label{tab:n2wsc}
+\begin{tabular}{lrr}
+\toprule
+Cách giải & Đúng tối ưu & Trung vị (IQR)\\\midrule
+\dong{n2_wsc}
+\bottomrule
+\end{tabular}
+\end{table}
+Tỉ lệ tham lam trên tối ưu có trung vị 1,0 và lớn nhất 1,5; không lần nào vượt $H(d)$. Ở 78 bộ, nới lỏng tuyến tính thấp hơn nghiệm nguyên, nên phải rẽ nhánh hoặc làm tròn lên.
+
+\textbf{Nhận xét.}
+\begin{itemize}
+\item Nhánh cận đúng tối ưu 3.300/3.300 đồ thị và tự chứng minh được điều đó.
+\item Trên đồ thị ngẫu nhiên, hai heuristic gần như luôn tối ưu, nên họ này không đủ để đánh giá độ lệch. Đồ thị lịch kín và phép tìm đối kháng mới làm lộ sự khác biệt: tỉ lệ tới 1,3333, vẫn dưới cận Graham.
+\item Coffman–Graham đúng 500/500 trên lịch kín với $k=2$, phù hợp định lý.
+\item Tham lam phủ kỹ năng chỉ tối ưu 53,5\%, trong khi thời gian của quy hoạch nguyên vẫn cỡ mili giây. Vì vậy sản phẩm hiển thị nghiệm tối ưu và chỉ dùng tham lam để so sánh.
+\end{itemize}
+
+\section{N3: hiệu năng trên DAG lớn}
+DAG 5.000 đỉnh, 25.000 cạnh; sơ đồ Hasse còn 19.312 cạnh, khớp 19.312/19.312 với NetworkX.
+\begin{table}[H]\centering\small
+\caption{Thời gian tính bao đóng và rút gọn Hasse}\label{tab:n3}
+\begin{tabular}{lrrlr}
+\toprule
+Cài đặt & Trung vị (s) & Độ phân tán (s) & Số lần đo & So với bitset\\\midrule
+CurriPath bitset (\code{dag_reduction_bitset}) & 0,0257 & 0,0018 & 5 & 1,00$\times$\\
+Cơ sở: Python \code{set} (trước R8) & 0,6395 & – & 1 & 24,9$\times$ chậm hơn\\
+NetworkX (closure + reduction) & 12,5296 & 0,4669 & 3 & 488,4$\times$ chậm hơn\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[xbar,xmode=log,width=0.8\textwidth,height=4.4cm,xlabel={Giây (thang logarit)},xmin=0.01,xmax=100,
+ symbolic y coords={NetworkX,Python set,Bitset},ytick=data,enlarge y limits=0.25,bar width=10pt,log origin=infty]
+\addplot coordinates {(12.5296,NetworkX) (0.6395,Python set) (0.0257,Bitset)};
+\end{axis}
+\end{tikzpicture}
+\caption{N3: thời gian chạy}\label{fig:n3}
+\end{figure}
+Đạt cả hai ngưỡng của đề: dưới 60 giây, và nhanh hơn NetworkX ít nhất 10 lần. \emph{Lưu ý khi đọc:} với NetworkX chỉ đo 3 lần, ``độ phân tán'' 0,4669 là hiệu lớn nhất trừ nhỏ nhất; cài đặt \code{set} chỉ đo một lần. NetworkX dựng cả đồ thị bao đóng thành đối tượng, nên khoảng cách 488,4$\times$ phản ánh khác biệt biểu diễn dữ liệu nhiều hơn là khác biệt độ phức tạp.
+
+\section{Tối ưu hiệu năng (R8): trước và sau}
+\textbf{Điểm nghẽn.} \code{cProfile} cho thấy cài đặt cơ sở dùng \code{set} của Python tốn 0,696 s, gần như toàn bộ trong một hàm (\code{_naive_set_dag_reduction}): mỗi đỉnh phải hợp nhiều tập lớn, mỗi phần tử là một lần băm.
+
+\textbf{Thay đổi.} Biểu diễn mỗi tập hậu duệ bằng một số nguyên, hợp tập thành phép OR; duyệt theo thứ tự tô pô ngược (Thuật toán~\ref{alg:bitset}).
+
+\textbf{Kết quả.} Lần chạy dưới \code{cProfile} còn 0,037 s, trong đó thời gian riêng của \code{dag_reduction_bitset} là 0,023 s. Đo không kèm profiler: từ 0,6395 s xuống 0,0257 s, \textbf{nhanh hơn 24,9 lần}. (Con số 488,4 lần ở Bảng~\ref{tab:n3} là so với NetworkX, không phải hiệu quả trước/sau tối ưu.)

@@ -1,0 +1,35 @@
+\chapter{Thảo luận}\label{ch:thaoluan}
+
+\section{Ba loại kết quả (M5)}
+Báo cáo tách rõ mức độ chắc chắn của từng khẳng định.
+\begin{table}[H]\centering\small
+\caption{Phân loại kết quả theo mức kiểm chứng}\label{tab:m5}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm}XX}
+\toprule
+Loại & Nội dung & Độ tin cậy và giới hạn\\\midrule
+\textbf{1. Chứng minh toán học} & T1 (máy kiểm bằng Lean 4); T2–T7, Mệnh đề~\ref{md:canduoi}, \ref{md:monnang}, \ref{md:doingau}, Định lý~\ref{dl:npkho} (viết tay) & Đúng với mọi dữ liệu thỏa giả thiết. Chỉ nói về thuật toán, không nói về mã. Chứng minh viết tay chưa được máy kiểm.\\
+\textbf{2. Kiểm chứng cài đặt bằng thực nghiệm} & Kiểm thử, đối chiếu CP-SAT và NetworkX, N1–N3, đột biến & Đúng trên các bộ đã thử. Không chứng minh chương trình không có lỗi.\\
+\textbf{3. Kết luận áp dụng thực tế} & Số kỳ tối thiểu của bốn CTĐT, môn tự chọn gợi ý, ảnh hưởng trượt môn & Phụ thuộc độ đúng của dữ liệu chép và giả định mô hình; không thay cho cố vấn học tập.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Phạm vi đã cài đặt: F1–F6, T1–T7, N1–N3, M1–M7, R1–R8, cùng CI của R9. Phần \emph{ngoài phạm vi} v1.0: mô hình xác suất trượt môn (MDP) và tối ưu đa mục tiêu (số kỳ so với độ đều của tải tín chỉ). Đây là hướng phát triển, không phải tính năng đang có.
+
+\section{Hạn chế của dữ liệu}\label{sec:hanche}
+\begin{itemize}
+\item \textbf{Điều kiện suy ra.} Cột \code{derived_prereqs} bổ sung ba loại điều kiện không ghi trong văn bản: môn ``2'' sau môn ``1''; thực tập và đồ án sau môn nền; khóa luận sau các môn bắt buộc và thực tập.
+\item \textbf{Kỳ chẵn/lẻ} chỉ có ở HUST, suy ra từ kế hoạch học tập chuẩn; trường không cam kết chỉ mở lớp ở kỳ đó. VJU và UET không công bố kế hoạch từng kỳ.
+\item \textbf{Thẻ kỹ năng} do dự án tự gán theo tên và mô tả môn, nên gợi ý nghề nghiệp mang tính tham khảo.
+\item \textbf{Nhóm tự chọn} được đếm theo số môn thay cho số tín chỉ. BCSE bỏ bốn môn 2 tín chỉ khỏi nhóm tự chọn ngành và không kiểm tra điều kiện ``2 nhóm'' của khối thế kỷ 21; MJM cố định một mô-đun; HUST cho phép trộn mô-đun; UET gộp cặp INT3131/INT3132.
+\item \textbf{Phiên bản.} VJU đã có chương trình mới hơn cho BCSE (khóa 2026, Quyết định 1278, 135 tín chỉ). Sinh viên khóa khác nên tải CTĐT của khóa mình.
+\item \textbf{Sai sót khi chép.} Hai văn bản VJU là bản quét, dữ liệu được nhập lại bằng tay; kiểm thử đối chiếu tổng tín chỉ nhưng không bắt được mọi lỗi.
+\end{itemize}
+
+\section{Rủi ro khi áp dụng}
+\begin{itemize}
+\item \textbf{Lịch ``tối ưu'' không chắc học được:} mô hình không xét trùng giờ, sĩ số, môn không mở lớp, giới hạn tín chỉ theo học lực hay học phí.
+\item \textbf{Tải dồn:} cực tiểu số kỳ có thể xếp nhiều môn khó vào cùng một kỳ.
+\item \textbf{F5 phụ thuộc lịch gốc:} thường có nhiều lịch ngắn nhất; trượt cùng một môn có thể trễ ở lịch này mà không trễ ở lịch khác. Ví dụ ở mục~\ref{sec:vidu} còn cho thấy giới hạn tín chỉ cũng làm đổi kết quả.
+\item \textbf{Phụ thuộc mạng ở bản tĩnh:} lần đầu cần tải Pyodide từ CDN bên ngoài; dữ liệu nằm trong một trình duyệt, xóa dữ liệu trang là mất.
+\item \textbf{Tài khoản mẫu:} \code{staff}/\code{staff123} là công khai; phải đổi trước khi triển khai máy chủ dùng thật, và đặt \code{CURRIPATH_JWT_SECRET}.
+\end{itemize}

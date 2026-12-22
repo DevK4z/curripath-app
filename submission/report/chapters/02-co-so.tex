@@ -1,0 +1,39 @@
+\chapter{Cơ sở toán học}\label{ch:coso}
+Chương này nhắc lại các khái niệm dùng trong đề tài và chỉ rõ nguồn. Chứng minh của các kết quả chính nằm ở Chương~\ref{ch:thuattoan}.
+
+\section{Bao đóng bắc cầu và thuật toán Warshall (mục 1.6.5)}
+Cho tập hữu hạn $C$ với $|C|=n$ và quan hệ $R\subseteq C\times C$. Theo Định nghĩa 1.21 của giáo trình~\cite{giaotrinh}, \emph{bao đóng bắc cầu} $R^+$ là quan hệ bắc cầu nhỏ nhất chứa $R$. Nói cách khác, $(u,v)\in R^+$ khi và chỉ khi có đường đi từ $u$ đến $v$ dùng ít nhất một cung. Định lý 1.11 của giáo trình cho biết $R^+=\bigcup_{i=1}^{n}R^i$, tức chỉ cần xét các đường đi dài không quá $n$.
+
+Thuật toán Warshall~\cite{warshall} tính $R^+$ trong $O(n^3)$ nhờ công thức
+\[ W^{(k)}_{ij}=W^{(k-1)}_{ij}\lor\bigl(W^{(k-1)}_{ik}\land W^{(k-1)}_{kj}\bigr), \]
+trong đó $W^{(k)}_{ij}$ cho biết có đường đi từ $i$ đến $j$ mà mọi đỉnh trung gian thuộc $\{1,\dots,k\}$ hay không.
+
+\section{Quan hệ thứ tự và sơ đồ Hasse (mục 1.6.7)}
+Một \emph{thứ tự bộ phận} là quan hệ phản xạ, phản đối xứng và bắc cầu (Định nghĩa 1.24~\cite{giaotrinh}). Khi $R^+$ không chứa cặp $(a,a)$ nào, $R^*=R^+\cup\Delta_C$ là một thứ tự bộ phận trên $C$, với $\Delta_C=\{(a,a):a\in C\}$. Ta viết $u\prec v$ khi $(u,v)\in R^+$ và gọi $u$ là \emph{tổ tiên} của $v$.
+
+Sơ đồ Hasse chỉ giữ lại các cặp phủ: $u$ nối với $v$ khi $u\prec v$ và không có $w$ với $u\prec w\prec v$. Trong ngôn ngữ đồ thị, đó là \emph{rút gọn bắc cầu}~\cite{ahogarey}: quan hệ tối tiểu $F$ có $F^+=R^+$.
+
+\section{Đồ thị có hướng và thành phần liên thông mạnh (mục 4.3.4)}
+Cặp $G=(C,R)$ là một đồ thị có hướng. \emph{Thành phần liên thông mạnh} (SCC) là đồ thị con liên thông mạnh cực đại (Định nghĩa 4.12~\cite{giaotrinh}). Co mỗi SCC thành một đỉnh thì được một đồ thị có hướng không chu trình, gọi tắt là DAG (Định lý 4.9~\cite{giaotrinh}). Thuật toán Tarjan~\cite{tarjan} tìm mọi SCC trong $O(|C|+|R|)$. CurriPath dùng SCC để phát hiện chu trình khi có cả ràng buộc tiên quyết lẫn song hành (Mệnh đề~\ref{md:honhop}).
+
+\emph{Thứ tự tô pô} của $G$ là cách đánh số các đỉnh sao cho mọi cung đi từ số nhỏ đến số lớn. Thuật toán Kahn~\cite{kahn} tìm thứ tự này bằng cách lần lượt lấy ra các đỉnh bậc vào bằng 0; giáo trình trình bày thuật toán ở phần ứng dụng của mục 1.6.7.
+
+\section{Lập lịch có ràng buộc thứ tự}
+Theo ký hiệu ba trường quen thuộc trong lý thuyết lập lịch, $P\mid\mathrm{prec},p_j=1\mid C_{\max}$ là bài toán xếp các công việc dài một đơn vị lên $k$ máy giống nhau, tôn trọng quan hệ trước–sau, sao cho kết thúc sớm nhất. Mỗi học phần là một công việc, mỗi học kỳ là một đơn vị thời gian, $k$ là số môn tối đa mỗi kỳ. Bảng~\ref{tab:kinhdien} tóm tắt các kết quả kinh điển liên quan.
+
+\begin{table}[H]\centering\small
+\caption{Các kết quả kinh điển dùng trong đề tài}\label{tab:kinhdien}
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+Trường hợp & Kết quả & Nguồn\\\midrule
+$k$ là một phần của dữ liệu vào & NP-khó & Ullman~\cite{ullman}\\
+$k=2$ & Giải được trong thời gian đa thức & Coffman–Graham~\cite{coffman}\\
+Rừng cây hướng vào hoặc hướng ra & Ưu tiên mức cao cho lịch tối ưu & Hu~\cite{hu}\\
+DAG bất kỳ, danh sách bất kỳ & Không quá $(2-1/k)\cdot\OPT$ & Graham~\cite{graham66,graham69}\\
+Phủ tập có trọng số & NP-khó; tham lam không quá $H(d)\cdot\OPT$ & Karp~\cite{karp}, Chvátal~\cite{chvatal}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Phủ tập có trọng số}
+Cho tập hữu hạn $U$ và các tập con $S_c\subseteq U$ có trọng số $w_c>0$. Bài toán \emph{phủ tập có trọng số} tìm họ con phủ hết $U$ với tổng trọng số nhỏ nhất. Đặt $H(m)=1+\frac12+\dots+\frac1m$. Đây là mô hình của chức năng gợi ý tự chọn: $U$ là tập kỹ năng cần có, $S_c$ là tập kỹ năng môn $c$ cung cấp, $w_c$ là số tín chỉ.

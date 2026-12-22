@@ -1,0 +1,153 @@
+% !TEX program = xelatex
+% Báo cáo bài tập lớn Toán rời rạc - Đề tài 05 CurriPath
+% Biên dịch: Overleaf (Menu > Compiler > XeLaTeX), hoặc `tectonic main.tex`, hoặc `latexmk -xelatex main.tex`
+\documentclass[11pt,a4paper]{report}
+\usepackage[a4paper,left=2.7cm,right=2cm,top=2.2cm,bottom=2cm]{geometry}
+\usepackage{amsmath,amsthm}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{DejaVuSansMono}[Extension=.ttf,Scale=0.82,BoldFont=DejaVuSansMono-Bold]
+\setmathfont{texgyretermes-math.otf}
+\usepackage[none]{hyphenat}  % không ngắt âm tiết tiếng Việt theo luật tiếng Anh
+\usepackage{graphicx,booktabs,longtable,tabularx,multirow,array,enumitem,float,caption,fancyvrb,xcolor}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\pgfplotsset{compat=1.16,/pgf/number format/use comma}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{fancyhdr}
+\usepackage{url}
+\usepackage[hidelinks,unicode]{hyperref}
+
+\emergencystretch=3em
+\linespread{1.1}
+\setlength{\parskip}{3pt}
+\setlist{nosep,leftmargin=*}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{images/}}
+\urlstyle{same}
+
+% --- Tên tiếng Việt ---
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listtablename}{Danh mục bảng}
+\renewcommand{\listfigurename}{Danh mục hình}
+\renewcommand{\chaptername}{Chương}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\bibname}{Tài liệu tham khảo}
+\renewcommand{\appendixname}{Phụ lục}
+\renewcommand{\proofname}{Chứng minh}
+\SetAlgorithmName{Thuật toán}{Thuật toán}{Danh mục thuật toán}
+\SetKwInput{KwIn}{Vào}\SetKwInput{KwOut}{Ra}
+\SetKwIF{If}{ElseIf}{Else}{nếu}{thì}{ngược lại nếu}{ngược lại}{}
+\SetKwFor{For}{với}{làm}{}\SetKwFor{ForEach}{với mỗi}{làm}{}\SetKwFor{While}{chừng nào}{làm}{}
+\SetKw{KwRet}{trả về}
+\SetAlFnt{\small}
+
+% --- Tiêu đề chương gọn ---
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{\vspace*{4pt}{\parindent0pt\raggedright\Large\bfseries\@chapapp\ \thechapter.\ #1\par\nobreak\vspace{12pt}}}
+\renewcommand{\@makeschapterhead}[1]{\vspace*{4pt}{\parindent0pt\raggedright\Large\bfseries #1\par\nobreak\vspace{12pt}}}
+\makeatother
+
+\theoremstyle{plain}
+\newtheorem{dinhly}{Định lý}[chapter]
+\newtheorem{bode}[dinhly]{Bổ đề}
+\newtheorem{menhde}[dinhly]{Mệnh đề}
+\newtheorem{hequa}[dinhly]{Hệ quả}
+\theoremstyle{definition}
+\newtheorem{dinhnghia}[dinhly]{Định nghĩa}
+\newtheorem*{nhanxet}{Nhận xét}
+
+\AtBeginDocument{\renewcommand{\setminus}{\mathbin{\backslash}}}
+\SetCommentSty{textit}
+% nhập các dòng bảng đã sinh (dùng \@@input để \bottomrule theo sau không lỗi)
+\makeatletter\newcommand{\dong}[1]{\@@input generated/#1.tex }\makeatother
+\newcommand{\tc}{\mathrm{tc}}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\LB}{\mathit{LB}}
+\newcommand{\UB}{\mathit{UB}}
+\newcommand{\gap}{\mathrm{gap}}
+\newcommand{\occ}{\mathrm{occ}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+% ====== THÔNG TIN NHÓM: SỬA Ở ĐÂY ======
+\newcommand{\lop}{\todo{Lớp học phần}}
+\newcommand{\nhom}{\todo{Tên nhóm}}
+\newcommand{\giangvien}{\todo{Họ tên giảng viên}}
+\newcommand{\svA}{\todo{Họ tên 1}} \newcommand{\msA}{\todo{MSSV 1}}
+\newcommand{\svB}{\todo{Họ tên 2}} \newcommand{\msB}{\todo{MSSV 2}}
+\newcommand{\svC}{\todo{Họ tên 3}} \newcommand{\msC}{\todo{MSSV 3}}
+\newcommand{\svD}{\todo{Họ tên 4}} \newcommand{\msD}{\todo{MSSV 4}}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small Đề tài 05 – CurriPath}\fancyhead[R]{\small Toán rời rạc – Trường ĐH Việt Nhật}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{15pt}
+
+\begin{document}
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+\draw[line width=1.5pt] ($(current page.north west)+(2cm,-1.5cm)$) rectangle ($(current page.south east)+(-1.4cm,1.5cm)$);
+\draw[line width=0.5pt] ($(current page.north west)+(2.1cm,-1.6cm)$) rectangle ($(current page.south east)+(-1.5cm,1.6cm)$);
+\end{tikzpicture}
+\centering
+{\large ĐẠI HỌC QUỐC GIA HÀ NỘI\par}
+{\large\bfseries TRƯỜNG ĐẠI HỌC VIỆT NHẬT\par}
+\vspace{4pt}\rule{5cm}{0.6pt}\par
+\vspace{3.2cm}
+{\Large\bfseries BÁO CÁO BÀI TẬP LỚN\par}\vspace{4pt}
+{\large HỌC PHẦN TOÁN RỜI RẠC\par}
+\vspace{1.8cm}
+{\large Đề tài 05\par}\vspace{8pt}
+{\huge\bfseries CurriPath\par}\vspace{8pt}
+{\Large\bfseries Lập lộ trình học tập\\[4pt] theo quan hệ tiên quyết\par}
+\vspace{2cm}
+\begin{tabular}{ll}
+Giảng viên: & \giangvien\\[2pt]
+Lớp: & \lop\\[2pt]
+Nhóm: & \nhom\\[8pt]
+Thành viên: & \svA\ – \msA\\
+& \svB\ – \msB\\
+& \svC\ – \msC\\
+& \svD\ – \msD
+\end{tabular}
+\vfill
+{\small Mã nguồn: \url{https://github.com/DevK4z/curripath-app}\\
+Sản phẩm: \url{https://devk4z.github.io/curripath-app/}\par}
+\vspace{0.8cm}
+{\large Hà Nội, tháng 12 năm 2026\par}
+\vspace{0.4cm}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{tocdepth}{1}
+\begingroup\linespread{0.95}\small\setlength{\parskip}{0pt}
+\tableofcontents
+\begingroup
+\let\clearpage\relax
+\listoftables
+\listoffigures
+\endgroup
+\par\endgroup
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/01-mo-dau}
+\input{chapters/02-co-so}
+\input{chapters/03-mo-hinh}
+\input{chapters/04-thuat-toan}
+\input{chapters/05-phan-mem}
+\input{chapters/06-thuc-nghiem}
+\input{chapters/07-thao-luan}
+\input{chapters/08-ket-luan}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+
+\appendix
+\input{chapters/phu-luc}
+\end{document}

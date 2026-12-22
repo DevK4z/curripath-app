@@ -1,0 +1,276 @@
+% Slide bảo vệ 15 phút, đúng 15 slide. Biên dịch: XeLaTeX (Overleaf) hoặc `tectonic slides.tex`
+% Chú thích "% [mm:ss]" là mốc bắt đầu gợi ý của từng slide.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{fontspec}
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{DejaVuSansMono}[Extension=.ttf,Scale=0.85,BoldFont=DejaVuSansMono-Bold]
+\usepackage{amsmath,booktabs,tikz,fancyvrb}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\graphicspath{{../report/images/}{images/}}
+\usetheme{default}\usecolortheme{whale}\usecolortheme{orchid}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{itemize items}[circle]
+\newcommand{\nho}[1]{{\footnotesize\color{gray}#1}}
+\title{CurriPath: Lập lộ trình học tập theo quan hệ tiên quyết}
+\subtitle{Đề tài 05 — Toán rời rạc, Trường ĐH Việt Nhật – ĐHQGHN}
+\author{[Tên nhóm] · [Thành viên]}
+\date{Tháng 12/2026}
+\begin{document}
+
+% 1 [00:00]
+\begin{frame}
+\titlepage
+\begin{center}\nho{\texttt{github.com/DevK4z/curripath-app} \quad·\quad \texttt{devk4z.github.io/curripath-app}}\end{center}
+\end{frame}
+
+% 2 [00:30]
+\begin{frame}{Bài toán thực tiễn}
+\begin{itemize}\setlength{\itemsep}{6pt}
+\item Chương trình đào tạo: 63–107 học phần, ràng buộc nhau bằng tiên quyết.
+\item Sinh viên cần biết:
+  \begin{itemize}
+  \item còn ít nhất bao nhiêu kỳ, học môn gì mỗi kỳ?
+  \item chọn môn tự chọn nào cho nghề mình muốn?
+  \item trượt một môn thì tốt nghiệp chậm mấy kỳ?
+  \end{itemize}
+\item Cán bộ đào tạo cần: phát hiện vòng tiên quyết trong CTĐT mới.
+\end{itemize}
+\begin{block}{Yêu cầu của lời giải}
+Không chỉ đưa ra một lịch, mà cho biết lịch đó \textbf{đã tối ưu chưa}: $\mathit{LB}$, $\mathit{UB}$, $\mathrm{gap}$.
+\end{block}
+\end{frame}
+
+% 3 [01:30]
+\begin{frame}{M1 — Mô hình toán}
+$\mathcal C=(C,R,Q,\mathrm{tc},\mathrm{par},\{(G_j,m_j)\},K)$; \quad người học: $P$ (đã học), $k$ môn, $L$ tín chỉ mỗi kỳ.
+\medskip
+
+\textbf{Biến:} tập học $S\subseteq C\setminus P$ và lịch $s:S\to\{1,\dots,T\}$. \quad \textbf{Mục tiêu:} $\min T$.
+\begin{align*}
+&|(P\cup S)\cap G_j|=m_j\\
+&s(u)<s(v)\ \ \forall (u,v)\in R \qquad s(u)\le s(v)\ \ \forall (u,v)\in Q \quad (u\notin P)\\
+&|s^{-1}(t)|\le k,\quad \textstyle\sum_{c\in s^{-1}(t)}\mathrm{tc}(c)\le L, \quad \text{đúng kỳ chẵn/lẻ}
+\end{align*}
+\textbf{F4:} phủ tập có trọng số. \quad \textbf{F5:} giữ các kỳ đã qua, xếp lại phần sau; $\Delta=T_{\text{mới}}-T_{\text{gốc}}$.
+\medskip
+
+\nho{Hợp lệ $\iff$ không thành phần liên thông mạnh nào của $(C,R\cup Q)$ chứa cạnh của $R$ (Tarjan).}
+\end{frame}
+
+% 4 [02:30]
+\begin{frame}{Ví dụ 8 môn: sơ đồ Hasse và lịch}
+\begin{columns}
+\column{0.56\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.82,every node/.style={transform shape},mon/.style={draw,rounded corners=2pt,minimum width=1.1cm,minimum height=0.6cm,fill=blue!8},tc/.style={mon,dashed,fill=orange!15},>={Stealth[length=5pt]}]
+\node[mon] (LT) at (0,1.2) {LT}; \node[mon] (GT) at (0,-0.7) {GT};
+\node[tc] (HM) at (2.4,2) {HM}; \node[tc] (KD) at (2.4,1.1) {KD};
+\node[mon] (RR) at (2.4,-0.3) {RR}; \node[tc] (DM) at (2.4,-1.35) {DM};
+\node[mon] (CT) at (4.8,0.2) {CT}; \node[mon] (DA) at (7,0.2) {DA};
+\draw[->] (LT)--(HM); \draw[->] (LT)--(KD); \draw[->] (LT.south east)--(CT); \draw[->] (GT)--(RR); \draw[->] (GT)--(DM); \draw[->] (RR)--(CT); \draw[->] (CT)--(DA);
+\draw[->,red,dotted,thick] (LT.north) to[out=40,in=115] (DA.north);
+\draw[->,red,dotted,thick] (GT.south) to[out=-40,in=-95] (CT.south);
+\end{tikzpicture}
+
+\nho{9 cạnh $\to$ Hasse 7 cạnh; bao đóng 11 cặp.}
+\column{0.44\textwidth}
+\footnotesize
+Cần CT, DA, RR, LT, GT + 2 trong \{HM, KD, DM\}.
+\medskip
+
+$k=2$: mức GT 4; LT, RR 3; CT 2\\
+$\Rightarrow \mathit{LB}=4$\\
+\{LT, GT\} \{RR, KD\} \{CT, DM\} \{DA\}\\
+$\Rightarrow \mathit{UB}=4$, $\mathrm{gap}=0$.
+\medskip
+
+Thêm $L=6$: CT, DA (4 TC) phải học một mình\\
+$\Rightarrow T^*\ge 2+\lceil 5/2\rceil=5$, đạt được.
+\end{columns}
+\end{frame}
+
+% 5 [03:30]
+\begin{frame}{T1 và T7 — Thứ tự tô pô, sơ đồ Hasse}
+\begin{block}{T1. Có thứ tự tô pô $\iff$ không có chu trình}
+($\Rightarrow$) chu trình cho $\mathrm{pos}(v_1)<\dots<\mathrm{pos}(v_1)$. ($\Leftarrow$) DAG luôn có đỉnh bậc vào 0; gỡ dần (Kahn).
+\end{block}
+\begin{block}{T7. DAG có đúng một rút gọn bắc cầu $H$, và $H\subseteq R$}
+$H=\{(u,v)\in R^+:\nexists w,\ u\prec w\prec v\}$.
+\begin{itemize}
+\item $F^+=R^+\Rightarrow H\subseteq F$: cạnh phủ không thể thay bằng đường dài hơn.
+\item $H^+=R^+$: quy nạp theo độ dài đường đi dài nhất.
+\end{itemize}
+\end{block}
+Cài đặt: duyệt tô pô ngược, mỗi tập hậu duệ là một số nguyên (bitset), $O((n+m)n/\omega+m\log n)$.
+
+\nho{Bỏ ``không chu trình'' thì mất tính duy nhất: tam giác $1,2,3$ có hai rút gọn khác nhau.}
+\end{frame}
+
+% 6 [04:30]
+\begin{frame}[fragile]{M6 — Kiểm chứng T1 bằng Lean 4}
+\begin{Verbatim}[fontsize=\footnotesize,frame=single]
+def Acyclic G      : Prop := ∀ u, ¬ Reach G u u
+def HasTopoOrder G : Prop := ∃ pos : Fin n → Nat,
+                       ∀ u v, G u v = true → pos u < pos v
+theorem hasTopoOrder_iff_acyclic (G) : HasTopoOrder G ↔ Acyclic G
+\end{Verbatim}
+\begin{itemize}
+\item Thuận: quy nạp trên \texttt{Reach}. Đảo: $\mathrm{pos}(u)=$ số tổ tiên của $u$.
+\item Khó khăn: không dùng Mathlib, tự viết hàm đếm \texttt{countLe}; chỉ số \texttt{Fin n}; cần logic cổ điển.
+\end{itemize}
+\begin{Verbatim}[fontsize=\footnotesize,frame=single]
+Build completed successfully.
+... depends on axioms: [propext, Classical.choice, Quot.sound]
+\end{Verbatim}
+Lean 4.14.0, \textbf{không \texttt{sorry}}. \nho{Chứng minh định lý, không chứng minh mã Python.}
+\end{frame}
+
+% 7 [05:45]
+\begin{frame}{T2, T3 — Đường dài nhất và cận dưới}
+\begin{block}{T2. $k=\infty$: $T^*=\ell$ (số đỉnh đường đi dài nhất), DP $O(n+m)$}
+Cận dưới: $\ell$ môn nối tiếp cần $\ell$ kỳ. Đạt được: $\sigma(v)=1+\max\sigma(\text{tiên quyết})$.
+\end{block}
+\begin{block}{Cận theo mức (mức $\lambda$ = đường dài nhất bắt đầu từ môn)}
+\[T^*\ \ge\ \max_i\Bigl[(i-1)+\lceil N_{\ge i}/k\rceil\Bigr]\]
+\end{block}
+\begin{block}{Cận môn nặng (khi có giới hạn tín chỉ)}
+$r$ môn không học chung kỳ được: $T^*\ge r+\lceil(n-\sum \mathrm{occ}(b))^+/k\rceil$.\\
+BCSE 6 môn/18 TC: khóa luận 10 TC cho cận $1+\lceil 49/6\rceil=10$, không phải 9.
+\end{block}
+\end{frame}
+
+% 8 [06:45]
+\begin{frame}{T3–T5 — Heuristic, Graham, Coffman–Graham, Hu}
+\textbf{T4 (Graham).} Lập lịch danh sách bất kỳ: $T\le(2-1/k)\,T^*$.
+\begin{itemize}
+\item Kỳ vơi tạo thành một dây chuyền $\Rightarrow p\le T^*$; kỳ đầy: $f\le T^*-p/k$.
+\item Chặt: dây $k$ môn $+$ $k(k-1)$ môn rời $\Rightarrow 2k-1$ kỳ so với $k$.
+\end{itemize}
+\medskip
+\textbf{Coffman–Graham:} gán nhãn theo môn đứng sau; tối ưu khi $k=2$ (trích dẫn).
+\medskip
+
+\textbf{T5 (Hu).} Trên rừng cây, ưu tiên mức cao là tối ưu.
+\begin{itemize}
+\item Tìm được mức $h$ với $T\le h-1+\lceil N_{\ge h}/k\rceil$, khớp cận dưới.
+\item Rừng out-tree: đảo cạnh, chạy Hu, đảo thứ tự các kỳ.
+\end{itemize}
+\nho{Cận Graham chỉ khẳng định cho mô hình thuần (không tín chỉ, chẵn/lẻ, song hành).}
+\end{frame}
+
+% 9 [07:45]
+\begin{frame}{T3, M7 — Nhánh cận và độ khó}
+\textbf{Độ khó}
+\begin{itemize}
+\item $k$ tổng quát: NP-khó (Ullman 1975).
+\item Có trần tín chỉ: quy dẫn từ PARTITION — 2 kỳ, $L=\sum a_i/2$ — NP-khó, không xấp xỉ dưới $3/2$.
+\end{itemize}
+\medskip
+\textbf{Nhánh cận} (tìm sâu dần theo số kỳ)
+\begin{itemize}
+\item Cắt bằng cận mức, môn nặng; nhớ trạng thái đã biết là bất khả.
+\item Môn có $\lambda=$ số kỳ còn lại bắt buộc học ngay; phá đối xứng theo tập phụ thuộc.
+\item Hết giờ: trả \texttt{feasible} với $\mathit{LB}<\mathit{UB}$, không gọi là tối ưu.
+\end{itemize}
+\end{frame}
+
+% 10 [08:45]
+\begin{frame}{T6 — Phủ kỹ năng cho định hướng nghề}
+$\min\sum \mathrm{tc}(c)\,x_c$ sao cho mỗi kỹ năng mục tiêu được phủ, $x_c\in\{0,1\}$.
+\begin{itemize}
+\item \textbf{Tham lam Chvátal:} tỉ lệ tín chỉ / kỹ năng mới nhỏ nhất; $\le H(d)\cdot\mathrm{OPT}$ (chia giá cho từng kỹ năng).
+\item \textbf{Chính xác:} nhánh cận trên LP, đơn hình đối ngẫu bằng phân số, quy tắc Bland.
+\end{itemize}
+\begin{exampleblock}{Ví dụ: Python, thống kê, học máy, đám mây}
+Tham lam: HM + DM = 7 TC. Tối ưu: KD + DM = 6 TC.\\
+Chứng nhận đối ngẫu $y=(3,0,1,2)$, tổng 6 $\Rightarrow$ không thể ít hơn. Tỉ số $7/6\le H(3)$.
+\end{exampleblock}
+\end{frame}
+
+% 11 [09:45]
+\begin{frame}{Kiến trúc 3 lớp và bản chạy trong trình duyệt}
+\centering
+\begin{tikzpicture}[box/.style={draw,rounded corners=3pt,align=center,minimum height=0.9cm,minimum width=9.5cm},>={Stealth[length=6pt]}]
+\node[box,fill=blue!8] (ui) at (0,0) {Giao diện: React + Cytoscape.js (4 thẻ)};
+\node[box,fill=orange!15] (api) at (0,-1.5) {API: FastAPI, JWT, phân quyền, SQLite, PDF};
+\node[box,fill=green!12] (core) at (0,-3) {Lõi: \texttt{curripath\_core}, Python thuần, không bộ giải ngoài};
+\draw[->,thick] (ui)--node[right]{\footnotesize HTTP/JSON} (api);
+\draw[->,thick] (api)--node[right]{\footnotesize gọi hàm} (core);
+\end{tikzpicture}
+\begin{itemize}
+\item GitHub Pages: \textbf{cùng mã API và lõi} chạy bằng Pyodide trong Web Worker; SQLite lưu ở IndexedDB.
+\item Lần đầu tải khoảng 10 MB; tài khoản ở bản này chỉ nằm trong trình duyệt.
+\end{itemize}
+\end{frame}
+
+% 12 [10:30]
+\begin{frame}{Sản phẩm: CTĐT VJU BCSE}
+\centering
+\includegraphics[width=0.48\textwidth]{tab1-hasse.png}\hfill
+\includegraphics[width=0.48\textwidth]{tab2-lap-lo-trinh.png}\\[4pt]
+\includegraphics[width=0.48\textwidth,height=0.38\textheight,keepaspectratio]{tab3-nghe-nghiep.png}\hfill
+\includegraphics[width=0.48\textwidth,height=0.38\textheight,keepaspectratio]{tab4-truot-mon.png}
+\end{frame}
+
+% 13 [11:15]
+\begin{frame}{Thực nghiệm N1, N2 (hạt giống 20261212)}
+\begin{columns}[T]
+\column{0.47\textwidth}\footnotesize
+\textbf{N1: số kỳ tối ưu}\\[3pt]
+\begin{tabular}{@{}lrrrr@{}}
+\toprule CTĐT & chuẩn & 6/18 & 7/22 & 8/24\\\midrule
+BCSE & 8 & 10 & 8 & 7\\ MJM & 9 & 11 & 10 & 8\\ UET & 8 & 8 & 7 & 6\\ HUST & 8 & 9 & 8 & 7\\\bottomrule
+\end{tabular}\\[5pt]
+12/12 cấu hình $\mathrm{gap}=0$; bỏ điều kiện suy ra, kết quả không đổi.
+\column{0.51\textwidth}\footnotesize
+\textbf{N2: đồ thị sinh}
+\begin{itemize}
+\item Nhánh cận tối ưu \textbf{3300/3300}; trung vị 0,6–0,75 ms.
+\item Lịch kín, $k=3,4$: heuristic đúng 99,2–99,4\%, tỉ lệ $\le 1{,}25$.
+\item Tìm đối kháng: tối đa $1{,}3333$, dưới cận $1{,}6667$.
+\item Hu: 200/200.
+\item Phủ kỹ năng: tham lam 107/200; chính xác 200/200; tỉ lệ $\le1{,}5$.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% 14 [12:15]
+\begin{frame}{N3 và tối ưu hiệu năng R8}
+DAG 5.000 đỉnh, 25.000 cạnh $\to$ Hasse 19.312 cạnh (khớp NetworkX).
+\medskip
+\begin{center}
+\begin{tabular}{lrr}
+\toprule Cài đặt & Trung vị & So với bitset\\\midrule
+\textbf{Bitset (CurriPath)} & \textbf{0,0257 s} & 1×\\
+Python \texttt{set} (trước R8, đo 1 lần) & 0,6395 s & 24,9×\\
+NetworkX (đo 3 lần) & 12,5296 s & \textbf{488,4×}\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item \texttt{cProfile}: điểm nghẽn là hợp tập bằng \texttt{set}; thay bằng phép OR trên số nguyên.
+\item Trước/sau R8: \textbf{24,9×}. So với NetworkX: \textbf{488,4×} (ngưỡng đề $\ge10\times$, $<60$ s).
+\end{itemize}
+\nho{macOS arm64, 8 CPU, Python 3.15.2.}
+\end{frame}
+
+% 15 [13:15–15:00]
+\begin{frame}{Kiểm thử (R3, R9), phạm vi (M5), kết luận}
+\begin{itemize}
+\item 76 kiểm thử lõi, 10 API, 14 giao diện; độ phủ nhánh 92\%; 7 bất biến Hypothesis.
+\item \texttt{mutmut} trên \texttt{graph.py} (bản v1.0): 367/414 = 88,6\%.
+\item CI: kiểm thử, ngưỡng phủ, \texttt{mypy --strict}, kiểm tra không dùng bộ giải ngoài, \texttt{lake build}.
+\end{itemize}
+\footnotesize
+\begin{tabular}{@{}p{0.27\textwidth}p{0.66\textwidth}@{}}
+\toprule
+Chứng minh & T1 (Lean); T2–T7 viết tay\\
+Thực nghiệm & đúng trên các bộ đã thử, không phải chứng minh mã\\
+Áp dụng & phụ thuộc dữ liệu chép; chưa xét thời khóa biểu, xác suất trượt\\
+\bottomrule
+\end{tabular}
+\medskip
+
+\normalsize\textbf{Hướng tiếp:} tự chọn theo tín chỉ; đa mục tiêu; mô hình trượt môn ngẫu nhiên. \hfill \textbf{Xin cảm ơn!}
+\end{frame}
+\end{document}

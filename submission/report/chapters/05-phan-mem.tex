@@ -1,0 +1,138 @@
+\chapter{Thiết kế và cài đặt phần mềm}\label{ch:phanmem}
+
+\section{Kiến trúc ba lớp (R2)}
+Phần mềm chia ba lớp, phụ thuộc một chiều từ trên xuống: giao diện gọi API, API gọi lõi thuật toán, lõi không biết gì về web hay cơ sở dữ liệu (Hình~\ref{fig:kientruc}).
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small,box/.style={draw,rounded corners=3pt,align=center,minimum height=1cm,fill=blue!6},
+ layer/.style={draw,dashed,rounded corners=4pt,inner sep=7pt},>={Stealth[length=6pt]}]
+\node[box,minimum width=2.9cm] (t1) at (0,0) {CTĐT \&\\Hasse};
+\node[box,minimum width=2.9cm] (t2) at (3.3,0) {Lập\\lộ trình};
+\node[box,minimum width=2.9cm] (t3) at (6.6,0) {Gợi ý\\nghề nghiệp};
+\node[box,minimum width=2.9cm] (t4) at (9.9,0) {Phân tích\\trượt môn};
+\node[layer,fit=(t1)(t4),label={[font=\bfseries\small]above:Giao diện: React, Vite, Cytoscape.js (\texttt{frontend/})}] (L1) {};
+\node[box,fill=orange!12,minimum width=12.8cm] (api) at (4.95,-2.4) {FastAPI \texttt{curripath\_api}: kiểm tra dữ liệu (Pydantic), JWT, phân quyền, xuất PDF\\(\texttt{api/})};
+\node[box,fill=green!10,minimum width=2.3cm] (g) at (0,-4.6) {graph};
+\node[box,fill=green!10,minimum width=2.3cm] (s) at (2.5,-4.6) {scheduling};
+\node[box,fill=green!10,minimum width=2.3cm] (e) at (5,-4.6) {electives\\ilp};
+\node[box,fill=green!10,minimum width=2.3cm] (i) at (7.5,-4.6) {impact};
+\node[box,fill=green!10,minimum width=2.3cm] (io) at (10,-4.6) {io, models\\transcript};
+\node[layer,fit=(g)(io),label={[font=\bfseries\small]below:Lõi thuật toán thuần Python \texttt{curripath\_core} (\texttt{core/})}] (L3) {};
+\node[box,fill=gray!12] (db) at (13.1,-2.4) {SQLite};
+\draw[->,thick] (L1.south) -- node[right,font=\footnotesize] {HTTP/JSON, \texttt{/api/v1}} (api.north);
+\draw[->,thick] (api.south) -- node[right,font=\footnotesize] {gọi hàm Python} (L3.north);
+\draw[<->] (api.east) -- (db.west);
+\end{tikzpicture}
+\caption{Sơ đồ thành phần của CurriPath}\label{fig:kientruc}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Các mô-đun của lõi thuật toán}\label{tab:module}
+\begin{tabularx}{\textwidth}{lrX}
+\toprule
+Tệp & Số dòng & Nội dung\\\midrule
+\code{graph.py} & 373 & Kahn, DFS, Tarjan, Warshall, bao đóng và rút gọn bitset\\
+\code{scheduling.py} & 2290 & DP đường dài nhất, Hu, Coffman–Graham, lập lịch danh sách, cận, nhánh cận\\
+\code{electives.py}, \code{ilp.py} & 577 & Tham lam, nhánh cận phủ tập, đơn hình phân số và nhánh cận nguyên\\
+\code{impact.py} & 163 & Phân tích trượt môn\\
+\code{io.py}, \code{transcript.py}, \code{models.py} & 663 & Đọc/ghi CSV và Excel, kiểm tra dữ liệu, bảng điểm, lớp dữ liệu\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Các quyết định kỹ thuật và lý do}
+\begin{table}[H]\centering\small
+\caption{Quyết định thiết kế}\label{tab:quyetdinh}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm}X}
+\toprule
+Quyết định & Lý do\\\midrule
+Lõi không dùng NetworkX, OR-Tools, SciPy, PuLP & Yêu cầu R1: thuật toán tự cài đặt. CI quét mã nguồn và báo lỗi nếu có lệnh \code{import} các thư viện này. NetworkX và CP-SAT chỉ dùng để đối chứng trong kiểm thử, thực nghiệm.\\
+Biểu diễn tập môn bằng số nguyên (bitset) & Hợp, giao, hiệu của tập là một phép toán trên số nguyên; dùng cho cả bao đóng và trạng thái nhánh cận.\\
+Đơn hình trên \code{Fraction} & Không có sai số làm tròn khi quyết định cắt nhánh.\\
+Mọi bộ giải trả \code{status}, \code{lb}, \code{ub}, \code{gap} & Chuẩn M4: phân biệt nghiệm đã chứng minh tối ưu với nghiệm chỉ khả thi.\\
+FastAPI và SQLite & Kiểm tra kiểu dữ liệu vào/ra tự động, có tài liệu OpenAPI; SQLite không cần máy chủ riêng nên chạy được cả trong trình duyệt.\\
+Chạy API trong trình duyệt bằng Pyodide & Trang tĩnh dùng được mọi chức năng, không tốn máy chủ, không viết lại thuật toán bằng JavaScript.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Mô hình dữ liệu}
+\subsection{Lớp dữ liệu trong lõi và tệp CTĐT}
+Một CTĐT gồm danh sách \code{Course} (mã, tên, tín chỉ, tiên quyết, song hành, chẵn/lẻ, nhóm tự chọn, kỹ năng, kỳ khuyến nghị) và danh sách \code{ElectiveGroup}. Tệp CSV có một dòng mỗi môn, ba cột bắt buộc là \code{code}, \code{name}, \code{credits}:
+\begin{Verbatim}[fontsize=\footnotesize,frame=single,framesep=2mm,formatcom=\fontspec{texgyrecursor-regular.otf}]
+code,name,credits,prereqs,coreqs,parity,elective_group,
+  elective_required,skills,recommended_term,derived_prereqs
+PEC1008,Kinh tế chính trị Mác - Lênin,2,PHI1006,,any,,,economics,,
+\end{Verbatim}
+\noindent(Dòng tiêu đề được ngắt làm hai cho vừa trang.) Cột \code{derived_prereqs} đánh dấu các điều kiện do dự án suy ra, để giao diện và thực nghiệm phân biệt được với điều kiện ghi trong văn bản. Tệp tải lên bị giới hạn 10\,MB; lỗi được báo theo từng dòng và từng cột.
+
+\subsection{Cơ sở dữ liệu}
+\begin{table}[H]\centering\small
+\caption{Các bảng SQLite}\label{tab:csdl}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Bảng & Cột\\\midrule
+\code{users} & \code{id}, \code{username} (duy nhất), \code{password_hash}, \code{role} (\code{student} hoặc \code{staff}), \code{created_at}\\
+\code{curricula} & \code{id}, \code{name}, \code{institution}, \code{csv_content}, \code{is_builtin}, \code{created_at}\\
+\code{plans} & \code{id}, \code{user_id} (khóa ngoại tới \code{users}), \code{title}, \code{curriculum_id}, \code{passed_json}, \code{semesters_json}, \code{notes}, \code{created_at}, \code{extra_json}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Mật khẩu được băm bằng PBKDF2-SHA256 với muối ngẫu nhiên, 120.000 vòng trên máy chủ. Phiên đăng nhập là mã JWT ký HS256, hết hạn sau 24 giờ.
+
+\section{Bảng API}
+\begin{table}[H]\centering\small
+\caption{Các điểm cuối REST (tiền tố \texttt{/api/v1})}\label{tab:api}
+\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}p{6.2cm}lX}
+\toprule
+Phương thức & Đường dẫn & Quyền & Chức năng\\\midrule
+GET & \code{/health} & – & Kiểm tra máy chủ\\
+POST & \code{/auth/register}, \code{/auth/login} & – & Đăng ký, đăng nhập\\
+GET & \code{/auth/me} & người dùng & Thông tin phiên\\
+GET & \code{/curricula}, \code{/curricula/{id}} & – & Danh sách, chi tiết CTĐT\\
+POST & \code{/curricula/validate} & – & Kiểm tra tệp, chu trình (F1)\\
+POST & \code{/curricula} & cán bộ & Thêm CTĐT dùng chung\\
+DELETE & \code{/curricula/{id}} & cán bộ & Xóa CTĐT không tích hợp sẵn\\
+POST & \code{/curricula/{id}/hasse} & – & Sơ đồ Hasse (F2)\\
+POST & \code{/curricula/{id}/transcript} & – & Nhập bảng điểm\\
+POST & \code{/curricula/{id}/schedule} & – & Lập lộ trình (F3)\\
+POST & \code{/curricula/{id}/electives} & – & Gợi ý tự chọn (F4)\\
+POST & \code{/curricula/{id}/impact} & – & Trượt môn (F5)\\
+POST, GET & \code{/plans} & người dùng & Lưu, xem lộ trình\\
+DELETE & \code{/plans/{id}} & người dùng & Xóa lộ trình\\
+POST & \code{/export/pdf} & – & Xuất PDF tiếng Việt (F6)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Yêu cầu lập lộ trình nhận \code{algorithm} (\code{unbounded_dp}, \code{hu}, \code{coffman_graham}, \code{list_heuristic}, \code{branch_and_bound}), giới hạn số môn và tín chỉ, tính chẵn/lẻ của kỳ đầu, môn đã học, môn muốn học và giới hạn thời gian từ 0,2 đến 30 giây. Dữ liệu có chu trình bị trả mã lỗi 422 kèm thông báo.
+
+\section{Bản chạy trong trình duyệt (Pyodide Web Worker)}
+Địa chỉ \url{https://devk4z.github.io/curripath-app/} là trang tĩnh trên GitHub Pages, không có máy chủ ứng dụng. Cách hoạt động (Hình~\ref{fig:pyodide}):
+\begin{enumerate}
+\item Giao diện gọi \code{localFetch}, có cùng cách dùng với \code{fetch}. Yêu cầu được chuyển thành thông điệp gửi sang một Web Worker.
+\item Ở lần gọi đầu, worker tải Pyodide~\cite{pyodide} và các gói cần thiết (khoảng 10\,MB, từ jsDelivr và PyPI, kiểm tra mã băm với các gói tải từ PyPI), rồi ghi nguyên mã \code{core/}, \code{api/} và \code{data/} vào hệ tệp ảo.
+\item \code{curripath_api.browser.handle} chuyển yêu cầu vào chính ứng dụng FastAPI theo giao thức ASGI. Vì vậy không có bản cài đặt thứ hai của API hay thuật toán.
+\item Tệp SQLite được lưu vào IndexedDB sau mỗi thao tác ghi; \code{navigator.locks} giữ hai thẻ trình duyệt không ghi đè lên nhau.
+\end{enumerate}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\footnotesize,box/.style={draw,rounded corners=3pt,align=center,minimum height=1cm,minimum width=2.6cm,fill=blue!6},>={Stealth[length=5pt]}]
+\node[box] (ui) at (0,0) {Giao diện React\\(luồng chính)};
+\node[box,fill=orange!12] (api) at (5,0) {FastAPI +\\\texttt{curripath\_core}\\(Pyodide, Worker)};
+\node[box,fill=gray!12] (idb) at (10,0) {IndexedDB\\(tệp SQLite)};
+\draw[->] ([yshift=4pt]ui.east) -- node[above] {yêu cầu} ([yshift=4pt]api.west);
+\draw[->] ([yshift=-4pt]api.west) -- node[below] {phản hồi} ([yshift=-4pt]ui.east);
+\draw[<->] (api) -- node[above] {đọc/ghi} (idb);
+\end{tikzpicture}
+\caption{Luồng xử lý khi không có máy chủ}\label{fig:pyodide}
+\end{figure}
+Hệ quả cần lưu ý: WebAssembly Python không có luồng và không có OpenSSL PBKDF2, nên bản trình duyệt chạy các hàm đồng bộ ngay trong vòng lặp sự kiện và chỉ dùng 1.000 vòng băm. Tài khoản ở bản này chỉ nằm trong trình duyệt của người dùng và \emph{không bảo vệ được gì trước chính người đó}; phân quyền chỉ có ý nghĩa khi triển khai máy chủ. Nếu cấu hình máy chủ dùng chung mà máy chủ không phản hồi, giao diện tự chuyển sang chạy trong trình duyệt.
+
+\section{Giao diện}
+Giao diện có bốn thẻ, tương ứng với luồng sử dụng: xem chương trình, lập lộ trình, chọn môn tự chọn, thử kịch bản trượt môn. Các Hình~\ref{fig:tab1}–\ref{fig:tab4} chụp sản phẩm đang chạy với CTĐT VJU BCSE.
+\newcommand{\anh}[3]{\begin{figure}[H]\centering
+\IfFileExists{images/#1}{\includegraphics[width=0.93\textwidth]{#1}}{\fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering [Chèn ảnh \detokenize{#1}]}}}
+\caption{#2}\label{#3}\end{figure}}
+\anh{tab1-hasse.png}{Thẻ CTĐT \& Hasse: sơ đồ 39 cạnh, 4 tầng}{fig:tab1}
+\anh{tab2-lap-lo-trinh.png}{Thẻ Lập lộ trình: 7 môn / 22 TC mỗi kỳ, 8 kỳ, trạng thái tối ưu}{fig:tab2}
+\anh{tab3-nghe-nghiep.png}{Thẻ Gợi ý nghề nghiệp: định hướng AI / Machine Learning, 2 môn 6 TC}{fig:tab3}
+\anh{tab4-truot-mon.png}{Thẻ Phân tích trượt môn: trượt VJU2030, tốt nghiệp chậm 1 kỳ (8 lên 9 kỳ)}{fig:tab4}

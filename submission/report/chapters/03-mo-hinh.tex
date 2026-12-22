@@ -1,0 +1,155 @@
+\chapter{Mô hình hóa}\label{ch:mohinh}
+
+\section{Phát biểu hình thức (M1)}
+\subsection{Dữ liệu vào}
+Một CTĐT là bộ $\mathcal C=(C,R,Q,\tc,\mathrm{par},\mathcal G,K)$, trong đó:
+\begin{itemize}
+\item $C$ là tập hữu hạn các học phần; $\tc(c)\in\mathbb Z_{>0}$ là số tín chỉ của $c$;
+\item $R\subseteq C\times C$ là quan hệ \emph{tiên quyết}: $(u,v)\in R$ nghĩa là phải học $u$ ở kỳ trước kỳ học $v$;
+\item $Q\subseteq C\times C$ là quan hệ \emph{song hành}: $(u,v)\in Q$ nghĩa là phải học $u$ trước hoặc cùng kỳ với $v$;
+\item $\mathrm{par}(c)\in\{\mathrm{any},\mathrm{odd},\mathrm{even}\}$ cho biết $c$ mở ở mọi kỳ, chỉ kỳ lẻ, hay chỉ kỳ chẵn;
+\item $\mathcal G=\{(G_j,m_j)\}_{j=1}^{q}$ là các nhóm tự chọn, $G_j\subseteq C$, $0\le m_j\le|G_j|$;
+\item $K(c)\subseteq\mathcal K$ là tập kỹ năng môn $c$ cung cấp.
+\end{itemize}
+Người học cung cấp thêm tập môn đã hoàn thành $P\subseteq C$, tập môn muốn học bằng được $F\subseteq C$, giới hạn $k$ môn và $L$ tín chỉ mỗi kỳ, và tính chẵn/lẻ của kỳ đầu tiên.
+
+\subsection{Bài toán 1: lập lộ trình (F3)}
+\textbf{Biến quyết định:} tập môn sẽ học $S\subseteq C\setminus P$ và ánh xạ $s:S\to\{1,\dots,T\}$.
+
+\textbf{Mục tiêu:} cực tiểu $T$.
+
+\textbf{Ràng buộc:}
+\begin{align}
+&(P\cup S)\cap G_j \text{ có đúng } m_j \text{ môn}, && j=1,\dots,q; \label{eq:nhom}\\
+&s(u)<s(v), && (u,v)\in R,\ v\in S,\ u\notin P; \label{eq:tq}\\
+&s(u)\le s(v), && (u,v)\in Q,\ v\in S,\ u\notin P; \label{eq:sh}\\
+&|s^{-1}(t)|\le k,\quad \textstyle\sum_{c\in s^{-1}(t)}\tc(c)\le L, && t=1,\dots,T; \label{eq:gh}\\
+&\mathrm{par}(c)\in\{\mathrm{any},\mathrm{parity}(s(c))\}, && c\in S. \label{eq:cl}
+\end{align}
+Ngoài ra $S$ chứa mọi môn bắt buộc chưa học và mọi môn của $F\setminus P$. Các ràng buộc \eqref{eq:tq}, \eqref{eq:sh} ngầm đòi hỏi $u\in S$. Nếu môn đã học, môn trong $F$ hoặc môn tiên quyết bắt buộc đã làm nhóm $G_j$ vượt $m_j$ thì \eqref{eq:nhom} được nới: không chọn thêm môn nào của nhóm và hệ thống hiện cảnh báo.
+
+\subsection{Bài toán 2: phủ kỹ năng (F4)}
+Cho tập kỹ năng mục tiêu $K^*$. Đặt $K_{\mathrm{rem}}=K^*\setminus\bigcup_{c\in P}K(c)$ và gọi $K_{\mathrm{cov}}$ là phần của $K_{\mathrm{rem}}$ mà các môn tự chọn chưa học phủ được. Tìm tập môn tự chọn $X$ cực tiểu $\sum_{c\in X}\tc(c)$ sao cho $\bigcup_{c\in X}K(c)\supseteq K_{\mathrm{cov}}$. Kỹ năng thuộc $K_{\mathrm{rem}}\setminus K_{\mathrm{cov}}$ được báo riêng là không phủ được.
+
+\subsection{Bài toán 3: ảnh hưởng của trượt môn (F5)}
+Cho lộ trình gốc $s$ dài $T_{\text{gốc}}$ và tập môn trượt. Gọi $t_0$ là kỳ muộn nhất có môn trượt. Các môn đã qua ở kỳ $1,\dots,t_0$ giữ nguyên; các môn còn lại, gồm cả môn trượt, được xếp lại từ kỳ $t_0+1$ bằng Bài toán 1 với đúng tính chẵn/lẻ của kỳ đó. Độ trễ là $\Delta=T_{\text{mới}}-T_{\text{gốc}}$.
+
+\section{Khi nào chương trình hợp lệ?}
+\begin{menhde}\label{md:honhop}
+Hệ ràng buộc $s(u)<s(v)$ với $(u,v)\in R$ và $s(u)\le s(v)$ với $(u,v)\in Q$ có nghiệm nguyên dương khi và chỉ khi không SCC nào của $(C,R\cup Q)$ chứa một cạnh của $R$.
+\end{menhde}
+\begin{proof}
+($\Rightarrow$) Nếu cạnh $(u,v)\in R$ nằm trong một SCC thì có đường đi từ $v$ về $u$ trong $R\cup Q$. Đi dọc đường này được $s(v)\le s(u)$, trái với $s(u)<s(v)$.
+
+($\Leftarrow$) Co mỗi SCC thành một đỉnh; đồ thị thu gọn là DAG (Định lý 4.9~\cite{giaotrinh}) nên có thứ tự tô pô (Định lý~\ref{dl:topo}). Gán cho mọi môn của một SCC số thứ tự của SCC đó. Mỗi cạnh của $R$ nối hai SCC khác nhau nên $s(u)<s(v)$; mỗi cạnh của $Q$ nằm trong một SCC hoặc nối hai SCC theo đúng thứ tự nên $s(u)\le s(v)$.
+\end{proof}
+Khi $Q=\varnothing$, điều kiện này trở thành ``$R^+$ không chứa cặp $(a,a)$ nào'' như trong đề. Hàm \code{find_mixed_cycle} kiểm tra điều kiện bằng thuật toán Tarjan. Nếu vi phạm, nó trả về một chu trình cụ thể để người dùng sửa dữ liệu.
+
+\section{Bảng ánh xạ đối tượng}
+\begin{table}[H]\centering\small
+\caption{Ánh xạ đối tượng thực tiễn – đối tượng toán học – mã nguồn}\label{tab:anhxa}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{5.1cm}}
+\toprule
+Thực tiễn & Toán học & Mã nguồn (\code{curripath_core})\\\midrule
+Học phần & Đỉnh $c\in C$ & \code{Course}\\
+Điều kiện tiên quyết & Cung $(u,v)\in R$, ràng buộc $s(u)<s(v)$ & \code{Course.prereqs}\\
+Học song hành & Cung $(u,v)\in Q$, ràng buộc $s(u)\le s(v)$ & \code{Course.coreqs}\\
+Vòng tiên quyết & Chu trình; phần tử $(a,a)\in R^+$ & \code{CycleError}\\
+Sơ đồ môn học gọn & Rút gọn bắc cầu (Hasse) của $R$ & \code{dag_reduction_bitset}\\
+Lộ trình học & Ánh xạ $s:S\to\{1,\dots,T\}$ & \code{ScheduleResult.semesters}\\
+Số môn, số tín chỉ tối đa mỗi kỳ & $|s^{-1}(t)|\le k$, $\sum\tc\le L$ & \code{ScheduleConstraints}\\
+Môn chỉ mở kỳ lẻ/chẵn & $\mathrm{par}(c)$ & \code{Course.parity}\\
+Nhóm tự chọn & Cặp $(G_j,m_j)$ & \code{ElectiveGroup}\\
+Bảng điểm & Tập $P\subseteq C$ & \code{load_transcript}\\
+Định hướng nghề nghiệp & Tập mục tiêu $K^*$ của bài toán phủ & \code{recommend_electives_*}\\
+Tốt nghiệp chậm & $\Delta=T_{\text{mới}}-T_{\text{gốc}}$ & \code{ImpactResult}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Ví dụ tính tay: chương trình 8 môn}\label{sec:vidu}
+Ví dụ này là dữ liệu minh họa, không lấy từ trường nào. Mọi kết quả tính tay dưới đây trùng với kết quả khi chạy \code{curripath_core} trên cùng dữ liệu.
+
+\begin{table}[H]\centering\small
+\caption{Dữ liệu ví dụ. Nhóm tự chọn gồm HM, KD, DM; cần chọn 2 môn}\label{tab:vidu}
+\begin{tabular}{llcll}
+\toprule
+Mã & Tên & TC & Tiên quyết & Kỹ năng\\\midrule
+LT & Nhập môn lập trình & 3 & – & \\
+GT & Giải tích & 3 & – & \\
+RR & Toán rời rạc & 3 & GT & \\
+CT & Cấu trúc dữ liệu & 4 & LT, RR, GT & \\
+DA & Đồ án & 4 & CT, LT & \\\midrule
+HM & Học máy & 4 & LT & Python, thống kê, học máy\\
+KD & Khai phá dữ liệu & 3 & LT & Python, thống kê\\
+DM & Học máy trên đám mây & 3 & GT & học máy, đám mây\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Bước 1: bao đóng và sơ đồ Hasse}
+Quan hệ $R$ có 9 cạnh. Một thứ tự tô pô là LT, GT, HM, KD, RR, DM, CT, DA. Duyệt ngược thứ tự này. Với mỗi môn $u$, đặt $I_u=\bigcup_{(u,w)\in R}R^+(w)$, trong đó $R^+(w)$ là tập các môn đến được từ $w$. Giữ cạnh $(u,v)$ khi $v\notin I_u$.
+
+\begin{table}[H]\centering\small
+\caption{Tính bao đóng và rút gọn bắc cầu theo thứ tự tô pô ngược}\label{tab:hassetay}
+\begin{tabular}{lllll}
+\toprule
+$u$ & Cạnh ra trong $R$ & $I_u$ & $R^+(u)$ & Cạnh giữ lại\\\midrule
+DA, DM, KD, HM & – & $\varnothing$ & $\varnothing$ & –\\
+CT & DA & $\varnothing$ & DA & DA\\
+RR & CT & DA & CT, DA & CT\\
+GT & RR, CT, DM & CT, DA & RR, CT, DM, DA & RR, DM \ (bỏ CT)\\
+LT & CT, DA, HM, KD & DA & CT, DA, HM, KD & CT, HM, KD \ (bỏ DA)\\
+\bottomrule
+\end{tabular}
+\end{table}
+Bao đóng có $1+2+4+4=11$ cặp. Hai cạnh GT$\to$CT và LT$\to$DA bị bỏ vì đã suy ra được từ đường đi dài hơn. Sơ đồ Hasse còn 7 cạnh (Hình~\ref{fig:hassevidu}).
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[mon/.style={draw,rounded corners=2pt,minimum width=1.35cm,minimum height=0.62cm,font=\small,fill=blue!6},tc/.style={mon,dashed,fill=orange!12},>={Stealth[length=5pt]}]
+\foreach \x/\t in {0/Tầng 0,3/Tầng 1,6/Tầng 2,9/Tầng 3} \node[font=\footnotesize\itshape] at (\x,2.6) {\t};
+\node[mon] (LT) at (0,1.2) {LT}; \node[mon] (GT) at (0,-0.7) {GT};
+\node[tc] (HM) at (3,1.95) {HM}; \node[tc] (KD) at (3,1.05) {KD};
+\node[mon] (RR) at (3,-0.35) {RR}; \node[tc] (DM) at (3,-1.3) {DM};
+\node[mon] (CT) at (6,0.2) {CT}; \node[mon] (DA) at (9,0.2) {DA};
+\draw[->] (LT)--(HM); \draw[->] (LT)--(KD); \draw[->] (LT.south east)--(CT); \draw[->] (GT)--(RR); \draw[->] (GT)--(DM); \draw[->] (RR)--(CT); \draw[->] (CT)--(DA);
+\draw[->,red,densely dotted,thick] (LT.north) to[out=35,in=120] (DA.north);
+\draw[->,red,densely dotted,thick] (GT.south) to[out=-45,in=-95] (CT.south);
+\end{tikzpicture}
+\caption{Sơ đồ Hasse của ví dụ. Nét đứt: môn tự chọn. Chấm đỏ: hai cạnh bắc cầu bị bỏ}\label{fig:hassevidu}
+\end{figure}
+
+\subsection*{Bước 2: phủ kỹ năng}
+Mục tiêu $K^*=\{$Python, thống kê, học máy, đám mây$\}$.
+\begin{itemize}
+\item \emph{Tham lam.} Tỉ lệ tín chỉ trên số kỹ năng mới: HM $4/3$, KD $3/2$, DM $3/2$. Chọn HM. Còn thiếu ``đám mây'', chỉ DM phủ được. Kết quả $\{$HM, DM$\}$, 7 tín chỉ.
+\item \emph{Tối ưu.} $\{$KD, DM$\}$ phủ đủ với 6 tín chỉ. Để chứng nhận 6 là nhỏ nhất, gán giá cho bốn kỹ năng theo thứ tự trên là $y=(3,0,1,2)$. Tổng giá của mỗi môn không vượt số tín chỉ: HM $3+0+1\le4$, KD $3+0\le3$, DM $1+2\le3$. Theo Mệnh đề~\ref{md:doingau}, mọi cách phủ tốn ít nhất $3+0+1+2=6$ tín chỉ.
+\end{itemize}
+Tỉ số tham lam trên tối ưu là $7/6\approx1{,}17$, không vượt $H(3)=11/6\approx1{,}83$.
+
+\subsection*{Bước 3: xếp lịch}
+Chọn $S=\{$LT, GT, RR, CT, DA, KD, DM$\}$, $|S|=7$, tổng 23 tín chỉ.
+
+\emph{(a) Không giới hạn số môn.} Đường đi dài nhất GT$\to$RR$\to$CT$\to$DA có 4 đỉnh nên cần đúng 4 kỳ (Định lý~\ref{dl:dai}).
+
+\emph{(b) $k=2$, không giới hạn tín chỉ.} Mức $\lambda$ (số đỉnh của đường đi dài nhất bắt đầu từ môn đó): GT 4; LT, RR 3; CT 2; DA, KD, DM 1. Cận của Mệnh đề~\ref{md:canduoi}:
+\[\max\{0+\lceil7/2\rceil,\ 1+\lceil4/2\rceil,\ 2+\lceil3/2\rceil,\ 3+\lceil1/2\rceil\}=\max\{4,3,4,4\}=4.\]
+Xếp danh sách, ưu tiên mức cao, được đúng 4 kỳ (Bảng~\ref{tab:lichvidu}). Vậy $\LB=\UB=4$, $\gap=0$.
+
+\emph{(c) $k=2$, $L=6$.} CT và DA cùng nặng 4 tín chỉ. Môn nhẹ nhất nặng 3 tín chỉ và $4+3>6$, nên mỗi môn này phải đứng một mình một kỳ. Áp dụng Mệnh đề~\ref{md:monnang} với $B=\{$CT, DA$\}$, $\occ=1$:
+\[T^*\ge 2+\left\lceil\frac{7-2}{2}\right\rceil=5.\]
+Cận theo tổng tín chỉ chỉ cho $\lceil23/6\rceil=4$. Lịch 5 kỳ trong Bảng~\ref{tab:lichvidu} đạt đúng cận này nên tối ưu.
+
+\begin{table}[H]\centering\small
+\caption{Hai lịch tối ưu của ví dụ}\label{tab:lichvidu}
+\begin{tabular}{lccccc}
+\toprule
+& Kỳ 1 & Kỳ 2 & Kỳ 3 & Kỳ 4 & Kỳ 5\\\midrule
+(b) $k=2$ & LT, GT & RR, KD & CT, DM & DA & –\\
+(c) $k=2$, $L=6$ & LT, GT & RR, KD & CT & DA & DM\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Bước 4: trượt môn}
+Giả sử trượt GT ở kỳ 1. Trong trường hợp (b), các kỳ sau phải xếp lại thành $\{$GT, KD$\}$, $\{$RR, DM$\}$, $\{$CT$\}$, $\{$DA$\}$: tổng 5 kỳ, trễ $\Delta=1$. Trong trường hợp (c), cũng cách xếp đó cho 5 kỳ, bằng lịch gốc, nên $\Delta=0$: chỗ trống ở kỳ cuối của lịch gốc đã hấp thụ môn học lại.
