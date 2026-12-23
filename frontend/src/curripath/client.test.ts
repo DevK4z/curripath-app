@@ -134,3 +134,27 @@ test('uncertainty posts failure probabilities to the curriculum endpoint', async
   assert.equal(calls[0].url, 'http://localhost:8000/api/v1/curricula/vju%20cse/uncertainty');
   assert.deepEqual(calls[0].body, payload);
 });
+
+test('pareto posts multi-objective options to the curriculum endpoint', async () => {
+  const calls: Array<{ url: string; body: unknown }> = [];
+  const fakeFetch: typeof fetch = async (input, init) => {
+    calls.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+    return new Response(
+      JSON.stringify({
+        frontier: [{ semesters: [['A']], total_semesters: 1, credit_imbalance: 0, credit_std: 0, credit_range: 0, preference_score: 5, per_term_credits: [3], total_scheduled_credits: 3, strategy: 'list_heuristic' }],
+        candidates_evaluated: 10,
+        balance_metric: 'std',
+        runtime_ms: 12.3,
+        warning: null,
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  };
+  const api = new CurriPathApi('http://localhost:8000', fakeFetch);
+  const payload = { max_courses: 6, max_credits: 20, preferences: { A: 5 }, balance_metric: 'std' as const };
+  const res = await api.pareto('vju cse', payload);
+
+  assert.equal(res.frontier.length, 1);
+  assert.equal(calls[0].url, 'http://localhost:8000/api/v1/curricula/vju%20cse/pareto');
+  assert.deepEqual(calls[0].body, payload);
+});

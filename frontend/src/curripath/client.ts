@@ -193,6 +193,47 @@ export interface UncertaintyResponse {
   runtime_ms: number;
 }
 
+export type BalanceMetric = 'std' | 'range';
+
+export interface ParetoRequestPayload {
+  max_courses?: number | null;
+  max_credits?: number | null;
+  start_term_parity?: TermParity;
+  use_parity?: boolean;
+  use_coreqs?: boolean;
+  forced_courses?: string[];
+  passed?: string[];
+  preferences?: Record<string, number>;
+  balance_metric?: BalanceMetric;
+  extra_terms?: number;
+  max_frontier?: number;
+  seed?: number;
+  time_limit_s?: number;
+  custom_csv?: string | null;
+  custom_name?: string;
+  custom_institution?: string;
+}
+
+export interface ParetoPointOut {
+  semesters: string[][];
+  total_semesters: number;
+  credit_imbalance: number;
+  credit_std: number;
+  credit_range: number;
+  preference_score: number;
+  per_term_credits: number[];
+  total_scheduled_credits: number;
+  strategy: string;
+}
+
+export interface ParetoResponse {
+  frontier: ParetoPointOut[];
+  candidates_evaluated: number;
+  balance_metric: BalanceMetric;
+  runtime_ms: number;
+  warning: string | null;
+}
+
 export interface PlanExtra {
   start_term_parity: TermParity;
   algorithm: string;
@@ -538,6 +579,14 @@ export class CurriPathApi {
 
   async uncertainty(curriculumId: string, payload: UncertaintyRequestPayload): Promise<UncertaintyResponse> {
     return this.requestJson(`/api/v1/curricula/${encodeURIComponent(curriculumId)}/uncertainty`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async pareto(curriculumId: string, payload: ParetoRequestPayload): Promise<ParetoResponse> {
+    return this.requestJson(`/api/v1/curricula/${encodeURIComponent(curriculumId)}/pareto`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

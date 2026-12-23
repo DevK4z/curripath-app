@@ -29,6 +29,7 @@ import {
   type UserInfo,
 } from './client';
 import { formatShortDate } from './formatters';
+import { ParetoPanel } from './ParetoPanel';
 
 export interface PlannerConfig {
   algorithm: ScheduleAlgorithm;
@@ -758,6 +759,22 @@ export function PlannerTab({
               <span>{loading ? 'Đang tối ưu...' : 'Chạy tối ưu ngay'}</span>
             </button>
           </div>
+        )}
+
+        {/* Multi-objective Pareto frontier (Extension 2) */}
+        {curriculum && (
+          <ParetoPanel
+            key={curriculum.id}
+            curriculum={curriculum}
+            passed={passed}
+            forcedCourses={forcedCourses}
+            config={config}
+            hasCycle={hasCycle}
+            onApplySchedule={(res) => {
+              onScheduleComputed(res, config);
+              setNotice(`Đã áp dụng lộ trình Pareto (${res.total_semesters} học kỳ).`);
+            }}
+          />
         )}
 
         {/* Saved personal plans */}
