@@ -26,7 +26,7 @@ Chạy `git shortlog -sne` và ghi số commit/pull request của từng ngườ
 | 3 | `[ ]` | `[ ]` | `[ ]` |
 | 4 | `[ ]` | `[ ]` | `[ ]` |
 
-Lưu ý: tại thời điểm soạn (23/12/2026), `main` (commit `edc9279`) có 25 commit, kể cả commit merge, dưới bốn tên tác giả: `Kaz` 11, `Kaz Tran` 7, `AlexVN-dev` 5, `User` 2. Ba pull request đã merge đều chưa có thành viên khác duyệt, trong khi R9 yêu cầu ít nhất một người duyệt.
+Lưu ý: tại thời điểm soạn (23/12/2026), `main` (commit `c87c328`) có 25 commit, kể cả commit merge, dưới ba tên tác giả: `Kaz` 11, `Kaz Tran` 9 (cùng tài khoản `DevK4z`), `AlexVN-dev` 5. Ba pull request đã merge đều chưa có thành viên khác duyệt, trong khi R9 yêu cầu ít nhất một người duyệt.
 
 ## Xác nhận
 
