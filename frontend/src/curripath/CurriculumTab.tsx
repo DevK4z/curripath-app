@@ -510,6 +510,7 @@ export function CurriculumTab({
                   <input
                     ref={fileRef}
                     type="file"
+                    aria-label="Tệp chương trình đào tạo"
                     accept=".csv,.xlsx"
                     className="hidden"
                     onChange={(e) => void handleFileUpload(e, false)}
@@ -528,6 +529,7 @@ export function CurriculumTab({
                       <input
                         ref={staffFileRef}
                         type="file"
+                        aria-label="Tệp lưu vào danh mục"
                         accept=".csv,.xlsx"
                         className="hidden"
                         disabled={uploading}
@@ -552,7 +554,7 @@ export function CurriculumTab({
                     <li>Bắt buộc: <code>code</code>, <code>name</code>, <code>credits</code>.</li>
                     <li><code>prereqs</code>, <code>coreqs</code>, <code>skills</code>: cách nhau bằng dấu <code>;</code></li>
                     <li><code>parity</code>: <code>odd</code> (kỳ lẻ), <code>even</code> (kỳ chẵn), hoặc <code>any</code>.</li>
-                    <li><code>elective_group</code>, <code>elective_required</code>: nhóm tự chọn &amp; số môn cần học.</li>
+                    <li><code>elective_group</code>: nhóm tự chọn, kèm <code>elective_required</code> (số môn cần học) hoặc <code>elective_credits</code> (số tín chỉ cần đạt).</li>
                     <li><code>recommended_term</code>: học kỳ theo kế hoạch chuẩn.</li>
                   </ul>
                   <button

@@ -15,7 +15,7 @@ Phần mềm chia ba lớp, phụ thuộc một chiều từ trên xuống: giao
 \node[box,fill=green!10,minimum width=2.3cm] (g) at (0,-4.6) {graph};
 \node[box,fill=green!10,minimum width=2.3cm] (s) at (2.5,-4.6) {scheduling};
 \node[box,fill=green!10,minimum width=2.3cm] (e) at (5,-4.6) {electives\\ilp};
-\node[box,fill=green!10,minimum width=2.3cm] (i) at (7.5,-4.6) {impact\\mdp};
+\node[box,fill=green!10,minimum width=2.3cm] (i) at (7.5,-4.6) {impact, mdp\\pareto};
 \node[box,fill=green!10,minimum width=2.3cm] (io) at (10,-4.6) {io, models\\transcript};
 \node[layer,fit=(g)(io),label={[font=\bfseries\small]below:Lõi thuật toán thuần Python \texttt{curripath\_core} (\texttt{core/})}] (L3) {};
 \node[box,fill=gray!12] (db) at (13.1,-2.4) {SQLite};
@@ -32,14 +32,15 @@ Phần mềm chia ba lớp, phụ thuộc một chiều từ trên xuống: giao
 \toprule
 Tệp & Số dòng & Nội dung\\\midrule
 \code{graph.py} & 373 & Kahn, DFS, Tarjan, Warshall, bao đóng và rút gọn bitset\\
-\code{scheduling.py} & 2290 & DP đường dài nhất, Hu, Coffman–Graham, lập lịch danh sách, cận, nhánh cận\\
+\code{scheduling.py} & 2425 & DP đường dài nhất, Hu, Coffman–Graham, lập lịch danh sách, cận, nhánh cận\\
 \code{electives.py} & 419 & Tham lam, nhánh cận phủ tập, môn tiên quyết còn thiếu\\
 \code{ilp.py} & 158 & Đơn hình trên phân số và nhánh cận nguyên\\
 \code{impact.py} & 163 & Phân tích trượt môn\\
 \code{mdp.py} & 358 & Trượt môn ngẫu nhiên: MDP chính xác và mô phỏng Monte Carlo\\
-\code{io.py} & 334 & Đọc/ghi CSV và Excel, kiểm tra dữ liệu\\
+\code{pareto.py} & 297 & Biên Pareto giữa số kỳ và độ lệch tín chỉ\\
+\code{io.py} & 374 & Đọc/ghi CSV và Excel, kiểm tra dữ liệu\\
 \code{transcript.py} & 216 & Đọc bảng điểm\\
-\code{models.py} & 142 & Lớp dữ liệu\\
+\code{models.py} & 175 & Lớp dữ liệu\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -66,10 +67,10 @@ Chạy API trong trình duyệt bằng Pyodide & Trang tĩnh dùng được mọ
 Một CTĐT gồm danh sách \code{Course} (mã, tên, tín chỉ, tiên quyết, song hành, chẵn/lẻ, nhóm tự chọn, kỹ năng, kỳ khuyến nghị) và danh sách \code{ElectiveGroup}. Tệp CSV có một dòng mỗi môn, ba cột bắt buộc là \code{code}, \code{name}, \code{credits}:
 \begin{Verbatim}[fontsize=\footnotesize,frame=single,framesep=2mm,formatcom=\fontspec{texgyrecursor-regular.otf}]
 code,name,credits,prereqs,coreqs,parity,elective_group,
-  elective_required,skills,recommended_term,derived_prereqs
-PEC1008,Kinh tế chính trị Mác - Lênin,2,PHI1006,,any,,,economics,,
+  elective_required,elective_credits,skills,recommended_term,derived_prereqs
+PEC1008,Kinh tế chính trị Mác - Lênin,2,PHI1006,,any,,,,economics,,
 \end{Verbatim}
-\noindent(Dòng tiêu đề được ngắt làm hai cho vừa trang.) Cột \code{derived_prereqs} đánh dấu các điều kiện do dự án suy ra, để giao diện và thực nghiệm phân biệt được với điều kiện ghi trong văn bản. Tệp tải lên bị giới hạn 10\,MB; lỗi được báo theo từng dòng và từng cột.
+\noindent(Dòng tiêu đề được ngắt làm hai cho vừa trang.) Mỗi nhóm tự chọn khai báo định mức ở một trong hai cột: \code{elective_required} (số môn) hoặc \code{elective_credits} (số tín chỉ). Tệp không có cột \code{elective_credits} vẫn đọc được như trước. Cột \code{derived_prereqs} đánh dấu các điều kiện do dự án suy ra, để giao diện và thực nghiệm phân biệt được với điều kiện ghi trong văn bản. Tệp tải lên bị giới hạn 10\,MB; lỗi được báo theo từng dòng và từng cột.
 
 \subsection{Cơ sở dữ liệu}
 \begin{table}[H]\centering\small
@@ -101,6 +102,7 @@ DELETE & \code{/curricula/{id}} & cán bộ & Xóa CTĐT không tích hợp sẵ
 POST & \code{/curricula/{id}/hasse} & – & Sơ đồ Hasse (F2)\\
 POST & \code{/curricula/{id}/transcript} & – & Nhập bảng điểm\\
 POST & \code{/curricula/{id}/schedule} & – & Lập lộ trình (F3)\\
+POST & \code{/curricula/{id}/pareto} & – & Biên Pareto số kỳ, độ lệch tín chỉ\\
 POST & \code{/curricula/{id}/electives} & – & Gợi ý tự chọn (F4)\\
 POST & \code{/curricula/{id}/impact} & – & Trượt môn (F5)\\
 POST & \code{/curricula/{id}/uncertainty} & – & Mô phỏng bất định (MDP)\\
@@ -110,7 +112,7 @@ POST & \code{/export/pdf} & – & Xuất PDF tiếng Việt (F6)\\
 \bottomrule
 \end{tabularx}
 \end{table}
-Yêu cầu lập lộ trình nhận \code{algorithm} (\code{unbounded_dp}, \code{hu}, \code{coffman_graham}, \code{list_heuristic}, \code{branch_and_bound}), giới hạn số môn và tín chỉ, tính chẵn/lẻ của kỳ đầu, môn đã học, môn muốn học và giới hạn thời gian từ 0,2 đến 30 giây. Dữ liệu có chu trình bị trả mã lỗi 422 kèm thông báo. Yêu cầu mô phỏng bất định nhận tập môn cần học, xác suất trượt từng môn và của các môn còn lại (0 đến 0,95), số kịch bản (100 đến 5.000) và hạt giống. Nếu còn không quá 12 môn, API giải MDP chính xác rồi mô phỏng theo chính sách tối ưu; nếu nhiều hơn, nó mô phỏng theo heuristic.
+Yêu cầu lập lộ trình nhận \code{algorithm} (\code{unbounded_dp}, \code{hu}, \code{coffman_graham}, \code{list_heuristic}, \code{branch_and_bound}), giới hạn số môn và tín chỉ, tính chẵn/lẻ của kỳ đầu, môn đã học, môn muốn học và giới hạn thời gian từ 0,2 đến 30 giây. Dữ liệu có chu trình bị trả mã lỗi 422 kèm thông báo. Yêu cầu tính biên Pareto nhận cùng các giới hạn và số kỳ được dài thêm (0 đến 4). Yêu cầu mô phỏng bất định nhận tập môn cần học, xác suất trượt từng môn và của các môn còn lại (0 đến 0,95), số kịch bản (100 đến 5.000) và hạt giống. Nếu còn không quá 12 môn, API giải MDP chính xác rồi mô phỏng theo chính sách tối ưu; nếu nhiều hơn, nó mô phỏng theo heuristic.
 
 \section{Bản chạy trong trình duyệt (Pyodide Web Worker)}
 Địa chỉ \url{https://devk4z.github.io/curripath-app/} là trang tĩnh trên GitHub Pages, không có máy chủ ứng dụng. Cách hoạt động (Hình~\ref{fig:pyodide}):
@@ -134,12 +136,13 @@ Yêu cầu lập lộ trình nhận \code{algorithm} (\code{unbounded_dp}, \code
 Hệ quả cần lưu ý: WebAssembly Python không có luồng và không có OpenSSL PBKDF2, nên bản trình duyệt chạy các hàm đồng bộ ngay trong vòng lặp sự kiện và chỉ dùng 1.000 vòng băm. Tài khoản ở bản này chỉ nằm trong trình duyệt của người dùng và \emph{không bảo vệ được gì trước chính người đó}; phân quyền chỉ có ý nghĩa khi triển khai máy chủ. Nếu cấu hình máy chủ dùng chung mà máy chủ không phản hồi, giao diện tự chuyển sang chạy trong trình duyệt.
 
 \section{Giao diện}
-Giao diện có bốn thẻ, tương ứng với luồng sử dụng: xem chương trình, lập lộ trình, chọn môn tự chọn, thử kịch bản trượt môn. Thẻ thứ tư có hai phần: xếp lại lộ trình khi trượt những môn đã chọn (F5), và mô phỏng rủi ro trượt môn bằng MDP/Monte Carlo (mục~\ref{sec:mdp}), hiện kỳ vọng số kỳ, khoảng tin cậy và phân bố số kỳ. Các Hình~\ref{fig:tab1}–\ref{fig:tabmdp} chụp sản phẩm đang chạy với CTĐT VJU BCSE.
-\newcommand{\anh}[4][0.76]{\begin{figure}[H]\centering
+Giao diện có bốn thẻ, tương ứng với luồng sử dụng: xem chương trình, lập lộ trình, chọn môn tự chọn, thử kịch bản trượt môn. Cuối thẻ thứ hai là biểu đồ biên Pareto (mục~\ref{sec:pareto}); bấm một điểm trên biên thì lộ trình đó thay cho lộ trình đang dùng. Thẻ thứ tư có hai phần: xếp lại lộ trình khi trượt những môn đã chọn (F5), và mô phỏng rủi ro trượt môn bằng MDP/Monte Carlo (mục~\ref{sec:mdp}), hiện kỳ vọng số kỳ, khoảng tin cậy và phân bố số kỳ. Các Hình~\ref{fig:tab1}–\ref{fig:tabmdp} chụp sản phẩm đang chạy với CTĐT VJU BCSE.
+\newcommand{\anh}[4][0.64]{\begin{figure}[H]\centering
 \IfFileExists{images/#2}{\includegraphics[width=#1\textwidth]{#2}}{\fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering [Chèn ảnh \detokenize{#2}]}}}
 \caption{#3}\label{#4}\end{figure}}
 \anh{tab1-hasse.png}{Thẻ CTĐT \& Hasse: sơ đồ 39 cạnh, 4 tầng}{fig:tab1}
 \anh{tab2-lap-lo-trinh.png}{Thẻ Lập lộ trình: 7 môn / 22 TC mỗi kỳ, 8 kỳ, trạng thái tối ưu}{fig:tab2}
+\anh[0.5]{tab2-pareto.png}{Biên Pareto của thẻ này, 8 môn / 24 TC: 7 kỳ lệch 0,45 TC hoặc 8 kỳ đều tuyệt đối}{fig:tabpareto}
 \anh{tab3-nghe-nghiep.png}{Thẻ Gợi ý nghề nghiệp: định hướng AI / Machine Learning, 2 môn 6 TC}{fig:tab3}
 \anh{tab4-truot-mon.png}{Thẻ Phân tích trượt môn: trượt VJU2030, tốt nghiệp chậm 1 kỳ (8 lên 9 kỳ)}{fig:tab4}
-\anh[0.66]{tab4-mdp.png}{Phần mô phỏng của thẻ này: giả định VJU2030 trượt 30\%, các môn còn lại 5\%}{fig:tabmdp}
+\anh[0.52]{tab4-mdp.png}{Phần mô phỏng của thẻ này: giả định VJU2030 trượt 30\%, các môn còn lại 5\%}{fig:tabmdp}

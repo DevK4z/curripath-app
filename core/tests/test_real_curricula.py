@@ -47,6 +47,9 @@ def test_credits_match_the_official_document(
     assert mandatory + sum(group_credits.values()) == total
     assert {g.group_id for g in cur.elective_groups} == set(group_credits)
     for group in cur.elective_groups:
+        if group.required_credits is not None:
+            assert group.required_credits == group_credits[group.group_id]
+            continue
         cheapest = sorted(c.credits for c in cur.courses if c.elective_group == group.group_id)
         assert sum(cheapest[: group.required_count]) >= group_credits[group.group_id]
 

@@ -35,6 +35,8 @@ from .models import (
     ImpactResult,
     MdpExactResult,
     MonteCarloResult,
+    ParetoPoint,
+    ParetoResult,
     Parity,
     ScheduleConstraints,
     ScheduleResult,
@@ -43,6 +45,7 @@ from .models import (
     TermParity,
     ValidationIssue,
 )
+from .pareto import non_dominated, pareto_semesters_balance
 from .scheduling import (
     is_intree_forest,
     is_outtree_forest,
@@ -66,6 +69,8 @@ __all__ = [
     "MAX_EXACT_COURSES",
     "MdpExactResult",
     "MonteCarloResult",
+    "ParetoPoint",
+    "ParetoResult",
     "Parity",
     "ScheduleConstraints",
     "ScheduleResult",
@@ -87,6 +92,8 @@ __all__ = [
     "load_curriculum_xlsx",
     "load_transcript",
     "missing_prerequisites",
+    "non_dominated",
+    "pareto_semesters_balance",
     "recommend_electives_exact",
     "recommend_electives_greedy",
     "recommend_electives_ilp",

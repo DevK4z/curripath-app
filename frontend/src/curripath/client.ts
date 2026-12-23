@@ -37,6 +37,8 @@ export interface CourseItem {
 export interface ElectiveGroupItem {
   group_id: string;
   required_count: number;
+  /** Khác null thì nhóm tính theo số tín chỉ, và `required_count` bằng 0. */
+  required_credits: number | null;
   name: string;
 }
 
@@ -111,6 +113,31 @@ export interface ScheduleResponse {
   nodes_explored: number;
   warning: string | null;
   official_comparison: OfficialComparison;
+}
+
+export interface ParetoRequestPayload extends Omit<ScheduleRequestPayload, 'algorithm'> {
+  /** Xét thêm tối đa bao nhiêu kỳ so với lộ trình ngắn nhất. */
+  extra_semesters?: number;
+}
+
+export interface ParetoPoint {
+  schedule: ScheduleResponse;
+  term_credits: number[];
+  /** Độ lệch chuẩn của số tín chỉ mỗi kỳ. */
+  std_dev: number;
+  /** Kỳ nặng nhất trừ kỳ nhẹ nhất. */
+  credit_range: number;
+  std_lower_bound: number;
+  /** Đạt cận dưới: không lộ trình nào cùng số kỳ (và cùng các môn) đều hơn. */
+  balance_proven: boolean;
+  on_front: boolean;
+}
+
+export interface ParetoResponse {
+  status: SolveStatus;
+  points: ParetoPoint[];
+  stop_reason: string;
+  runtime_ms: number;
 }
 
 export interface SkillCoverOut {
@@ -486,6 +513,14 @@ export class CurriPathApi {
 
   async schedule(curriculumId: string, payload: ScheduleRequestPayload): Promise<ScheduleResponse> {
     return this.requestJson(`/api/v1/curricula/${encodeURIComponent(curriculumId)}/schedule`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async pareto(curriculumId: string, payload: ParetoRequestPayload): Promise<ParetoResponse> {
+    return this.requestJson(`/api/v1/curricula/${encodeURIComponent(curriculumId)}/pareto`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

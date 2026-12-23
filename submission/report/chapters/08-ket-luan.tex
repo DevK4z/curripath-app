@@ -1,19 +1,21 @@
 \chapter{Kết luận và hướng phát triển}
-CurriPath đưa bài toán lập lộ trình học về các đối tượng của Toán rời rạc: quan hệ thứ tự, sơ đồ Hasse, đồ thị không chu trình, lập lịch có ràng buộc thứ tự và phủ tập có trọng số. Bốn câu hỏi thực tế đều có thuật toán tự cài đặt đi kèm chứng minh hoặc cận:
+CurriPath đưa bài toán lập lộ trình học về các đối tượng của Toán rời rạc: quan hệ thứ tự, sơ đồ Hasse, đồ thị không chu trình, lập lịch có ràng buộc thứ tự và phủ tập có trọng số. Các câu hỏi thực tế đều có thuật toán tự cài đặt đi kèm chứng minh hoặc cận:
 \begin{itemize}
 \item kiểm tra CTĐT và vẽ Hasse: đúng đắn và duy nhất (T1, T7), T1 được máy kiểm chứng bằng Lean 4;
 \item lập lộ trình: tối ưu có chứng nhận trên cả 12 cấu hình của bốn CTĐT thật và 3.300 đồ thị sinh; cận dưới $T^*\ge\ell$ được máy kiểm chứng;
 \item gợi ý tự chọn: nghiệm tối ưu bằng quy hoạch nguyên, tham lam có bảo đảm $H(d)$;
-\item phân tích trượt môn: xếp lại lộ trình và đo số kỳ trễ; phần mở rộng tính kỳ vọng số kỳ bằng MDP hoặc Monte Carlo.
+\item phân tích trượt môn: xếp lại lộ trình và đo số kỳ trễ; phần mở rộng tính kỳ vọng số kỳ bằng MDP hoặc Monte Carlo;
+\item cân bằng tải: biên Pareto giữa số kỳ và độ lệch tín chỉ, có cận dưới để biết lịch nào đã đều nhất.
 \end{itemize}
-Trên DAG 5.000 đỉnh, rút gọn Hasse mất 0,0257 s. Sản phẩm chạy được ngay trên trình duyệt.
+Trên DAG 5.000 đỉnh, rút gọn Hasse mất 0,0150 s. Sản phẩm chạy được ngay trên trình duyệt.
 
 \textbf{Hướng phát triển:}
 \begin{enumerate}
-\item Đếm nhóm tự chọn theo tín chỉ; hỗ trợ điều kiện ``A hoặc B'' và chọn trọn mô-đun.
-\item Tối ưu đa mục tiêu: số kỳ và độ đều tải (biên Pareto).
+\item Hỗ trợ điều kiện ``A hoặc B'' và chọn trọn mô-đun.
+\item Cho biên Pareto đổi cả môn tự chọn, và xét độ khó của môn thay cho chỉ số tín chỉ.
+\item Đưa CTĐT BCSE khóa 2026 (Quyết định 1278) vào danh mục khi có văn bản chính thức.
 \item Ước lượng xác suất trượt từ dữ liệu thật; bỏ giả thiết độc lập và cho đổi môn tự chọn khi trượt.
 \item Ghép thời khóa biểu thực tế của từng kỳ.
 \item Hình thức hóa chiều đạt được của T2, rồi T7 và T4 bằng Lean.
-\item Thay hàng đợi sắp xếp lại trong Hu và Coffman–Graham bằng hàng đợi ưu tiên; đo đột biến cho \code{scheduling.py}, \code{mdp.py} và đưa vào CI.
+\item Thay hàng đợi sắp xếp lại trong Hu và Coffman–Graham bằng hàng đợi ưu tiên; đo đột biến cho \code{scheduling.py}, \code{mdp.py}, \code{pareto.py} và đưa vào CI.
 \end{enumerate}

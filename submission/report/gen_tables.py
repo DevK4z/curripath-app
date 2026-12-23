@@ -42,6 +42,8 @@ adv = md_table("n2_scheduling.md", "Tìm trường hợp xấu")
 write("n2_adv", [[r[0], algo[r[1]], r[2], r[3], r[4], r[5]] for r in adv])
 write("n2_wsc", md_table("n2_scheduling.md", "Phủ kỹ năng"))
 
+write("pareto", md_table("pareto.md", "Bốn chương trình"))
+
 # Bảng M4 và thời gian chạy nhánh cận từ JSON
 n1 = json.loads((RES / "n1_curricula.json").read_text(encoding="utf-8"))
 rows = []

@@ -53,6 +53,10 @@ def _parse_strict_int(raw: str) -> int:
         return int(f)
 
 
+def _quota_text(group: ElectiveGroup) -> str:
+    return f"{group.required_count} môn" if group.required_credits is None else f"{group.required_credits} tín chỉ"
+
+
 def validate_curriculum(
     curriculum: Curriculum,
     row_numbers: Sequence[int] | None = None,
@@ -60,7 +64,7 @@ def validate_curriculum(
     issues: list[ValidationIssue] = []
     seen_codes: set[str] = set()
     codes: set[str] = {c.code for c in curriculum.courses}
-    group_members: dict[str, int] = {}
+    group_members: dict[str, list[int]] = {}
 
     if not curriculum.courses:
         issues.append(ValidationIssue(row=None, field="courses", message="Chương trình đào tạo phải có ít nhất một học phần."))
@@ -104,14 +108,29 @@ def validate_curriculum(
                 issues.append(ValidationIssue(row=idx, field="coreqs", message=f"Môn song hành '{co}' của '{course.code}' không tồn tại."))
 
         if course.elective_group:
-            group_members[course.elective_group] = group_members.get(course.elective_group, 0) + 1
+            group_members.setdefault(course.elective_group, []).append(course.credits)
 
     seen_groups: set[str] = set()
     for group in curriculum.elective_groups:
         if group.group_id in seen_groups:
             issues.append(ValidationIssue(row=None, field="elective_groups", message=f"Trùng mã nhóm tự chọn '{group.group_id}'."))
         seen_groups.add(group.group_id)
-        member_count = group_members.get(group.group_id, 0)
+        member_credits = group_members.get(group.group_id, [])
+        member_count = len(member_credits)
+        if group.required_credits is not None:
+            problem = None
+            if group.required_count != 0:
+                problem = f"Nhóm tự chọn '{group.group_id}' chỉ được khai báo số môn hoặc số tín chỉ, không cả hai."
+            elif group.required_credits < 0:
+                problem = f"Số tín chỉ yêu cầu của nhóm '{group.group_id}' phải >= 0."
+            elif group.required_credits > sum(member_credits):
+                problem = (
+                    f"Nhóm tự chọn '{group.group_id}' yêu cầu {group.required_credits} tín chỉ "
+                    f"nhưng chỉ có {sum(member_credits)} tín chỉ."
+                )
+            if problem is not None:
+                issues.append(ValidationIssue(row=None, field="elective_groups", message=problem))
+            continue
         if group.required_count < 0:
             issues.append(ValidationIssue(row=None, field="elective_groups", message=f"Số môn yêu cầu của nhóm '{group.group_id}' phải >= 0."))
         elif group.required_count > member_count:
@@ -186,21 +205,34 @@ def _parse_rows(
                 issues.append(ValidationIssue(row=row_num, field="recommended_term", message=f"Học kỳ chuẩn không hợp lệ: '{rec_str}'."))
 
         group_id = row.get("elective_group", "") or None
-        req_str = row.get("elective_required", "")
-        if group_id and req_str:
+        quotas = [(f, u, row[f]) for f, u in (("elective_required", "môn"), ("elective_credits", "tín chỉ")) if row.get(f)]
+        if group_id and len(quotas) == 2:
+            issues.append(
+                ValidationIssue(
+                    row=row_num,
+                    field="elective_credits",
+                    message=f"Nhóm '{group_id}' chỉ được khai báo elective_required hoặc elective_credits, không cả hai.",
+                )
+            )
+        elif group_id and quotas:
+            column, unit, req_str = quotas[0]
             try:
                 req_val = _parse_strict_int(req_str)
             except (ValueError, OverflowError):
-                issues.append(ValidationIssue(row=row_num, field="elective_required", message=f"Số môn yêu cầu không hợp lệ: '{req_str}'."))
+                issues.append(ValidationIssue(row=row_num, field=column, message=f"Số {unit} yêu cầu không hợp lệ: '{req_str}'."))
             else:
-                if group_id not in inferred_groups:
-                    inferred_groups[group_id] = ElectiveGroup(group_id=group_id, required_count=req_val)
-                elif inferred_groups[group_id].required_count != req_val:
+                declared = (
+                    ElectiveGroup(group_id=group_id, required_count=req_val)
+                    if column == "elective_required"
+                    else ElectiveGroup(group_id=group_id, required_count=0, required_credits=req_val)
+                )
+                known = inferred_groups.setdefault(group_id, declared)
+                if (known.required_count, known.required_credits) != (declared.required_count, declared.required_credits):
                     issues.append(
                         ValidationIssue(
                             row=row_num,
-                            field="elective_required",
-                            message=f"Nhóm '{group_id}' khai báo số môn yêu cầu không thống nhất ({inferred_groups[group_id].required_count} vs {req_val}).",
+                            field=column,
+                            message=f"Nhóm '{group_id}' khai báo số {unit} yêu cầu không thống nhất ({_quota_text(known)} vs {_quota_text(declared)}).",
                         )
                     )
 
@@ -288,11 +320,16 @@ def load_curriculum_xlsx(data: bytes, name: str = "Uploaded", institution: str =
                     continue
                 try:
                     req = _parse_strict_int(g_map.get("required_count", "0") or "0")
+                    req_credits = _parse_strict_int(text) if (text := g_map.get("required_credits", "")) else None
                 except (ValueError, OverflowError) as exc:
                     raise CurriculumValidationError(
-                        [ValidationIssue(row=g_row_num, field="elective_groups", message=f"Số môn yêu cầu không hợp lệ cho nhóm '{gid}'.")]
+                        [ValidationIssue(row=g_row_num, field="elective_groups", message=f"Số môn hoặc số tín chỉ yêu cầu không hợp lệ cho nhóm '{gid}'.")]
                     ) from exc
-                extra_groups.append(ElectiveGroup(group_id=gid, required_count=req, name=g_map.get("name", "")))
+                extra_groups.append(
+                    ElectiveGroup(
+                        group_id=gid, required_count=req, name=g_map.get("name", ""), required_credits=req_credits
+                    )
+                )
     finally:
         wb.close()
 
@@ -301,7 +338,8 @@ def load_curriculum_xlsx(data: bytes, name: str = "Uploaded", institution: str =
 
 def curriculum_to_csv(curriculum: Curriculum) -> str:
     buf = StringIO()
-    group_req = {g.group_id: g.required_count for g in curriculum.elective_groups}
+    group_count = {g.group_id: g.required_count for g in curriculum.elective_groups if g.required_credits is None}
+    group_credits = {g.group_id: g.required_credits for g in curriculum.elective_groups if g.required_credits is not None}
     fieldnames = [
         "code",
         "name",
@@ -311,6 +349,7 @@ def curriculum_to_csv(curriculum: Curriculum) -> str:
         "parity",
         "elective_group",
         "elective_required",
+        "elective_credits",
         "skills",
         "recommended_term",
     ]
@@ -326,7 +365,8 @@ def curriculum_to_csv(curriculum: Curriculum) -> str:
                 "coreqs": ";".join(c.coreqs),
                 "parity": c.parity,
                 "elective_group": c.elective_group or "",
-                "elective_required": group_req[c.elective_group] if c.elective_group in group_req else "",
+                "elective_required": group_count.get(c.elective_group or "", ""),
+                "elective_credits": group_credits.get(c.elective_group or "", ""),
                 "skills": ";".join(c.skills),
                 "recommended_term": c.recommended_term if c.recommended_term is not None else "",
             }

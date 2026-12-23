@@ -6,10 +6,10 @@ Hạt giống cố định `20261212`. Mỗi đồ thị có 8–30 môn, k ch�
 
 | Họ đồ thị | Số đồ thị | Đúng tối ưu | Tự chứng minh tối ưu | Nhánh cận, trung vị (IQR) | CP-SAT, trung vị (IQR) |
 |---|---:|---:|---:|---:|---:|
-| Ngẫu nhiên, p = 0,10–0,35 | 1000 | 1000 | 1000 | 0,742 ms (0,558) | 2,759 ms (1,371) |
-| Thưa, khoảng 1 cạnh mỗi môn | 400 | 400 | 400 | 0,688 ms (0,397) | 2,531 ms (0,954) |
-| Phân tầng | 400 | 400 | 400 | 0,69 ms (0,405) | 2,753 ms (1,189) |
-| Lịch kín cho trước | 1500 | 1500 | 1500 | 0,608 ms (0,332) | – |
+| Ngẫu nhiên, p = 0,10–0,35 | 1000 | 1000 | 1000 | 0,557 ms (0,424) | 1,456 ms (0,91) |
+| Thưa, khoảng 1 cạnh mỗi môn | 400 | 400 | 400 | 0,553 ms (0,357) | 1,425 ms (0,649) |
+| Phân tầng | 400 | 400 | 400 | 0,538 ms (0,345) | 1,471 ms (0,726) |
+| Lịch kín cho trước | 1500 | 1500 | 1500 | 0,522 ms (0,263) | – |
 
 Ba họ đầu lấy giá trị tối ưu từ OR-Tools CP-SAT. Họ "lịch kín cho trước" được sinh từ một lịch có mọi kỳ đủ k môn, nên số kỳ tối ưu là n/k mà không cần bộ giải.
 
@@ -57,14 +57,14 @@ Từ một đồ thị có lịch kín, đổi dần các cạnh và giữ thay 
 
 ## Thuật toán Hu trên 200 rừng (in-tree và out-tree)
 
-Đúng tối ưu 200/200, trung vị 0,1172 ms.
+Đúng tối ưu 200/200, trung vị 0,0825 ms.
 
 ## Phủ kỹ năng có trọng số, 200 bộ
 
 | Cách giải | Đúng tối ưu | Trung vị (IQR) |
 |---|---:|---:|
-| Tham lam Chvátal | 107/200 (53,5%) | 0,0368 ms (0,0142) |
-| Nhánh cận | 200/200 | 0,113 ms (0,0835) |
-| Quy hoạch nguyên (đơn hình + nhánh cận) | 200/200 | 0,9304 ms (1,8144) |
+| Tham lam Chvátal | 107/200 (53,5%) | 0,03 ms (0,0101) |
+| Nhánh cận | 200/200 | 0,0943 ms (0,0609) |
+| Quy hoạch nguyên (đơn hình + nhánh cận) | 200/200 | 0,7355 ms (1,5011) |
 
 Tham lam / tối ưu: trung vị 1,0, lớn nhất 1,5; vượt cận H(d): 0 lần. Ở 78 bộ, nới lỏng tuyến tính thấp hơn nghiệm nguyên, nên cần rẽ nhánh hoặc làm tròn lên.

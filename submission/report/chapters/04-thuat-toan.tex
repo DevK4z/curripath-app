@@ -1,5 +1,5 @@
 \chapter{Thuật toán}\label{ch:thuattoan}
-Chương này trình bày mã giả, chứng minh tính đúng (M2), độ phức tạp (M3), cận dưới và độ khó (M7), phần hình thức hóa bằng Lean 4 (M6), và hướng mở rộng lập lộ trình khi có thể trượt môn. Trong các mục \ref{sec:t2}–\ref{sec:t5}, ta xét mô hình thuần: tập $C'$ gồm $n$ môn đã cố định, quan hệ tiên quyết $R$ không có chu trình, mỗi kỳ tối đa $k$ môn, không giới hạn tín chỉ, không có kỳ chẵn/lẻ hay song hành. \emph{Độ dài} của một đường đi tính bằng số đỉnh, $\ell$ là độ dài đường đi dài nhất, $T^*$ là số kỳ tối ưu.
+Chương này trình bày mã giả, chứng minh tính đúng (M2), độ phức tạp (M3), cận dưới và độ khó (M7), phần hình thức hóa bằng Lean 4 (M6), và hai hướng mở rộng: lập lộ trình khi có thể trượt môn, biên Pareto giữa số kỳ và độ đều tín chỉ. Trong các mục \ref{sec:t2}–\ref{sec:t5}, ta xét mô hình thuần: tập $C'$ gồm $n$ môn đã cố định, quan hệ tiên quyết $R$ không có chu trình, mỗi kỳ tối đa $k$ môn, không giới hạn tín chỉ, không có kỳ chẵn/lẻ hay song hành. \emph{Độ dài} của một đường đi tính bằng số đỉnh, $\ell$ là độ dài đường đi dài nhất, $T^*$ là số kỳ tối ưu.
 
 \section{Thứ tự tô pô (T1)}
 \begin{algorithm}[H]
@@ -106,7 +106,16 @@ Gọi $B=\{b_1,\dots,b_r\}$ là các môn đôi một không học chung kỳ đ
 \begin{proof}
 Các môn của $B$ nằm ở $r$ kỳ khác nhau. Kỳ chứa $b$ có nhiều nhất $\occ(b)$ môn, nên $r$ kỳ đó chứa nhiều nhất $\sum\occ(b)$ môn. Các môn còn lại nằm ở những kỳ khác, mỗi kỳ nhiều nhất $k$ môn.
 \end{proof}
-Ví dụ, BCSE với $k=6$, $L=18$ có 54 môn và khóa luận 10 tín chỉ, $\occ=5$, nên $T^*\ge1+\lceil49/6\rceil=10$, trong khi $\lceil54/6\rceil=9$. Nhờ cận này mà lịch 10 kỳ ở Chương~\ref{ch:thucnghiem} được chứng nhận tối ưu.
+Ví dụ, BCSE với $k=6$, $L=17$ có 53 môn, 152 tín chỉ và khóa luận 10 tín chỉ, $\occ=4$, nên $T^*\ge1+\lceil49/6\rceil=10$, trong khi $\lceil53/6\rceil=\lceil152/17\rceil=9$. Nhánh cận tìm được lịch 10 kỳ, nên lịch đó tối ưu.
+
+\textbf{Nhóm tự chọn định mức theo tín chỉ.} Gọi cách chọn $S$ là \emph{tối tiểu} nếu không bỏ được tập con khác rỗng nào của các môn tự chọn không bị bắt buộc trong $S$ mà phần còn lại vẫn đóng theo tiên quyết, song hành và vẫn đủ mọi định mức.
+\begin{menhde}\label{md:toitieu}
+Có lịch tối ưu mà cách chọn môn là tối tiểu.
+\end{menhde}
+\begin{proof}
+Trong các lịch tối ưu, lấy lịch có ít môn nhất. Nếu cách chọn không tối tiểu, bỏ tập con đó khỏi lịch. Các môn còn lại vẫn có đủ môn tiên quyết và song hành ở đúng các kỳ cũ; số môn và tín chỉ mỗi kỳ không tăng. Lịch mới hợp lệ, không dài hơn và ít môn hơn, mâu thuẫn.
+\end{proof}
+Vì vậy chương trình chỉ duyệt các cách chọn tối tiểu. Khi chưa chọn, nhóm cần $R_j$ tín chỉ được tính ít nhất $p_j$ môn, với $p_j$ nhỏ nhất sao cho $p_j$ môn nhiều tín chỉ nhất đạt $R_j$, và ít nhất tổng tín chỉ nhỏ nhất $\ge R_j$ mà một tập con tạo được (quy hoạch động). Mệnh đề~\ref{md:monnang} áp dụng cho phần lịch chỉ giữ $p_j$ môn mỗi nhóm, nên cận vẫn đúng.
 
 \section{Lập lịch danh sách, Coffman–Graham và cận Graham (T3, T4)}
 \begin{algorithm}[H]
@@ -425,3 +434,21 @@ Chúng được giải bằng lặp chính sách: cố định một cặp hành
 \textbf{Quy mô.} Có tới $2^{|C'|}$ trạng thái, nên \code{solve_mdp_exact} chỉ nhận $|C'|\le12$. Với CTĐT đầy đủ, \code{simulate_mdp_monte_carlo} chạy $N$ kịch bản (mặc định 1.000, hạt giống cố định) và xếp lại phần còn lại sau mỗi kỳ bằng heuristic đường dài nhất. Heuristic là một chính sách hợp lệ nhưng không chắc tối ưu, nên $\mathbb E[H]\ge\mathbb E[H^*]$. Khoảng tin cậy 95\% $\bar H\pm1{,}96\,s/\sqrt N$ ($s$ là độ lệch chuẩn mẫu) là của \emph{kỳ vọng}, không phải khoảng dự đoán cho một sinh viên.
 
 \textbf{Giới hạn.} Xác suất trượt là giả định do người dùng đặt, chưa có dữ liệu để ước lượng. Môn tự chọn bị trượt phải học lại, không được đổi môn khác. Giả thiết độc lập bỏ qua việc sinh viên yếu thường trượt nhiều môn cùng lúc.
+
+\section{Hướng mở rộng 2: biên Pareto giữa số kỳ và độ đều tín chỉ}\label{sec:pareto}
+Lịch ngắn nhất có thể rất lệch: BCSE với 7 môn / 22 TC có kỳ 12 tín chỉ và kỳ 22 tín chỉ. Phần này (\code{pareto.py}) xét cùng lúc hai mục tiêu.
+
+\textbf{Mô hình.} Giữ tập môn $C'$ của lịch ngắn nhất, tổng $W$ tín chỉ. Lịch dài $H$ kỳ có tải $w_1,\dots,w_H$. Cực tiểu cả $H$ lẫn độ lệch chuẩn
+\[\sigma=\sqrt{\tfrac1H\textstyle\sum_{t=1}^{H}w_t^2-\bigl(\tfrac WH\bigr)^2}.\]
+Lịch $a$ \emph{trội} hơn $b$ nếu $H_a\le H_b$, $\sigma_a\le\sigma_b$ và có ít nhất một bất đẳng thức chặt. \emph{Biên Pareto} gồm các lịch không bị trội. Phương sai được so sánh bằng phân số chính xác.
+\begin{menhde}[Cận dưới của độ lệch]\label{md:deu}
+Viết $W=qH+r$ với $0\le r<H$. Khi đó $\sum_tw_t^2\ge r(q+1)^2+(H-r)q^2$, dấu bằng khi và chỉ khi các $w_t$ hơn kém nhau không quá 1.
+\end{menhde}
+\begin{proof}
+Nếu $w_a\ge w_b+2$, thay $(w_a,w_b)$ bằng $(w_a-1,w_b+1)$ thì tổng không đổi còn tổng bình phương giảm $2(w_a-w_b-1)\ge2$. Vậy bộ số nguyên có tổng bình phương nhỏ nhất có các phần tử hơn kém nhau không quá 1, tức gồm $r$ số $q+1$ và $H-r$ số $q$.
+\end{proof}
+Với $H$ cố định, cực tiểu $\sigma$ là cực tiểu $\sum w_t^2$, nên lịch đạt cận này là lịch đều nhất có thể với $H$ kỳ. Cận bỏ qua mọi ràng buộc khác nên có thể không đạt được.
+
+\textbf{Thuật toán.} Với $H$ từ $H_{\min}$ đến $H_{\min}+2$, chạy tìm kiếm cục bộ lặp. Mỗi bước dời một môn hoặc đổi chỗ hai môn, chỉ nhận khi lịch vẫn hợp lệ và bộ (tổng bình phương, chênh lệch lớn nhất, độ xa kế hoạch chuẩn) giảm theo thứ tự từ điển; số lịch hữu hạn nên quá trình dừng. Sau đó xáo trộn ngẫu nhiên và lặp lại tối đa 40 lần với hạt giống cố định, dừng sớm khi chạm cận.
+
+\textbf{Giới hạn.} Tập $C'$ cố định, nên cách chọn môn tự chọn khác có thể cho lịch đều hơn. Lịch không chạm cận là kết quả tốt nhất tìm được, phần mềm không ghi là đều nhất. Độ đều đo bằng tín chỉ, không xét độ khó của môn.

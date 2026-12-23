@@ -9,8 +9,8 @@
 |---|---|---|---|---|---:|---|
 | 1 | `[Họ tên 1]` — `[MSSV]` | M1, T1, T7, Lean 4 (M6: T1 và cận dưới T2) | `core/.../graph.py`, `models.py`, `io.py`, `lean/` (`TopoAcyclic.lean`, `LongestPathLowerBound.lean`); `test_graph.py`, `test_io.py` | Ch. 1–3, mục 4.1–4.2, 4.11; slide 1–6 | `[ ]%` | |
 | 2 | `[Họ tên 2]` — `[MSSV]` | T2–T5, M7 | `scheduling.py`; `test_scheduling.py`, đối chứng CP-SAT | Mục 4.3–4.7, 4.10; slide 7–9 | `[ ]%` | |
-| 3 | `[Họ tên 3]` — `[MSSV]` | T6, M4, hướng mở rộng 1 (MDP, Monte Carlo) | `electives.py`, `ilp.py`, `impact.py`, `mdp.py`, `transcript.py`, `api/`; `test_electives_impact.py`, `test_mdp.py`, `api/tests` | Mục 4.8, 4.12, Ch. 5; slide 10–12 | `[ ]%` | |
-| 4 | `[Họ tên 4]` — `[MSSV]` | M2 (bất biến), M3, M5 | `frontend/`, `benchmarks/`, `data/`, CI (`.github/`), Docker, `requirements.lock`, `mutmut` (`graph`, `electives`, `ilp`) | Ch. 6–8, mục 4.9, video; slide 13–16 | `[ ]%` | |
+| 3 | `[Họ tên 3]` — `[MSSV]` | T6, M4, hướng mở rộng 1 (MDP, Monte Carlo) và 2 (biên Pareto) | `electives.py`, `ilp.py`, `impact.py`, `mdp.py`, `pareto.py`, `transcript.py`, `api/`; `test_electives_impact.py`, `test_mdp.py`, `test_pareto.py`, `api/tests` | Mục 4.8, 4.12, 4.13, Ch. 5; slide 10–13 | `[ ]%` | |
+| 4 | `[Họ tên 4]` — `[MSSV]` | M2 (bất biến), M3, M5 | `frontend/`, `benchmarks/`, `data/`, CI (`.github/`), Docker, `requirements.lock`, `mutmut` (`graph`, `electives`, `ilp`) | Ch. 6–8, mục 4.9, video; slide 14–17 | `[ ]%` | |
 | | | | | **Tổng** | **100%** | |
 
 Nhóm 3 người: chia mảng của thành viên 4 cho ba người còn lại.
