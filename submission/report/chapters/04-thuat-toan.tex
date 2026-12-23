@@ -1,5 +1,5 @@
 \chapter{Thuật toán}\label{ch:thuattoan}
-Chương này trình bày mã giả, chứng minh tính đúng (M2), độ phức tạp (M3), cận dưới và độ khó (M7), và phần hình thức hóa bằng Lean 4 (M6). Trong các mục \ref{sec:t2}–\ref{sec:t5}, ta xét mô hình thuần: tập $C'$ gồm $n$ môn đã cố định, quan hệ tiên quyết $R$ không có chu trình, mỗi kỳ tối đa $k$ môn, không giới hạn tín chỉ, không có kỳ chẵn/lẻ hay song hành. \emph{Độ dài} của một đường đi tính bằng số đỉnh, $\ell$ là độ dài đường đi dài nhất, $T^*$ là số kỳ tối ưu.
+Chương này trình bày mã giả, chứng minh tính đúng (M2), độ phức tạp (M3), cận dưới và độ khó (M7), phần hình thức hóa bằng Lean 4 (M6), và hướng mở rộng lập lộ trình khi có thể trượt môn. Trong các mục \ref{sec:t2}–\ref{sec:t5}, ta xét mô hình thuần: tập $C'$ gồm $n$ môn đã cố định, quan hệ tiên quyết $R$ không có chu trình, mỗi kỳ tối đa $k$ môn, không giới hạn tín chỉ, không có kỳ chẵn/lẻ hay song hành. \emph{Độ dài} của một đường đi tính bằng số đỉnh, $\ell$ là độ dài đường đi dài nhất, $T^*$ là số kỳ tối ưu.
 
 \section{Thứ tự tô pô (T1)}
 \begin{algorithm}[H]
@@ -24,6 +24,10 @@ tính bậc vào $d(v)$ của mọi đỉnh; $Z\gets$ hàng đợi các đỉnh 
 ($\Leftarrow$) Giả sử $G$ không có chu trình. Mọi đồ thị con khác rỗng của $G$ có đỉnh bậc vào bằng 0: nếu không, xuất phát từ một đỉnh bất kỳ rồi đi ngược cạnh mãi; vì số đỉnh hữu hạn nên phải gặp lại một đỉnh, tạo thành chu trình. Vậy có thể lần lượt lấy ra một đỉnh bậc vào 0, xóa nó, rồi lặp lại trên phần còn lại (vẫn không có chu trình). Thứ tự lấy ra là thứ tự tô pô, vì khi $v$ được lấy ra thì mọi $u$ với $(u,v)\in R$ đã được lấy ra trước.
 \end{proof}
 Chiều ($\Leftarrow$) chính là chứng minh tính đúng của Thuật toán~\ref{alg:kahn}: bất biến vòng lặp là ``$d(v)$ bằng số tiền nhiệm của $v$ chưa nằm trong $A$''. Định lý này được kiểm chứng bằng Lean ở mục~\ref{sec:lean}.
+
+\textbf{Sắp xếp tô pô bằng DFS} (\code{topo_sort_dfs}). DFS tô ba màu, ghi mỗi đỉnh vào danh sách khi đã duyệt xong, rồi đảo danh sách. Gặp cạnh tới đỉnh đang duyệt thì có chu trình, truy theo mảng cha được chu trình cụ thể. Tính đúng: trên DAG, xét cạnh $(u,v)$ lúc DFS đi qua nó từ $u$. Đỉnh $v$ không thể đang duyệt (nếu không sẽ có chu trình). Nếu $v$ chưa duyệt thì $v$ xong trước $u$ vì được gọi từ bên trong $u$; nếu $v$ đã xong thì hiển nhiên. Vậy $v$ luôn xong trước $u$, nên sau khi đảo danh sách $u$ đứng trước $v$.
+
+\textbf{Warshall} (\code{warshall_matrix}, \code{warshall_bitset}). Bất biến: sau vòng lặp thứ $k$, phần tử $(i,j)$ đúng khi và chỉ khi có đường đi từ $i$ đến $j$ với mọi đỉnh trung gian trong $\{1,\dots,k\}$. Với $k=0$ đó chính là $R$. Ở bước $k$, một đường đi đơn hoặc không qua $k$ (đã được ghi), hoặc qua $k$ đúng một lần và tách thành hai đoạn $i\to k$, $k\to j$ chỉ dùng đỉnh trung gian nhỏ hơn $k$; thuật toán hợp đúng hai trường hợp. Hàng $k$ và cột $k$ không đổi trong bước $k$ nên cập nhật tại chỗ được. Sau $n$ bước được $R^+$. Phiên bản bitset thực hiện phép hợp cả hàng $i$ với hàng $k$ bằng một phép OR.
 
 \section{Bao đóng và rút gọn bắc cầu (T1, T7)}\label{sec:t7}
 Một \emph{rút gọn bắc cầu} của $G$ là quan hệ $F\subseteq C\times C$ có $F^+=R^+$ và không tập con thực sự nào của $F$ có cùng bao đóng. Đặt
@@ -82,6 +86,8 @@ Khi $k=\infty$, $T^*=\ell$ và $\sigma$ là một lịch tối ưu. Hơn nữa $
 \begin{proof}
 \emph{Cận dưới.} Gọi $v_1\to\dots\to v_\ell$ là một đường đi dài nhất. Trong lịch $s$ bất kỳ, $1\le s(v_1)<\dots<s(v_\ell)$ là các số nguyên, nên $s(v_\ell)\ge\ell$. \emph{Đạt được.} Với mọi $(u,v)\in R$, $\sigma(v)\ge1+\sigma(u)$ nên $\sigma$ hợp lệ; độ dài của nó là $\max_v\sigma(v)=\ell$ theo Bổ đề~\ref{bd:sigma}. \emph{Sớm nhất.} Áp dụng lập luận cận dưới cho đường đi dài nhất kết thúc tại $v$.
 \end{proof}
+Phần cận dưới được kiểm chứng bằng Lean ở mục~\ref{sec:lean}.
+
 Khi có môn tự chọn, số kỳ tối thiểu là ngưỡng $D$ nhỏ nhất sao cho có cách chọn hợp lệ chỉ dùng các môn có $\sigma\le D$. Lý do: tập $S$ chứa đủ tiên quyết thì $\sigma$ tính trong $S$ và tính trên toàn bộ môn chưa học là như nhau. \code{schedule_unbounded} tăng dần $D$ cho tới khi có cách chọn.
 
 \section{Cận dưới của số kỳ (T3)}
@@ -282,13 +288,21 @@ Với Hu, cài đặt sắp lại danh sách sẵn sàng ở mỗi kỳ. Các k�
 
 \textbf{So sánh phương án.} Với bao đóng, Warshall đúng cho mọi đồ thị nhưng chậm; trên DAG thưa, Thuật toán~\ref{alg:bitset} tận dụng thứ tự tô pô nên chỉ duyệt mỗi cạnh một lần. Với lập lịch, heuristic danh sách cho nghiệm tức thì và làm cận trên ban đầu cho nhánh cận; nhánh cận trả giá bằng thời gian hàm mũ để có chứng nhận tối ưu.
 
-\section{Cận dưới và độ khó (M7)}
-\begin{menhde}[Tối ưu tiệm cận]
-Mọi thuật toán kiểm tra tính không chu trình trên đồ thị cho bằng danh sách kề phải đọc $\Omega(n+m)$ dữ liệu trong trường hợp xấu nhất. Vì vậy Kahn và DFS là tối ưu tiệm cận.
+\section{Cận dưới và độ khó (M7)}\label{sec:m7}
+\subsection{Cận dưới của thời gian chạy}
+\begin{menhde}[Tối ưu tiệm cận]\label{md:tiemcan}
+Đồ thị cho bằng danh sách kề, không cho trước số cạnh. Mọi thuật toán đúng để kiểm tra chu trình, sắp xếp tô pô, hoặc tính lịch ngắn nhất khi $k=L=\infty$ phải đọc mọi danh sách kề và mọi cạnh khi đầu vào là DAG. Do đó thời gian là $\Omega(n+m)$.
 \end{menhde}
 \begin{proof}
-Xét DAG gồm mọi cạnh $(i,j)$ với $i<j\le n-1$, và một đỉnh $n$ không có cạnh. Nếu thuật toán trả lời ``không có chu trình'' mà bỏ sót một cạnh $(i,j)$, đổi cạnh đó thành khuyên $(i,i)$ sẽ tạo chu trình nhưng thuật toán vẫn trả lời như cũ, tức là sai. Nếu bỏ sót danh sách kề của một đỉnh, thêm một khuyên vào danh sách đó cũng dẫn tới mâu thuẫn. Vậy phải đọc mọi cạnh và mọi danh sách.
+Xét một DAG $G$ và giả sử thuật toán dừng mà chưa đọc hết. Nếu còn một cạnh $(u,v)$ chưa đọc, thay cạnh đó bằng khuyên $(u,u)$. Nếu còn danh sách kề của $u$ chưa đọc đến cuối, thêm khuyên $(u,u)$ vào phần chưa đọc. Đồ thị mới $G'$ có chu trình, nhưng thuật toán đọc đúng những dữ liệu như trước nên trả lời như trên $G$: ``không có chu trình'', một thứ tự tô pô, hoặc một lịch. Cả ba đều sai với $G'$, vì $G'$ không có thứ tự tô pô (Định lý~\ref{dl:topo}) và không có lịch hợp lệ. Vậy phải đọc đủ $n$ danh sách và $m$ cạnh.
 \end{proof}
+\textbf{Hệ quả.} Kahn, DFS, kiểm tra chu trình bằng Tarjan và quy hoạch động đường dài nhất (trên tập $C'$ đã xác định) chạy trong $O(n+m)$, khớp cận dưới, nên là $\Theta(n+m)$ và tối ưu tiệm cận. Bước chọn môn tự chọn trong \code{schedule_unbounded} không nằm trong khẳng định này.
+
+\subsection{Cận dưới của số kỳ}
+Theo Mệnh đề~\ref{md:canduoi}, $T^*\ge\max(\ell,\lceil n/k\rceil)$ và $T^*\ge(i-1)+\lceil N_{\ge i}/k\rceil$ với mọi $1\le i\le\ell$. Cận thứ hai bao gồm cận thứ nhất. Trên rừng in-tree, giá trị lớn nhất theo $i$ của nó \emph{bằng đúng} $T^*$ (Định lý~\ref{dl:hu}); rừng out-tree đưa về in-tree bằng cách đảo cạnh. Trên DAG tổng quát cận có thể nhỏ hơn $T^*$, nên vẫn phải tìm kiếm. Khi có trần tín chỉ, Mệnh đề~\ref{md:monnang} cho cận chặt hơn.
+
+\subsection{Độ khó và giới hạn xấp xỉ}
+\textbf{Lập lịch.} Mô hình thuần, tức $P\mid\text{prec},p_j=1\mid C_{\max}$, là NP-khó khi $k$ thuộc dữ liệu vào (Ullman 1975~\cite{ullman}). Bài toán 1 chứa nó như trường hợp riêng nên cũng NP-khó. Với $k=2$, Coffman–Graham giải tối ưu trong thời gian đa thức. Ngay cả việc quyết định $T^*\le3$ cũng là NP-đầy đủ~\cite{lenstra}, nên không có thuật toán đa thức với tỉ số nhỏ hơn $4/3$ trừ khi $\mathrm P=\mathrm{NP}$. Riêng giới hạn tín chỉ đã đủ làm bài toán khó:
 \begin{dinhly}[Lập lộ trình với giới hạn tín chỉ là NP-khó]\label{dl:npkho}
 Cho CTĐT không có điều kiện tiên quyết và giới hạn $L$ tín chỉ mỗi kỳ. Quyết định xem có học xong trong 2 kỳ được không là bài toán NP-đầy đủ. Do đó Bài toán 1 là NP-khó, và nếu $\mathrm P\ne\mathrm{NP}$ thì không có thuật toán đa thức nào bảo đảm tỉ số xấp xỉ nhỏ hơn $3/2$ cho nó.
 \end{dinhly}
@@ -297,16 +311,26 @@ Bài toán thuộc NP vì một lịch kiểm tra được trong thời gian đa
 
 Giả sử có thuật toán đa thức với tỉ số $\rho<3/2$. Trên các bộ dữ liệu vừa dựng, nếu $T^*=2$ thì nó trả về số kỳ nhỏ hơn 3, tức đúng 2; nếu $T^*\ge3$ (hoặc không khả thi) thì nó không thể trả về 2. Thuật toán đó giải được PARTITION, mâu thuẫn với $\mathrm P\ne\mathrm{NP}$.
 \end{proof}
-Các kết quả về độ khó khác, trích dẫn từ tài liệu:
-\begin{itemize}
-\item Mô hình thuần NP-khó khi $k$ là một phần của dữ liệu vào~\cite{ullman}. Ngay cả việc quyết định $T^*\le3$ cũng là NP-đầy đủ~\cite{lenstra}, nên không có thuật toán đa thức với tỉ số nhỏ hơn $4/3$ trừ khi $\mathrm P=\mathrm{NP}$.
-\item Phủ kỹ năng NP-khó ngay cả khi mọi môn có cùng số tín chỉ, vì chứa bài toán phủ tập~\cite{karp}. Feige~\cite{feige} chứng minh rằng, với một giả thiết độ phức tạp mạnh hơn $\mathrm P\ne\mathrm{NP}$, không thể đạt tỉ số $(1-\varepsilon)\ln|U|$. Vì $H(d)\le1+\ln d$, tham lam gần như tốt nhất có thể trong các thuật toán đa thức.
-\end{itemize}
-\textbf{Hệ quả thiết kế.} Phần mềm không hứa thời gian đa thức cho nghiệm tối ưu. Nó luôn có sẵn một nghiệm từ heuristic, đặt giới hạn thời gian cho phần tìm kiếm chính xác, và báo $\LB$, $\UB$, $\gap$ để người dùng biết nghiệm đã được chứng nhận hay chưa.
+\textbf{Phủ kỹ năng.} Phủ tập có trọng số là NP-khó, kể cả khi mọi trọng số bằng nhau (Karp 1972~\cite{karp}). Các giới hạn xấp xỉ ở Bảng~\ref{tab:xapxi} được trích dẫn, không chứng minh lại; $\varepsilon>0$ cố định tùy ý.
+\begin{table}[H]\centering\small
+\caption{Giới hạn xấp xỉ của bài toán phủ tập}\label{tab:xapxi}
+\begin{tabular}{lll}
+\toprule
+Kết quả & Không có thuật toán đa thức đạt tỉ số & Giả thiết\\\midrule
+Feige (1998)~\cite{feige} & $(1-\varepsilon)\ln|U|$ & $\mathrm{NP}\not\subseteq\mathrm{DTIME}(n^{O(\log\log n)})$\\
+Dinur–Steurer (2014)~\cite{dinur} & $(1-\varepsilon)\ln|U|$ & $\mathrm P\ne\mathrm{NP}$\\
+Trevisan (2001)~\cite{trevisan} & $\ln d-O(\ln\ln d)$, mỗi tập không quá $d$ phần tử & $\mathrm P\ne\mathrm{NP}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+Tham lam đạt $H(d)\le1+\ln d$ (Định lý~\ref{dl:chvatal}), chỉ hơn cận của Trevisan một lượng $O(\ln\ln d)$, tức $H(d)=(1+o(1))\ln d$ khi $d\to\infty$. Vì vậy tham lam tối ưu tiệm cận về tỉ số xấp xỉ nếu $\mathrm P\ne\mathrm{NP}$.
+
+\textbf{Hệ quả thiết kế.} Phần mềm không hứa vừa tối ưu vừa chạy trong thời gian đa thức. Nó dùng heuristic để có nghiệm ngay, dùng nhánh cận và quy hoạch nguyên để chứng nhận tối ưu ở quy mô một CTĐT, và báo $\LB$, $\UB$, $\gap$ khi hết thời gian.
 
 \section{Hình thức hóa bằng Lean 4 (M6)}\label{sec:lean}
-\subsection{Định lý được hình thức hóa}
-Định lý~\ref{dl:topo} được chứng minh trong tệp \code{lean/CurriPath/TopoAcyclic.lean} bằng Lean 4.14.0~\cite{lean4}, không dùng thư viện Mathlib và không có \code{sorry}. Đồ thị trên $n$ đỉnh là hàm \code{G : Fin n → Fin n → Bool}. Các định nghĩa và phát biểu chính:
+Hai kết quả được chứng minh bằng Lean 4.14.0~\cite{lean4}, không dùng thư viện Mathlib và không có \code{sorry}: T1 (tệp \code{TopoAcyclic.lean}) và chiều cận dưới của T2 (tệp \code{LongestPathLowerBound.lean}), cùng trong thư mục \code{lean/CurriPath/}.
+\subsection{T1: có thứ tự tô pô khi và chỉ khi không có chu trình}
+Tệp thứ nhất hình thức hóa Định lý~\ref{dl:topo}. Đồ thị trên $n$ đỉnh là hàm \code{G : Fin n → Fin n → Bool}. Các định nghĩa và phát biểu chính:
 \begin{Verbatim}[fontsize=\small,frame=single,framesep=2mm]
 inductive Reach {n : Nat} (G : Fin n → Fin n → Bool) :
     Fin n → Fin n → Prop where
@@ -325,27 +349,79 @@ theorem hasTopoOrder_iff_acyclic {n : Nat}
 \end{Verbatim}
 \code{Reach} là bao đóng bắc cầu $R^+$ định nghĩa theo quy nạp. \code{HasTopoOrder} yêu cầu một hàm hạng tăng ngặt trên mọi cạnh, không yêu cầu các đỉnh có hạng khác nhau. Điều này tương đương với việc có thứ tự tô pô: từ hàm hạng, sắp các đỉnh theo hạng và phá hòa tùy ý, vì hai đỉnh cùng hạng không có cạnh nối. Bước chuyển này lập luận bằng tay, không nằm trong tệp Lean.
 
-\subsection{Cấu trúc chứng minh}
+\textbf{Cấu trúc chứng minh.}
 \begin{itemize}
 \item \textbf{Chiều thuận} (\code{hasTopoOrder_implies_acyclic}). Bổ đề \code{reach_lt_of_topo} chứng minh bằng quy nạp trên \code{Reach}: nếu $v$ đến được từ $u$ thì \code{pos u < pos v}. Một chu trình \code{Reach G u u} cho \code{pos u < pos u}, vô lý.
 \item \textbf{Chiều đảo} (\code{acyclic_implies_hasTopoOrder}). Lấy $\mathrm{pos}(u)=|\{w:(w,u)\in R^+\}|$, tức số tổ tiên của $u$. Với cạnh $(u,v)$, mọi tổ tiên của $u$ là tổ tiên của $v$ (bổ đề \code{reach_trans}); ngoài ra $u$ là tổ tiên của $v$ nhưng không phải tổ tiên của chính nó. Tập tổ tiên của $u$ vì vậy là tập con thực sự, nên \code{pos u < pos v}.
 \end{itemize}
 Chiều đảo khác với chứng minh giấy của Định lý~\ref{dl:topo}. Chứng minh giấy lần lượt gỡ đỉnh bậc vào 0; trong Lean, cách đó đòi hỏi lập luận về đồ thị con thay đổi qua từng bước. Hàm hạng đếm tổ tiên tránh được việc này.
 
-\subsection{Các điểm khó khi hình thức hóa}
+\textbf{Các điểm khó khi hình thức hóa.}
 \begin{itemize}
 \item \emph{Không có Mathlib} nên không có sẵn lực lượng của tập hữu hạn. Tệp tự định nghĩa hàm đếm \code{countLe m P} và chứng minh hai bổ đề: tập con thì đếm không lớn hơn; tập con thực sự thì đếm nhỏ hơn hẳn.
 \item \emph{Chỉ số có ràng buộc.} Hàm đếm chạy trên số tự nhiên, còn đỉnh thuộc \code{Fin n}. Vị từ đếm phải mang theo bằng chứng $i<n$: \code{∃ hi : i < n, Reach G ⟨i, hi⟩ u}.
 \item \emph{Tính quyết định được.} \code{Reach} là mệnh đề không có sẵn thủ tục quyết định, nên chiều đảo dùng logic cổ điển (\code{classical}).
 \end{itemize}
 
+\subsection{T2: cận dưới bằng đường đi dài nhất}
+Tệp thứ hai hình thức hóa phần \emph{cận dưới} của Định lý~\ref{dl:dai}: mọi lịch hợp lệ cần ít nhất $\ell$ kỳ.
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=2mm]
+inductive PathTo {n : Nat} (G : Fin n → Fin n → Bool) :
+    Nat → Fin n → Prop where
+  | single (v : Fin n) : PathTo G 1 v
+  | snoc {L : Nat} {u v : Fin n} (hp : PathTo G L u)
+      (h : G u v = true) : PathTo G (L + 1) v
+
+theorem longestPath_lower_bound {n : Nat} (G : Fin n → Fin n → Bool)
+    (s : Fin n → Nat) (hs : ∀ u v : Fin n, G u v = true → s u < s v)
+    {L : Nat} {v : Fin n} (hp : PathTo G L v) : s v ≥ L - 1
+
+theorem longestPath_le_length {n : Nat} (G : Fin n → Fin n → Bool)
+    (s : Fin n → Nat) {l T : Nat} (hs : ValidSchedule G s)
+    (h1 : ∀ v : Fin n, 1 ≤ s v) (hT : ∀ v : Fin n, s v ≤ T)
+    (hl : IsLongestPath G l) : l ≤ T
+\end{Verbatim}
+\code{PathTo G L v} nghĩa là có đường đi gồm đúng $L$ đỉnh kết thúc tại $v$. \code{ValidSchedule G s} là điều kiện \code{hs} của định lý trên. \code{IsLongestPath G l} nghĩa là có đường đi $l$ đỉnh và không đường đi nào nhiều đỉnh hơn.
+
+\textbf{Chứng minh.} Bổ đề \code{add_le_of_pathTo}: nếu mọi kỳ có số thứ tự $\ge b$ thì $b+L\le s(v)+1$. Quy nạp trên \code{PathTo}: với một đỉnh, $b+1\le s(v)+1$; nối thêm một cạnh thì $L$ tăng 1 còn $s$ tăng ít nhất 1. Lấy $b=0$ được $s(v)\ge L-1$. Lấy $b=1$ được $s(v)\ge L$, nên lịch dùng các kỳ $1,\dots,T$ có $T\ge\ell$. Chiều đạt được ($T^*\le\ell$) vẫn là chứng minh viết tay.
+
 \subsection{Kết quả kiểm tra bằng máy}
-CI biên dịch tệp, kiểm tra không có chuỗi \code{sorry}, rồi in các tiên đề mà định lý phụ thuộc:
+CI biên dịch cả hai tệp, báo lỗi nếu còn \code{sorry} trong mã hoặc \code{sorryAx} trong danh sách tiên đề, rồi in các tiên đề mà định lý phụ thuộc:
 \begin{Verbatim}[fontsize=\small,frame=single,framesep=2mm]
 Build completed successfully.
 'CurriPath.hasTopoOrder_iff_acyclic' depends on axioms:
   [propext, Classical.choice, Quot.sound]
+'CurriPath.longestPath_lower_bound' depends on axioms: [propext]
+'CurriPath.longestPath_le_length' does not depend on any axioms
 \end{Verbatim}
-Đây là ba tiên đề chuẩn của Lean. Không có \code{sorryAx} trong danh sách, nên chứng minh không còn chỗ trống.
+Đây đều là tiên đề chuẩn của Lean; riêng \code{longestPath_le_length} không cần tiên đề nào. Không có \code{sorryAx}, nên các chứng minh không còn chỗ trống.
 
-\textbf{Phạm vi.} Lean kiểm chứng \emph{định lý toán học} T1, không kiểm chứng mã Python. Tính đúng của cài đặt được kiểm tra bằng kiểm thử ở Chương~\ref{ch:thucnghiem}. T2–T7 có chứng minh viết tay trong chương này, chưa hình thức hóa.
+\textbf{Phạm vi.} Lean kiểm chứng \emph{định lý toán học}, không kiểm chứng mã Python. Tính đúng của cài đặt được kiểm tra bằng kiểm thử ở Chương~\ref{ch:thucnghiem}. Chiều đạt được của T2 và các kết quả T3–T7 có chứng minh viết tay trong chương này, chưa hình thức hóa.
+
+\section{Hướng mở rộng 1: lập lộ trình dưới bất định}\label{sec:mdp}
+Phần này không thuộc yêu cầu bắt buộc của đề. Mã nguồn ở \code{mdp.py}.
+
+\textbf{Mô hình.} Tập môn $C'$ cố định. Mỗi lần học, môn $c$ trượt với xác suất $p_c\in[0,1)$, độc lập với mọi môn và mọi lần học khác, và phải học lại đến khi qua. Đây là một quá trình quyết định Markov (MDP)~\cite{puterman}: trạng thái là tập môn đã qua $S\subseteq C'$; hành động $A$ là một tập môn đủ điều kiện, trong giới hạn $k$ môn và $L$ tín chỉ; mỗi kỳ tốn chi phí 1. Gọi $V(S)$ là kỳ vọng nhỏ nhất của số kỳ còn lại và $H^*$ là số kỳ khi theo chính sách tối ưu. Khi đó $V(C')=0$ và $\mathbb E[H^*]=V(\varnothing)$.
+
+\textbf{Phương trình Bellman.} Gọi $q_A=\prod_{c\in A}p_c$ là xác suất trượt hết và $\Pr(P\mid A)$ là xác suất qua đúng các môn $P\subseteq A$. Trượt hết thì trạng thái không đổi, nên $V(S)$ xuất hiện ở cả hai vế. Với một hành động $A\ne\varnothing$ cố định, chuyển vế rồi chia cho $1-q_A>0$:
+\begin{equation}
+V=1+\sum_{\varnothing\ne P\subseteq A}\Pr(P\mid A)\,V(S\cup P)+q_AV
+\ \Longrightarrow\
+V(S)=\min_A\frac{1+\sum_{\varnothing\ne P\subseteq A}\Pr(P\mid A)\,V(S\cup P)}{1-q_A}.\label{eq:bellman}
+\end{equation}
+Số 1 nằm trong tử số, vì kỳ trượt hết cũng tốn một kỳ. Với một môn, công thức cho $1/(1-p)$, đúng kỳ vọng của phân phối hình học. Vế phải chỉ dùng các tập lớn hơn $S$, nên tính ngược theo kích thước của $S$ là đủ.
+
+\textbf{Kỳ chẵn/lẻ.} Khi có môn chỉ mở một loại kỳ, trạng thái là $(S,\tau)$ với $\tau$ là loại kỳ sắp tới, $\bar\tau$ là loại còn lại. Trượt hết ở kỳ $\tau$ dẫn tới cùng $S$ ở kỳ $\bar\tau$, nên mỗi $S$ có hai phương trình phụ thuộc nhau:
+\[V(S,\tau)=\min_A\bigl(a_A+q_A\,V(S,\bar\tau)\bigr),\qquad a_A=1+\sum_{\varnothing\ne P\subseteq A}\Pr(P\mid A)\,V(S\cup P,\bar\tau).\]
+Chúng được giải bằng lặp chính sách: cố định một cặp hành động (lẻ, chẵn), giải hệ tuyến tính hai ẩn, rồi đổi sang hành động tốt hơn cho tới khi không cải thiện được. Mỗi lần đổi giảm hẳn giá trị và số cặp là hữu hạn, nên thuật toán dừng. Kỳ không mở môn nào là hành động chờ, với $a=1$, $q=1$.
+
+\begin{menhde}\label{md:mdp}
+(a) Nếu $S\subseteq S'$ thì $V(S')\le V(S)$. (b) Chỉ cần xét các hành động cực đại, tức không thêm được môn nào. (c) $\mathbb E[H^*]$ không giảm khi tăng bất kỳ $p_c$ nào.
+\end{menhde}
+\begin{proof}
+(a) Từ $S'$, làm theo chính sách tối ưu của $S$ và bỏ qua các môn đã qua, coi như kết quả của chúng được rút ngẫu nhiên. Hành động vẫn hợp lệ vì điều kiện đã qua ở $S$ cũng đã qua ở $S'$, và không chậm hơn. (b) Cho $A\subseteq B$ cùng hợp lệ và dùng chung kết quả thi cho các môn trong $A$. $B$ luôn dẫn tới tập chứa tập mà $A$ dẫn tới, nên theo (a) $B$ không kém hơn. (c) Với $p\le p'$, sinh viên ở mô hình $p$ có thể coi mỗi lần qua môn $c$ là ``trượt'' với xác suất $(p'_c-p_c)/(1-p_c)$. Khi đó kết quả có phân phối đúng như mô hình $p'$, nên chính sách tối ưu của $p'$ đạt cùng kỳ vọng ở mô hình $p$; học lại môn đã qua không bao giờ cần thiết.
+\end{proof}
+
+\textbf{Quy mô.} Có tới $2^{|C'|}$ trạng thái, nên \code{solve_mdp_exact} chỉ nhận $|C'|\le12$. Với CTĐT đầy đủ, \code{simulate_mdp_monte_carlo} chạy $N$ kịch bản (mặc định 1.000, hạt giống cố định) và xếp lại phần còn lại sau mỗi kỳ bằng heuristic đường dài nhất. Heuristic là một chính sách hợp lệ nhưng không chắc tối ưu, nên $\mathbb E[H]\ge\mathbb E[H^*]$. Khoảng tin cậy 95\% $\bar H\pm1{,}96\,s/\sqrt N$ ($s$ là độ lệch chuẩn mẫu) là của \emph{kỳ vọng}, không phải khoảng dự đoán cho một sinh viên.
+
+\textbf{Giới hạn.} Xác suất trượt là giả định do người dùng đặt, chưa có dữ liệu để ước lượng. Môn tự chọn bị trượt phải học lại, không được đổi môn khác. Giả thiết độc lập bỏ qua việc sinh viên yếu thường trượt nhiều môn cùng lúc.

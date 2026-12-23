@@ -1,5 +1,5 @@
 \chapter{Cơ sở toán học}\label{ch:coso}
-Chương này nhắc lại các khái niệm dùng trong đề tài và chỉ rõ nguồn. Chứng minh của các kết quả chính nằm ở Chương~\ref{ch:thuattoan}.
+Chương này nhắc lại các khái niệm dùng trong đề tài và chỉ rõ nguồn. Chứng minh của các kết quả chính nằm ở Chương~\ref{ch:thuattoan}. Ngoài giáo trình~\cite{giaotrinh}, tài liệu tham khảo chung cho chương này là Rosen~\cite{rosen} và Cormen cùng cộng sự~\cite{clrs}.
 
 \section{Bao đóng bắc cầu và thuật toán Warshall (mục 1.6.5)}
 Cho tập hữu hạn $C$ với $|C|=n$ và quan hệ $R\subseteq C\times C$. Theo Định nghĩa 1.21 của giáo trình~\cite{giaotrinh}, \emph{bao đóng bắc cầu} $R^+$ là quan hệ bắc cầu nhỏ nhất chứa $R$. Nói cách khác, $(u,v)\in R^+$ khi và chỉ khi có đường đi từ $u$ đến $v$ dùng ít nhất một cung. Định lý 1.11 của giáo trình cho biết $R^+=\bigcup_{i=1}^{n}R^i$, tức chỉ cần xét các đường đi dài không quá $n$.

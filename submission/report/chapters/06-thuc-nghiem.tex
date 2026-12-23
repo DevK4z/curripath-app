@@ -18,32 +18,54 @@ Kiểm thử gồm bốn tầng: kiểm thử đơn vị cho từng hàm; kiểm
 \bottomrule
 \end{tabularx}
 \end{table}
-Ngoài ra có một kiểm thử tính chất cho T5: Hu bằng CP-SAT trên rừng in-tree và out-tree ngẫu nhiên (30 ví dụ).
+Ngoài ra có một kiểm thử tính chất cho T5: Hu bằng CP-SAT trên rừng in-tree và out-tree ngẫu nhiên (30 ví dụ). T2 (đường đi dài nhất) chỉ có kiểm thử đơn vị; chiều cận dưới của nó được máy kiểm bằng Lean.
 
 \begin{table}[H]\centering\small
-\caption{Kết quả lần chạy CI trên nhánh chính (commit 58d9045)}\label{tab:ci}
+\caption{Kết quả lần chạy CI trên nhánh chính (commit edc9279, 23/12/2026)}\label{tab:ci}
 \begin{tabular}{lr}
 \toprule
 Hạng mục & Kết quả\\\midrule
-Kiểm thử lõi & 76 đạt\\
-Kiểm thử tích hợp API & 10 đạt\\
-Kiểm thử giao diện & 14 đạt\\
-Độ phủ nhánh của \code{curripath_core} & 91,98\% (ngưỡng CI 85\%)\\
-\code{mypy --strict} (lõi, API) & không lỗi (9 và 7 tệp)\\
-Lean 4 & \code{lake build} thành công, không \code{sorry}\\
+Kiểm thử lõi & 125 đạt\\
+Kiểm thử tích hợp API & 12 đạt\\
+Kiểm thử giao diện & 15 đạt\\
+Độ phủ nhánh của \code{curripath_core} & 93\% (93,24\%; ngưỡng CI 85\%)\\
+\code{mypy --strict} (lõi, API) & không lỗi (10 và 7 tệp)\\
+Lean 4 (T1, cận dưới T2) & \code{lake build} thành công, không \code{sorry}\\
 \bottomrule
 \end{tabular}
 \end{table}
 \begin{table}[H]\centering\small
 \caption{Độ phủ nhánh theo mô-đun (\%)}\label{tab:phu}
-\begin{tabular}{cccccccc}
+\begin{tabular}{ccccccccc}
 \toprule
-electives & graph & ilp & impact & io & models & scheduling & transcript\\\midrule
-92 & 97 & 97 & 93 & 92 & 99 & 90 & 100\\
+electives & graph & ilp & impact & io & mdp & models & scheduling & transcript\\\midrule
+98 & 97 & 99 & 93 & 92 & 99 & 99 & 90 & 100\\
 \bottomrule
 \end{tabular}
 \end{table}
-\textbf{Kiểm thử đột biến.} Độ phủ chỉ cho biết dòng nào đã chạy, không cho biết kiểm thử có bắt được lỗi không. \code{mutmut} sửa nhỏ mã nguồn (đột biến) rồi chạy lại kiểm thử. Trên \code{graph.py}, kiểm thử phát hiện 367/414 đột biến (\textbf{88,6\%}; gồm 364 bị diệt và 3 quá thời gian). Số này đo ở phiên bản v1.0 và không được CI đo lại.
+\textbf{Kiểm thử đột biến.} Độ phủ chỉ cho biết dòng nào đã chạy, không cho biết kiểm thử có bắt được lỗi không. \code{mutmut} sửa nhỏ mã nguồn (đột biến) rồi chạy lại kiểm thử. Đo bằng \code{mutmut} 3.10 ngày 23/12/2026 trên ba mô-đun, kiểm thử phát hiện \textbf{1.178/1.298} đột biến (\textbf{90,8\%}, Bảng~\ref{tab:mutmut}). CI không đo lại số này; các mô-đun khác, kể cả \code{scheduling.py} và \code{mdp.py}, chưa được đo.
+\begin{table}[H]\centering\small
+\caption{Kiểm thử đột biến; tỉ lệ phát hiện = (bị diệt + quá thời gian) / tổng}\label{tab:mutmut}
+\begin{tabular}{lrrrrr}
+\toprule
+Mô-đun & Đột biến & Bị diệt & Quá thời gian & Sống sót & Tỉ lệ phát hiện\\\midrule
+\code{graph.py} & 414 & 363 & 3 & 48 & 88,4\%\\
+\code{electives.py} & 666 & 608 & 5 & 53 & 92,0\%\\
+\code{ilp.py} & 218 & 194 & 5 & 19 & 91,3\%\\\midrule
+Tổng & 1.298 & 1.165 & 13 & 120 & 90,8\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+Trước khi bổ sung kiểm thử ca biên, \code{electives.py} và \code{ilp.py} cộng lại chỉ đạt 661/884 (74,8\%); sau khi bổ sung là 812/884 (91,9\%). Phần lớn đột biến còn sống của hai tệp này nằm ở luật trội, thứ tự rẽ nhánh và phép cắt nhánh: chúng làm tìm kiếm chậm hơn hoặc đi theo thứ tự khác, không làm sai kết quả trên các bộ kiểm thử. Với \code{graph.py}, kiểm thử có phần sinh ngẫu nhiên nên số đo có thể lệch vài đột biến giữa các lần chạy (bản v1.0: 367/414).
+
+\textbf{Kiểm thử phần mở rộng MDP} (\code{test_mdp.py}, 19 kiểm thử).
+\begin{itemize}
+\item \emph{Khớp công thức giải tích:} một môn cho $1/(1-p)$ (phân phối hình học); môn chỉ mở kỳ lẻ cho $1+2p/(1-p)$; hai môn song song cho $\frac1{1-p}+\frac1{1-q}-\frac1{1-pq}$.
+\item \emph{Khớp tất định:} khi mọi $p_c=0$, giá trị MDP bằng số kỳ tối ưu của nhánh cận (Hypothesis, 60 ví dụ).
+\item \emph{Đối chứng độc lập:} trùng với lặp giá trị trên mọi trạng thái và mọi hành động (25 ví dụ).
+\item \emph{Đơn điệu:} tăng xác suất trượt không làm giảm kỳ vọng, đúng Mệnh đề~\ref{md:mdp}(c) (100 ví dụ).
+\item \emph{Monte Carlo:} mô phỏng theo chính sách tối ưu lệch giá trị chính xác dưới 4 sai số chuẩn, và cùng hạt giống thì cùng kết quả.
+\end{itemize}
 
 \textbf{Quy trình.} CI chạy trên mỗi lần đẩy lên nhánh chính và mỗi pull request, gồm: kiểm thử và dựng giao diện, kiểm tra R1, kiểm thử lõi kèm ngưỡng độ phủ, \code{mypy}, kiểm thử API, chạy thử N1 và chứng minh Lean.
 
