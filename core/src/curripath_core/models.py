@@ -23,9 +23,15 @@ class Course:
 
 @dataclass(frozen=True)
 class ElectiveGroup:
+    """Quota of a group: exactly `required_count` courses, or at least `required_credits` credits.
+
+    A group counted in credits leaves `required_count` at 0; the quota is then met with no spare course.
+    """
+
     group_id: str
     required_count: int
     name: str = ""
+    required_credits: int | None = None
 
 
 @dataclass(frozen=True)

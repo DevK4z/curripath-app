@@ -102,6 +102,7 @@ def _curriculum_to_detail(
             ElectiveGroupOut(
                 group_id=g.group_id,
                 required_count=g.required_count,
+                required_credits=g.required_credits,
                 name=g.name,
             )
             for g in cur.elective_groups
@@ -112,9 +113,12 @@ def _curriculum_to_detail(
 
 
 def _credits_to_graduate(cur: Curriculum) -> int:
-    """Mandatory courses plus the required number of electives of each group, the lightest ones."""
+    """Mandatory courses plus the quota of each group (for a number of courses, the lightest ones)."""
     total: int = sum(c.credits for c in cur.courses if c.elective_group is None)
     for group in cur.elective_groups:
+        if group.required_credits is not None:
+            total += group.required_credits
+            continue
         options = sorted(c.credits for c in cur.courses if c.elective_group == group.group_id)
         total += sum(options[: group.required_count])
     return total

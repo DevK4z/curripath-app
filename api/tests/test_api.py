@@ -42,6 +42,8 @@ def test_health_and_seeded_curricula(client: TestClient) -> None:
     assert body["id"] == "vju_cse"
     assert len(body["courses"]) >= 40
     assert len(body["elective_groups"]) >= 2
+    quotas = {g["group_id"]: (g["required_count"], g["required_credits"]) for g in body["elective_groups"]}
+    assert quotas["CHUYEN_SAU"] == (0, 21) and quotas["THE_KY_21"] == (2, None)
 
 
 def test_ephemeral_validate_cycle_and_malformed_csv(client: TestClient) -> None:
@@ -212,7 +214,7 @@ def test_hasse_schedule_electives_impact_and_pdf_export(client: TestClient) -> N
         "/api/v1/curricula/vju_cse/impact",
         json={
             "baseline_semesters": s_data["semesters"],
-            "failed_courses": ["AET2014"],
+            "failed_courses": ["VJU2030"],
             "max_courses": 7,
             "max_credits": 22,
             "start_term_parity": "odd",
@@ -224,7 +226,7 @@ def test_hasse_schedule_electives_impact_and_pdf_export(client: TestClient) -> N
     )
     assert i_res.status_code == 200
     i_data = i_res.json()
-    assert i_data["fail_term"] == 1
+    assert "VJU2030" in s_data["semesters"][i_data["fail_term"] - 1]
     assert i_data["delay_semesters"] >= 1
     assert len(i_data["affected_courses"]) >= 1
 

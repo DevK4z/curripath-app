@@ -47,9 +47,17 @@ test('a schedule goes stale when the transcript or limits change, not when the o
 
 test('"done through term n" takes only as many electives as each group requires', () => {
   const courses = [course('C', 3), course('E1', 2, 'G'), course('E2', 2, 'G'), course('A', 1), course('N', null)];
-  const groups = [{ group_id: 'G', required_count: 1, name: '' }];
+  const groups = [{ group_id: 'G', required_count: 1, required_credits: null, name: '' }];
   assert.deepEqual(coursesThroughTerm(courses, groups, 2), ['A', 'E1']);
   assert.deepEqual(coursesThroughTerm(courses, groups, 3), ['A', 'E1', 'C']);
+});
+
+test('a group counted in credits fills up to its credits', () => {
+  const courses = ['E1', 'E2', 'E3'].map((code) => ({ ...course(code, 1, 'G'), credits: 2 }));
+  const quota = (credits: number) => [{ group_id: 'G', required_count: 0, required_credits: credits, name: '' }];
+  assert.deepEqual(coursesThroughTerm(courses, quota(4), 1), ['E1', 'E2']);
+  assert.deepEqual(coursesThroughTerm(courses, quota(5), 1), ['E1', 'E2', 'E3']);
+  assert.deepEqual(coursesThroughTerm(courses, quota(0), 1), []);
 });
 
 test('the sample file has the same columns as the shipped curricula', () => {

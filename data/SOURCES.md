@@ -4,7 +4,7 @@ Bốn chương trình của ba trường, chép từ văn bản do chính trư�
 
 | Tệp | Chương trình | Văn bản gốc | Tín chỉ | Môn trong CSV | Thời gian |
 |---|---|---|---:|---:|---|
-| `vju_cse.csv` | Khoa học và Kỹ thuật máy tính (BCSE), Trường ĐH Việt Nhật – ĐHQGHN | [Quyết định 1486/QĐ-ĐHVN ngày 29/12/2023](https://cdn.vju.ac.vn/api/v1/public/wp/2025/02/1486_Ban-hanh-CTDT-Khoa-hoc-va-Ky-thuat-may-tinh-dieu-chinh-2-16.pdf) (bản quét) | 152 | 107 | 4 năm |
+| `vju_cse.csv` | Khoa học và Kỹ thuật máy tính (BCSE), Trường ĐH Việt Nhật – ĐHQGHN | [Quyết định 1486/QĐ-ĐHVN ngày 29/12/2023](https://cdn.vju.ac.vn/api/v1/public/wp/2025/02/1486_Ban-hanh-CTDT-Khoa-hoc-va-Ky-thuat-may-tinh-dieu-chinh-2-16.pdf) (bản quét) | 152 | 111 | 4 năm |
 | `vju_emjm.csv` | Cơ điện tử thông minh và sản xuất theo phương thức Nhật Bản (MJM), bậc kỹ sư, hướng *Hệ thống cơ điện tử thông minh*, Trường ĐH Việt Nhật – ĐHQGHN | [Quyết định 493 năm 2023](https://cdn.vju.ac.vn/api/v1/public/wp/2025/02/Signed.493_Quyet-dinh-ban-hanh-CTDT-MJM-2-21.pdf) (bản quét) | 166 | 97 | 4,5 năm |
 | `uet_cs.csv` | Khoa học máy tính, Trường ĐH Công nghệ – ĐHQGHN | [Trang chương trình đào tạo, đăng ngày 17/01/2024](https://uet.edu.vn/chuong-trinh-dao-tao-nganh-khoa-hoc-may-tinh-21/) | 136 | 69 | 4 năm (trang không ghi; lấy theo thời gian chuẩn bậc cử nhân) |
 | `hust_it1.csv` | Khoa học máy tính (IT1), khóa K70, Trường CNTT&TT – ĐH Bách khoa Hà Nội | [Chương trình K70, bản 28/03/2025](https://soict.hust.edu.vn/wp-content/uploads/CTDT-CN.KHMT-K70-V2025.03.28.pdf) | 136 | 63 | 4 năm |
@@ -31,19 +31,24 @@ Giáo dục thể chất, quốc phòng – an ninh và (ở ĐHQGHN) kỹ năng
 
 ## Chỗ mô hình khác văn bản
 
-Mô hình của đề tài đếm nhóm tự chọn theo **số môn** ($m_j$), còn các trường quy định theo **số tín chỉ**. Số môn được đặt sao cho mọi cách chọn đều đủ tín chỉ.
+Các trường quy định khối tự chọn theo **số tín chỉ**. Tệp CSV khai báo định mức của mỗi nhóm bằng một trong hai cột:
+
+- `elective_credits`: số tín chỉ tối thiểu phải đạt. Dùng khi các môn trong nhóm có số tín chỉ khác nhau (BCSE: `LINH_VUC`, `CHUYEN_SAU`; UET: `CHUYEN_SAU`, `BO_TRO`).
+- `elective_required`: số môn phải học ($m_j$). Dùng cho các nhóm của HUST, MJM và hai nhóm còn lại của BCSE. Khi mọi môn trong nhóm có cùng số tín chỉ thì đếm môn và đếm tín chỉ là như nhau; riêng hai nhóm `LINH_VUC` và `THE_KY_21` của MJM thì không (xem dưới).
 
 **VJU BCSE**
 - Khối thế kỷ 21: văn bản yêu cầu 4 tín chỉ từ ít nhất 2 trong 5 nhóm nhỏ. Tệp chỉ yêu cầu 2 môn, không kiểm tra điều kiện "2 nhóm".
-- Tự chọn ngành: 21 tín chỉ, đặt thành 7 môn 3 tín chỉ. Bốn môn 2 tín chỉ (JPS3036, JPS3038, CSE3071, CSE3072) không đưa vào, vì 7 môn có thể không đủ 21 tín chỉ.
-- INE2004 có 4 tín chỉ; chọn môn này thì tổng vượt 152.
+- Tự chọn ngành (mục V.2, 21/86 tín chỉ): đủ 30 môn của văn bản, gồm 26 môn 3 tín chỉ và 4 môn 2 tín chỉ (JPS3036, JPS3038, CSE3071, CSE3072). Trước bản 1.1 nhóm này được đếm thành 7 môn, nên bốn môn 2 tín chỉ phải bỏ ra.
+- Khối lĩnh vực: 4/22 tín chỉ. INE2004 có 4 tín chỉ nên một mình môn này đủ định mức.
 
 **VJU MJM**
+- `LINH_VUC` và `THE_KY_21` yêu cầu 6 tín chỉ mỗi nhóm nhưng tệp vẫn đếm 3 môn. Mọi cách chọn 3 môn đều đủ 6 tín chỉ, nhưng chọn môn 3 hoặc 4 tín chỉ (mỗi nhóm có hai môn như vậy) thì tổng vượt 166. Chuyển sang `elective_credits` cần đối chiếu lại điều kiện chọn trong Quyết định 493.
 - Văn bản cho chọn trọn một mô-đun. Tệp cố định hướng *Hệ thống cơ điện tử thông minh*, nên các môn của mô-đun đó thành bắt buộc.
 - Một số điều kiện trỏ tới mã không có trong khung (VJU2003, VJU2004, AET2014) và bị bỏ. Điều kiện MJM3011 của Sức bền vật liệu được hiểu là Cơ học kỹ thuật (MJM3012) và ghi ở `derived_prereqs`.
 - AET2013 cần "VJU2004 hoặc CSE3004": dùng CSE3004, môn bắt buộc của chương trình.
 
 **UET CS**
+- Tự chọn chuyên sâu: 21 tín chỉ, gồm các môn 3 và 4 tín chỉ. Tự chọn bổ trợ: 5 tín chỉ, gồm một môn 2 tín chỉ (UET1002) và các môn 3 tín chỉ.
 - "Chọn INT3131 hoặc INT3132" gộp thành một dòng INT3131, vì hai môn có cùng tín chỉ và cùng điều kiện, và khóa luận nhận môn nào cũng được.
 - INT3416 là điều kiện của INT3137 và INT3419 nhưng không có trong danh sách, nên bị bỏ. Phương án thay thế khóa luận không được mô hình hóa.
 
