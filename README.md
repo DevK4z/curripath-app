@@ -143,6 +143,17 @@ Thời gian đo trên macOS arm64, Python 3.12. Cách đo và số liệu đầy
 - Dữ liệu được chép từ văn bản công khai và có thể sai sót; văn bản của trường là căn cứ chính thức.
 - Thẻ kỹ năng do dự án tự gán, còn xác suất trượt môn do người dùng giả định.
 
+## Thành viên
+
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/DevK4z"><img src="https://github.com/DevK4z.png?size=96" width="64" alt=""><br>DevK4z</a></td>
+    <td align="center"><a href="https://github.com/AlexVN-dev"><img src="https://github.com/AlexVN-dev.png?size=96" width="64" alt=""><br>AlexVN-dev</a></td>
+    <td align="center"><a href="https://github.com/minttk"><img src="https://github.com/minttk.png?size=96" width="64" alt=""><br>minttk</a></td>
+    <td align="center"><a href="https://github.com/NguyenHienn2705"><img src="https://github.com/NguyenHienn2705.png?size=96" width="64" alt=""><br>NguyenHienn2705</a></td>
+  </tr>
+</table>
+
 ## Đóng góp
 
 Tạo nhánh từ `main`, chạy các kiểm thử ở trên rồi mở pull request. Mỗi pull request cần CI đạt và ít nhất một thành viên khác duyệt.
