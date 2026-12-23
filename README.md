@@ -24,7 +24,7 @@ Tách ra từ [CodeLens](https://github.com/DevK4z/codelens), giữ nguyên lị
 | [`api/`](api/) | `curripath_api`: FastAPI, tài khoản, lưu lộ trình, xuất PDF |
 | [`frontend/`](frontend/) | React + Vite; giao diện ở `frontend/src/curripath/` |
 | [`data/`](data/) | 4 CTĐT thật; nguồn: [`data/SOURCES.md`](data/SOURCES.md) |
-| [`lean/`](lean/) | Chứng minh Lean 4: có thứ tự tô-pô ⇔ không chu trình |
+| [`lean/`](lean/) | Chứng minh Lean 4: có thứ tự tô-pô ⇔ không chu trình (T1); số kỳ ≥ độ dài đường đi dài nhất (T2, cận dưới) |
 | [`benchmarks/`](benchmarks/) | Thực nghiệm N1–N3 và kết quả |
 | [`docs/`](docs/) | [`math-notes.md`](docs/math-notes.md), [`chung-minh.md`](docs/chung-minh.md) (T1–T7) |
 
