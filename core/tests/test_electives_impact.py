@@ -768,7 +768,7 @@ def test_rank_failure_risks_descending_ties_and_mixed_delays() -> None:
     baseline = schedule_branch_and_bound(cur, constraints)
     ranking = rank_failure_risks(cur, baseline, constraints)
     assert [(i.code, i.delay_semesters, i.earliest_term) for i in ranking.items] == [
-        ("C", 1, 2), ("B", 1, 1), ("A", 1, 1), ("D", 0, 1),
+        ("A", 1, 1), ("B", 1, 1), ("C", 1, 2), ("D", 0, 1),
     ]
     assert (ranking.delayed_courses, ranking.total_courses, ranking.max_delay) == (3, 4, 1)
     assert all(i.impact.new_schedule.algorithm == "list_heuristic" for i in ranking.items)

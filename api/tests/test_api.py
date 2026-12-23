@@ -435,9 +435,8 @@ def test_rank_all_failure_impacts_endpoint(client: TestClient) -> None:
     assert data["items"] == sorted(
         data["items"],
         key=lambda item: (
-            item["delay_semesters"], item["shifted_count"], item["earliest_term"], item["code"],
+            -item["delay_semesters"], -item["shifted_count"], item["earliest_term"], item["code"],
         ),
-        reverse=True,
     )
     for item in data["items"]:
         impact = item["impact"]

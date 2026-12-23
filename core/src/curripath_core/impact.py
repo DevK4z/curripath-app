@@ -196,6 +196,8 @@ def rank_failure_risks(
 ) -> FailureRiskRanking:
     """Simulate failing each not-yet-passed baseline course and rank its downstream impact.
 
+    Longest delay first, then most shifted courses; ties go to the earlier term, then code.
+
     The default list heuristic keeps a full-curriculum scan inexpensive. Exact search can
     be requested explicitly; its time limit applies independently to each course.
     """
@@ -232,12 +234,11 @@ def rank_failure_risks(
 
     ranked.sort(
         key=lambda item: (
-            item.delay_semesters,
-            item.shifted_count,
+            -item.delay_semesters,
+            -item.shifted_count,
             item.earliest_term,
             item.code,
         ),
-        reverse=True,
     )
     return FailureRiskRanking(
         total_courses=len(ranked),
