@@ -98,7 +98,8 @@ Mọi bộ giải tối ưu (`ScheduleResult`, `SkillCoverResult`) đều trả 
 - **Đã cài đặt:** `F1–F6`, `T1–T7`, `N1–N3`, `M1–M7`, `R1–R9` (`curripath_core` thuần Python không gọi bộ giải ngoài, FastAPI + SQLite + phân quyền + PDF tiếng Việt, giao diện React + Cytoscape.js, Docker Compose, GitHub Actions), và nhập bảng điểm từ CSV/Excel.
 - **Mức kiểm chứng:** T1 và chiều cận dưới của T2 có chứng minh máy kiểm bằng Lean 4 không `sorry`. T2 (đầy đủ) đến T7 có chứng minh viết tay trong [`chung-minh.md`](chung-minh.md). Cài đặt được đối chiếu với CP-SAT và NetworkX bằng kiểm thử; kiểm thử không thay cho chứng minh chương trình đúng.
 - **Giới hạn của mô hình dữ liệu:** mỗi nhóm tự chọn đếm theo **số môn**, không đếm theo tín chỉ; điều kiện "môn A hoặc môn B" và "chọn trọn một mô-đun" chưa biểu diễn trực tiếp được. Cách xử lý ở từng chương trình ghi trong [`SOURCES.md`](../data/SOURCES.md).
-- **Ngoài phạm vi v1.0 (hướng mở rộng tương lai):** Quy hoạch động ngẫu nhiên MDP mô hình hóa xác suất trượt môn, biên Pareto đa mục tiêu (số kỳ vs độ đồng đều tải tín chỉ).
+- **Hướng mở rộng 1 (sau v1.0):** lập lộ trình dưới bất định bằng MDP và Monte Carlo, xem [mục riêng](#hướng-mở-rộng-1-lập-lộ-trình-dưới-bất-định-mdp-monte-carlo).
+- **Ngoài phạm vi (hướng mở rộng tương lai):** biên Pareto đa mục tiêu (số kỳ vs độ đồng đều tải tín chỉ).
 
 ---
 
@@ -198,6 +199,32 @@ R. M. Karp (1972), *Reducibility among combinatorial problems* ·
 U. Feige (1998), *A threshold of ln n for approximating set cover*, J. ACM 45(4) ·
 L. Trevisan (2001), *Non-approximability results for optimization problems on bounded degree instances*, STOC ·
 I. Dinur, D. Steurer (2014), *Analytical approach to parallel repetition*, STOC.
+
+---
+
+## Hướng mở rộng 1: Lập lộ trình dưới bất định (MDP, Monte Carlo)
+
+Mã nguồn: [`mdp.py`](../core/src/curripath_core/mdp.py). Kiểm thử: [`test_mdp.py`](../core/tests/test_mdp.py).
+
+**Mô hình.** Tập môn $C'$ cố định. Mỗi lần học, môn $c$ trượt với xác suất $p_c\in[0,1)$, độc lập với mọi môn và mọi lần học khác, và phải học lại đến khi qua. Trạng thái là tập môn đã qua $S\subseteq C'$; hành động $A$ là một tập môn đủ điều kiện, trong giới hạn $k$ môn và $L$ tín chỉ. Mỗi kỳ tốn chi phí 1. $V(S)$ là kỳ vọng nhỏ nhất của số kỳ còn lại, $V(C')=0$ và $\mathbb E[H^*]=V(\emptyset)$.
+
+**Phương trình Bellman.** Đặt $q_A=\prod_{c\in A}p_c$ là xác suất trượt hết. Với một hành động $A\ne\emptyset$ cố định:
+
+$$V=1+\sum_{\emptyset\ne P\subseteq A}\Pr(P\mid A)\,V(S\cup P)+q_A V
+\quad\Longrightarrow\quad
+V(S)=\min_A\frac{1+\sum_{\emptyset\ne P\subseteq A}\Pr(P\mid A)\,V(S\cup P)}{1-q_A}.$$
+
+Số 1 nằm **trong** tử số, vì kỳ trượt hết cũng tốn một kỳ. Với một môn, công thức cho $1/(1-p)$, đúng kỳ vọng của phân phối hình học. Vế phải chỉ dùng các tập lớn hơn $S$, nên tính ngược theo kích thước $S$ là đủ.
+
+**Kỳ lẻ/chẵn.** Khi có môn chỉ mở một loại kỳ, trạng thái là $(S,\text{loại kỳ})$. Trượt hết ở kỳ lẻ dẫn tới cùng $S$ ở kỳ chẵn và ngược lại, nên mỗi $S$ có hai phương trình phụ thuộc nhau; chúng được giải bằng lặp chính sách.
+
+**Mệnh đề.** (a) $S\subseteq S'\Rightarrow V(S')\le V(S)$. (b) Chỉ cần xét các hành động cực đại. (c) $\mathbb E[H^*]$ không giảm khi tăng bất kỳ $p_c$ nào.
+
+*Chứng minh.* (a) Từ $S'$, làm theo chính sách tối ưu của $S$ và bỏ qua các môn đã qua (coi như kết quả của chúng được rút ngẫu nhiên). Hành động vẫn hợp lệ vì điều kiện đã qua ở $S$ cũng đã qua ở $S'$, và không chậm hơn. (b) Cho $A\subseteq B$ cùng hợp lệ và dùng chung kết quả thi cho các môn trong $A$: $B$ luôn dẫn tới tập chứa tập mà $A$ dẫn tới, nên theo (a) $B$ không kém hơn. (c) Với $p\le p'$, sinh viên ở mô hình $p$ có thể coi mỗi lần qua môn là "trượt" với xác suất $(p'_c-p_c)/(1-p_c)$. Khi đó kết quả có phân phối đúng như mô hình $p'$, nên chính sách tối ưu của $p'$ đạt cùng kỳ vọng ở mô hình $p$; học lại môn đã qua không bao giờ cần thiết. ∎
+
+**Quy mô.** Có tới $2^{|C'|}$ trạng thái, nên `solve_mdp_exact` chỉ nhận $|C'|\le12$. Với CTĐT đầy đủ, `simulate_mdp_monte_carlo` chạy $N$ kịch bản (mặc định 1.000, seed cố định) và xếp lại phần còn lại sau mỗi kỳ bằng heuristic đường dài nhất. Heuristic là một chính sách hợp lệ nhưng không chắc tối ưu, nên $\mathbb E[H]\ge\mathbb E[H^*]$. Khoảng tin cậy $\bar H\pm1{,}96\,s/\sqrt N$ là của **kỳ vọng**, không phải khoảng dự đoán cho một sinh viên.
+
+**Giới hạn của mô hình.** Xác suất trượt là giả định do người dùng đặt; chưa có dữ liệu để ước lượng. Môn tự chọn bị trượt phải học lại, không được đổi môn khác. Giả thiết độc lập bỏ qua việc sinh viên yếu thường trượt nhiều môn cùng lúc.
 
 ---
 

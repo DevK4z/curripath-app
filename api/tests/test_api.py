@@ -324,3 +324,42 @@ def test_exact_skill_cover_is_the_integer_program(client: TestClient) -> None:
     exact = res.json()["exact"]
     assert exact["algorithm"] == "ilp" and exact["status"] == "optimal"
     assert exact["lp_bound"] <= exact["total_credits"] == exact["lb"]
+
+
+def test_uncertainty_monte_carlo_and_exact_mdp(client: TestClient) -> None:
+    url = "/api/v1/curricula/vju_cse/uncertainty"
+    body = {"fail_probs": {"VJU2030": 0.4}, "default_fail_prob": 0.1, "runs": 200}
+    res = client.post(url, json=body)
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data["policy"] == "list_heuristic" and data["exact_expected_semesters"] is None
+    assert data["no_failure_semesters"] == 8
+    assert data["ci_low"] < data["expected_semesters"] < data["ci_high"]
+    assert sum(d["probability"] for d in data["distribution"]) == pytest.approx(1)
+    again = client.post(url, json=body).json()
+    assert again["distribution"] == data["distribution"]
+
+    # A small set of courses is solved exactly: one course is a geometric distribution.
+    small = client.post(url, json={"courses": ["AET2014"], "fail_probs": {"AET2014": 0.5}, "runs": 5000}).json()
+    assert small["policy"] == "mdp_exact" and small["course_count"] == 1
+    assert small["exact_expected_semesters"] == pytest.approx(2)
+    assert small["expected_semesters"] == pytest.approx(2, abs=0.1)
+
+    custom = {"custom_csv": "code,name,credits,prereqs\nA,Môn A,3,\nB,Môn B,3,A\n", "passed": ["A"]}
+    assert client.post("/api/v1/curricula/custom/uncertainty", json=custom).json()["expected_semesters"] == 1
+
+
+def test_uncertainty_rejects_bad_input(client: TestClient) -> None:
+    url = "/api/v1/curricula/vju_cse/uncertainty"
+    for bad in (
+        {"fail_probs": {"AET2014": 1.0}},
+        {"default_fail_prob": -0.1},
+        {"runs": 10},
+        {"fail_probs": {"ZZZ": 0.1}},
+        {"courses": ["CSE3034"]},  # its prerequisite is neither passed nor planned
+        {"max_credits": 1},
+    ):
+        assert client.post(url, json=bad).status_code == 422, bad
+    cycle = {"custom_csv": "code,name,credits,prereqs\nA,Môn A,3,B\nB,Môn B,3,A\n"}
+    assert client.post(url, json=cycle).status_code == 422
+    assert client.post("/api/v1/curricula/nope/uncertainty", json={}).status_code == 404
