@@ -29,6 +29,8 @@ assert "curripath_api.pdf_export" not in sys.modules and "reportlab" not in sys.
 status, _, out = call("POST", "/api/v1/curricula/vju_cse/schedule", {"algorithm": "list_heuristic"})
 semesters = json.loads(out)["semesters"]
 assert status == 200 and semesters
+status, _, out = call("POST", "/api/v1/curricula/vju_cse/uncertainty", {"default_fail_prob": 0.1, "runs": 100})
+assert status == 200 and json.loads(out)["expected_semesters"] > 8, out
 status, _, out = call("POST", "/api/v1/auth/login", {"username": "student", "password": "student123"})
 assert status == 200, out
 token = json.loads(out)["access_token"]
