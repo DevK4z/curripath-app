@@ -121,7 +121,58 @@ theorem hasTopoOrder_iff_acyclic {n : Nat} (G : Fin n → Fin n → Bool) :
 
 ---
 
-## M7. Tổng hợp Kết quả Thực nghiệm & Chất lượng Kiểm thử (N1–N3, R3, R8)
+## M7. Cận dưới và Độ khó
+
+Quy ước như [`chung-minh.md`](chung-minh.md): $C'$ là tập môn phải học, $n=|C'|$, $\ell$ là số đỉnh của đường đi dài nhất, $T^*$ là số học kỳ tối ưu.
+
+### 1. Cận dưới $\Omega(|V|+|E|)$: Kahn, DFS, Tarjan và DP đường dài nhất tối ưu tiệm cận
+
+**Mệnh đề.** Đồ thị $G=(V,E)$ cho bằng danh sách kề, không cho trước $|E|$. Mọi thuật toán đúng để kiểm tra chu trình, sắp xếp tô pô, hoặc tính lịch ngắn nhất khi $k=L=\infty$ phải đọc mọi danh sách kề và mọi cạnh khi đầu vào là DAG. Do đó thời gian là $\Omega(|V|+|E|)$.
+
+*Chứng minh.* Xét một DAG $G$ và giả sử thuật toán dừng mà chưa đọc hết. Nếu còn một cạnh $(u,v)$ chưa đọc, thay cạnh đó bằng khuyên $(u,u)$. Nếu còn danh sách kề của đỉnh $u$ chưa đọc đến cuối, thêm khuyên $(u,u)$ vào phần chưa đọc. Đồ thị mới $G'$ có chu trình, nhưng thuật toán đọc đúng những dữ liệu như trước nên trả lời như trên $G$: "không có chu trình", một thứ tự tô pô, hoặc một lịch. Cả ba đều sai với $G'$, vì $G'$ không có thứ tự tô pô (Định lý 1) và không có lịch hợp lệ. Vậy phải đọc đủ $|V|$ danh sách và $|E|$ cạnh. ∎
+
+**Hệ quả.** Các thuật toán sau chạy trong $O(|V|+|E|)$, khớp cận dưới, nên là $\Theta(|V|+|E|)$ và **tối ưu tiệm cận**:
+
+- Kahn (`topo_sort_kahn`) và DFS (`find_cycle`, `topo_sort_dfs`);
+- kiểm tra chu trình bằng Tarjan SCC (`tarjan_scc`, `find_mixed_cycle`);
+- quy hoạch động đường dài nhất trong `schedule_unbounded`, tính trên tập $C'$ đã xác định. Bước chọn môn tự chọn trước đó không nằm trong khẳng định này.
+
+### 2. Cận dưới số học kỳ
+
+Với $\lambda(v)$ là số đỉnh của đường đi dài nhất bắt đầu từ $v$ và $N_{\ge i}=|\{v\in C':\lambda(v)\ge i\}|$, Mệnh đề 4 trong [`chung-minh.md`](chung-minh.md) chứng minh:
+
+$$T^*\ \ge\ \max\left(\ell,\ \lceil |C'|/k\rceil\right),\qquad T^*\ \ge\ (i-1)+\lceil N_{\ge i}/k\rceil\quad\text{với mọi } 1\le i\le\ell.$$
+
+- Cận thứ hai bao gồm cận thứ nhất: $i=1$ cho $\lceil |C'|/k\rceil$, $i=\ell$ cho ít nhất $\ell$.
+- Trên rừng in-tree, giá trị lớn nhất theo $i$ của cận thứ hai **bằng đúng** $T^*$, và thuật toán Hu (1961) đạt được nó (Định lý 6). Rừng out-tree đưa về in-tree bằng cách đảo chiều cạnh, khi đó $\lambda$ tính trên đồ thị đảo.
+- Trên DAG tổng quát cận có thể nhỏ hơn $T^*$, nên nhánh cận vẫn phải tìm kiếm. Khi có trần tín chỉ $L$, Mệnh đề 4′ (cận môn nặng) cho cận chặt hơn.
+
+### 3. Tính NP-khó và giới hạn xấp xỉ
+
+**Lập lịch.** $P\mid\text{prec},p_j=1\mid C_{\max}$ là **NP-khó** khi $k$ thuộc dữ liệu vào (Ullman 1975). Bài toán F3 chứa nó như trường hợp riêng ($L$ đủ lớn, không có chẵn/lẻ, song hành, tự chọn), nên cũng NP-khó. Với $k=2$, Coffman–Graham giải tối ưu trong thời gian đa thức.
+
+**Phủ kỹ năng.** Weighted Set Cover là **NP-khó** (Karp 1972), kể cả khi mọi trọng số bằng nhau. Với $U$ là tập kỹ năng cần phủ và $d=\max_c|K(c)\cap U|$:
+
+| Kết quả | Không có thuật toán đa thức đạt tỷ số | Giả thiết |
+|---|---|---|
+| Feige (1998) | $(1-\varepsilon)\ln\|U\|$, với mọi $\varepsilon>0$ cố định | $\mathrm{NP}\not\subseteq\mathrm{DTIME}(n^{O(\log\log n)})$ |
+| Dinur–Steurer (2014) | $(1-\varepsilon)\ln\|U\|$, với mọi $\varepsilon>0$ cố định | $\mathrm P\ne\mathrm{NP}$ |
+| Trevisan (2001) | $\ln d-O(\ln\ln d)$, khi mỗi tập có không quá $d$ phần tử | $\mathrm P\ne\mathrm{NP}$ |
+
+Tham lam Chvátal đạt $H(d)\le1+\ln d$ (Định lý 7). So với kết quả của Trevisan, $H(d)$ chỉ hơn cận dưới một lượng $O(\ln\ln d)$, tức $H(d)=(1+o(1))\ln d$ khi $d\to\infty$. Vì vậy tham lam **tối ưu tiệm cận về tỷ số xấp xỉ** nếu $\mathrm P\ne\mathrm{NP}$.
+
+**Hệ quả thiết kế.** Không thể hứa vừa tối ưu vừa chạy trong thời gian đa thức. Hệ thống dùng heuristic để có nghiệm ngay, nhánh cận và quy hoạch nguyên để chứng nhận tối ưu ở quy mô một CTĐT, và báo $LB$, $UB$, $\text{gap}$ (M4) khi hết thời gian.
+
+**Nguồn:**
+J. D. Ullman (1975), *NP-complete scheduling problems*, J. Comput. Syst. Sci. 10(3) ·
+R. M. Karp (1972), *Reducibility among combinatorial problems* ·
+U. Feige (1998), *A threshold of ln n for approximating set cover*, J. ACM 45(4) ·
+L. Trevisan (2001), *Non-approximability results for optimization problems on bounded degree instances*, STOC ·
+I. Dinur, D. Steurer (2014), *Analytical approach to parallel repetition*, STOC.
+
+---
+
+## Kết quả Thực nghiệm & Chất lượng Kiểm thử (N1–N3, R3, R8)
 
 - **Độ phủ nhánh (Branch Coverage — R3):** `pytest core/tests --cov=curripath_core --cov-branch` đạt **92%** (mỗi mô-đun từ 89%; yêu cầu $\ge 85\%$).
 - **Mutation Testing (`mutmut` trên `graph.py`, đo ở bản v1.0 — R3):** **367 / 414** mutants bị phát hiện (**88.6% kill rate**; 364 killed + 3 timeout).
