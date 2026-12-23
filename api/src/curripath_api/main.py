@@ -18,6 +18,7 @@ from curripath_core import (
     ScheduleConstraints,
     ScheduleResult,
     analyze_failure_impact,
+    rank_failure_risks,
     compute_hasse_layers,
     curriculum_to_csv,
     find_mixed_cycle,
@@ -54,6 +55,9 @@ from .schemas import (
     HealthResponse,
     ImpactRequest,
     ImpactResponse,
+    FailureRiskItemOut,
+    FailureRiskRankingRequest,
+    FailureRiskRankingResponse,
     OfficialComparisonOut,
     ParetoPointOut,
     ParetoRequest,
@@ -700,6 +704,75 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
             ],
             new_schedule=_build_schedule_response(cur, imp.new_schedule),
             warning=imp.warning,
+        )
+
+
+    @app.post(
+        "/api/v1/curricula/{curriculum_id}/impact/rank",
+        response_model=FailureRiskRankingResponse,
+    )
+    def run_impact_rank(curriculum_id: str, body: FailureRiskRankingRequest) -> FailureRiskRankingResponse:
+        cur = _resolve_curriculum(
+            db, curriculum_id, body.custom_csv, body.custom_name, body.custom_institution
+        )
+        constraints = ScheduleConstraints(
+            max_courses=body.max_courses,
+            max_credits=body.max_credits,
+            start_term_parity=body.start_term_parity,
+            forced_courses=frozenset(body.forced_courses),
+            use_parity=body.use_parity,
+            use_coreqs=body.use_coreqs,
+        )
+        baseline = ScheduleResult(
+            status="feasible",
+            semesters=tuple(tuple(semester) for semester in body.baseline_semesters),
+            total_semesters=len(body.baseline_semesters),
+            lb=len(body.baseline_semesters),
+            ub=len(body.baseline_semesters),
+            gap=0.0,
+            runtime_ms=0.0,
+            algorithm="baseline",
+        )
+        try:
+            ranking = rank_failure_risks(
+                cur,
+                baseline,
+                constraints,
+                passed=set(body.passed),
+                algorithm="list_heuristic",
+                time_limit_s=min(body.time_limit_s, 1.0),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
+        items: list[FailureRiskItemOut] = []
+        for item in ranking.items:
+            imp = item.impact
+            items.append(
+                FailureRiskItemOut(
+                    code=item.code,
+                    delay_semesters=item.delay_semesters,
+                    shifted_count=item.shifted_count,
+                    earliest_term=item.earliest_term,
+                    impact=ImpactResponse(
+                        failed_courses=list(imp.failed_courses),
+                        fail_term=imp.fail_term,
+                        baseline_semesters=imp.baseline_semesters,
+                        new_semesters=imp.new_semesters,
+                        delay_semesters=imp.delay_semesters,
+                        affected_courses=[
+                            AffectedCourseOut(code=c, old_term=o, new_term=n)
+                            for c, o, n in imp.affected_courses
+                        ],
+                        new_schedule=_build_schedule_response(cur, imp.new_schedule),
+                        warning=imp.warning,
+                    ),
+                )
+            )
+        return FailureRiskRankingResponse(
+            total_courses=ranking.total_courses,
+            delayed_courses=ranking.delayed_courses,
+            max_delay=ranking.max_delay,
+            items=items,
         )
 
     # --- Extension 1: Planning Under Uncertainty (MDP / Monte Carlo) ---

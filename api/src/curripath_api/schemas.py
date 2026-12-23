@@ -254,6 +254,36 @@ class ImpactResponse(BaseModel):
     warning: str | None = None
 
 
+class FailureRiskRankingRequest(BaseModel):
+    baseline_semesters: list[list[str]]
+    max_courses: int | None = Field(default=7, ge=1, le=30)
+    max_credits: int | None = Field(default=22, ge=1, le=60)
+    start_term_parity: Literal["odd", "even"] = "odd"
+    use_parity: bool = True
+    use_coreqs: bool = True
+    forced_courses: list[str] = Field(default_factory=list)
+    passed: list[str] = Field(default_factory=list)
+    time_limit_s: float = Field(default=1.0, ge=0.2, le=1.0)
+    custom_csv: str | None = None
+    custom_name: str = "CTĐT tải lên"
+    custom_institution: str = ""
+
+
+class FailureRiskItemOut(BaseModel):
+    code: str
+    delay_semesters: int
+    shifted_count: int
+    earliest_term: int
+    impact: ImpactResponse
+
+
+class FailureRiskRankingResponse(BaseModel):
+    total_courses: int
+    delayed_courses: int
+    max_delay: int
+    items: list[FailureRiskItemOut]
+
+
 class UncertaintyRequest(BaseModel):
     """`courses` is the set to pass (C'); without it the server picks the electives itself."""
 
