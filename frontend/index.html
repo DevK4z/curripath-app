@@ -1,11 +1,20 @@
 <!DOCTYPE html>
-<html lang="vi" class="dark">
+<html lang="vi">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CurriPath — Lập lộ trình CTĐT</title>
+    <title>CurriPath: lập lộ trình học đại học</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b4d3b'/%3E%3Cg fill='%23f4cf5a' stroke='%23f4cf5a' stroke-width='1.8'%3E%3Cpath d='M16 7 8 16l8 9 8-9z' fill='none'/%3E%3Ccircle cx='16' cy='7' r='2.6'/%3E%3Ccircle cx='8' cy='16' r='2.6'/%3E%3Ccircle cx='24' cy='16' r='2.6'/%3E%3Ccircle cx='16' cy='25' r='2.6'/%3E%3C/g%3E%3C/svg%3E" />
+    <script>
+      // Chọn giao diện trước khi vẽ trang để không bị nháy màu.
+      try {
+        var saved = localStorage.getItem('theme');
+        document.documentElement.className =
+          saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (e) { document.documentElement.className = 'light'; }
+    </script>
   </head>
-  <body class="bg-[var(--bg-primary)] text-[var(--text-primary)]">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

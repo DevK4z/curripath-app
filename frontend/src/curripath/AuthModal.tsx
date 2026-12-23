@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, GitBranch, Info, ShieldCheck, User, X } from 'lucide-react';
+import { Eye, EyeOff, X } from 'lucide-react';
+import { Note } from '../components/Note';
 import { apiClient, formatApiError, type TokenResponse } from './client';
 
 interface AuthModalProps {
@@ -51,75 +52,47 @@ export function AuthModal({ open, inBrowser, onClose, onAuthenticated }: AuthMod
 
   return (
     <div
-      className="cp-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4"
+      className="scrim"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="cp-auth-title"
+      aria-labelledby="auth-title"
       onClick={(e) => {
         if (e.target === e.currentTarget && !loading) onClose();
       }}
     >
-      <div className="cp-scale-in w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--bg-panel)] p-6 shadow-2xl">
-        <div className="flex items-start justify-between gap-3 mb-5">
-          <div className="flex items-start gap-3">
-            <div className="cp-brand-mark mt-0.5" aria-hidden="true">
-              <GitBranch size={17} strokeWidth={2.4} />
-            </div>
-            <div>
-              <h2 id="cp-auth-title" className="text-base font-bold text-[var(--text-primary)]">
-                {mode === 'login' ? 'Đăng nhập CurriPath' : 'Tạo tài khoản Sinh viên'}
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
-                Lưu bảng điểm, lộ trình học tập cá nhân hoặc quản lý danh mục CTĐT.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={loading}
-            className="cp-btn-secondary w-8 h-8 p-0 shrink-0"
-            aria-label="Đóng"
-          >
-            <X size={15} />
+      <div className="dialog">
+        <div className="flex items-start justify-between gap-3">
+          <h2 id="auth-title" className="headline">{mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}</h2>
+          <button type="button" onClick={onClose} disabled={loading} className="icon-btn" aria-label="Đóng">
+            <X size={18} />
           </button>
         </div>
-
-        <div className="cp-segment mb-4 w-full grid grid-cols-2">
+        <p className="muted mt-1 mb-5">
+          Để lưu nhiều lộ trình và mở lại sau.{' '}
+          {mode === 'login' ? 'Chưa có tài khoản?' : 'Đã có tài khoản?'}{' '}
           <button
             type="button"
-            aria-pressed={mode === 'login'}
+            className="link text-[length:inherit]"
             onClick={() => {
-              setMode('login');
+              setMode(mode === 'login' ? 'register' : 'login');
               setError(null);
             }}
           >
-            Đăng nhập
+            {mode === 'login' ? 'Đăng ký' : 'Quay lại đăng nhập'}
           </button>
-          <button
-            type="button"
-            aria-pressed={mode === 'register'}
-            onClick={() => {
-              setMode('register');
-              setError(null);
-            }}
-          >
-            Đăng ký (Sinh viên)
-          </button>
-        </div>
+        </p>
 
         {inBrowser && (
-          <div className="notice-amber rounded-xl px-3 py-2.5 mb-4 text-xs flex items-start gap-2 leading-relaxed">
-            <Info size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
-            <span>
-              Đang chạy cục bộ: tài khoản và lộ trình chỉ lưu trong trình duyệt này. Vui lòng không dùng mật khẩu thật.
-            </span>
+          <div className="mb-4">
+            <Note kind="warn">
+              Tài khoản và lộ trình chỉ lưu trong trình duyệt này. Đừng dùng mật khẩu thật của bạn.
+            </Note>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--text-primary)]">
-            <span>Tên đăng nhập</span>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5 font-medium">
+            Tên đăng nhập
             <input
               type="text"
               required
@@ -128,14 +101,14 @@ export function AuthModal({ open, inBrowser, onClose, onAuthenticated }: AuthMod
               minLength={3}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="vd: student hoặc staff"
-              className="cp-input h-10 text-sm px-3"
+              className="field h-10"
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-[var(--text-primary)]">
-            <span>Mật khẩu</span>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="auth-password" className="font-medium">Mật khẩu</label>
             <div className="relative">
               <input
+                id="auth-password"
                 type={showPassword ? 'text' : 'password'}
                 required
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
@@ -143,53 +116,34 @@ export function AuthModal({ open, inBrowser, onClose, onAuthenticated }: AuthMod
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Tối thiểu 6 ký tự"
-                className="cp-input h-10 text-sm pl-3 pr-10 w-full"
+                className="field h-10 w-full pr-11"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md grid place-items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                className="icon-btn absolute right-1.5 top-[5px]"
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                tabIndex={-1}
               >
-                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
-          </label>
+          </div>
 
-          {error && (
-            <p className="text-xs rounded-xl border border-red-500/35 bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
+          {error && <Note kind="error">{error}</Note>}
 
-          <button type="submit" disabled={loading} className="cp-btn-primary w-full h-10 text-sm mt-1">
-            {loading ? 'Đang xử lý...' : mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
+          <button type="submit" disabled={loading} className="btn btn-main h-10">
+            {loading ? 'Đang xử lý…' : mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
           </button>
         </form>
 
-        <div className="mt-5 pt-4 border-t border-[var(--border)]">
-          <p className="text-[11px] text-[var(--text-secondary)] mb-2.5 text-center">
-            Hoặc dùng thử nhanh với tài khoản mẫu
-          </p>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void submit('student', 'student123', 'login')}
-              className="cp-btn-secondary h-9 justify-center gap-2"
-            >
-              <User size={14} className="text-emerald-600 dark:text-emerald-400" />
-              <span>Sinh viên</span>
+        <div className="section mt-6 pt-4">
+          <p className="muted small mb-2">Dùng thử bằng tài khoản mẫu, không cần mật khẩu:</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={loading} onClick={() => void submit('student', 'student123', 'login')} className="btn">
+              Sinh viên
             </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void submit('staff', 'staff123', 'login')}
-              className="cp-btn-secondary h-9 justify-center gap-2"
-            >
-              <ShieldCheck size={14} className="text-[var(--accent)]" />
-              <span>Cán bộ đào tạo</span>
+            <button type="button" disabled={loading} onClick={() => void submit('staff', 'staff123', 'login')} className="btn">
+              Cán bộ đào tạo
             </button>
           </div>
         </div>

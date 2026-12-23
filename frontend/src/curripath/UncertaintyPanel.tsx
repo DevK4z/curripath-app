@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, Dices, Loader2, Play, Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { Note } from '../components/Note';
 import {
   apiClient,
   formatApiError,
@@ -98,119 +99,96 @@ export function UncertaintyPanel({ curriculum, baseline, passed, config }: Uncer
   }
 
   return (
-    <section className="cp-card p-4 flex flex-col gap-3" aria-labelledby="uncertainty-title">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="uncertainty-title" className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Dices size={15} className="text-[var(--accent)]" />
-          Mô phỏng rủi ro trượt môn dưới bất định (MDP / Monte Carlo)
-        </h3>
-        <button type="button" disabled={loading} onClick={() => void run()} className="cp-btn-primary h-8.5 px-4">
-          {loading ? <Loader2 size={14} className="animate-spin" /> : <Play size={13} />}
-          <span>{loading ? 'Đang mô phỏng...' : 'Chạy mô phỏng'}</span>
-        </button>
+    <section className="section flex flex-col gap-4" aria-labelledby="uncertainty-title">
+      <div className="prose">
+        <h2 id="uncertainty-title" className="title">Nếu không biết trước sẽ trượt môn nào (MDP, Monte Carlo)</h2>
+        <p className="muted">
+          Xác suất trượt là giả định do bạn đặt, không phải số liệu thống kê. Môn trượt phải học lại cho đến khi qua, và
+          phần còn lại được xếp lại sau mỗi kỳ.
+        </p>
       </div>
-      <p className="text-[11.5px] text-[var(--text-secondary)]">
-        Xác suất trượt là giả định do bạn đặt, không phải số liệu thống kê. Môn trượt phải học lại cho đến khi qua, và
-        phần còn lại được xếp lại sau mỗi kỳ.
-      </p>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        {risks.map((r) => (
-          <span
-            key={r.code}
-            title={names.get(r.code)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] pl-2.5 pr-1.5 py-1"
-          >
-            <span className="font-mono font-semibold text-[11px]">{r.code}</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={r.text}
-              aria-label={`Xác suất trượt ${r.code} (%)`}
-              onChange={(e) =>
-                change(() =>
-                  setRisks((prev) => prev.map((x) => (x.code === r.code ? { ...x, text: e.target.value } : x))),
-                )
-              }
-              className="cp-input cp-num w-12 h-7 px-1 text-center"
-            />
-            <span>%</span>
-            <button
-              type="button"
-              aria-label={`Bỏ ${r.code}`}
-              onClick={() => change(() => setRisks((prev) => prev.filter((x) => x.code !== r.code)))}
-            >
-              <X size={12} />
-            </button>
-          </span>
-        ))}
-        <label className="inline-flex items-center gap-1.5">
-          <Plus size={13} className="text-[var(--text-secondary)]" />
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="sentence">
+          {risks.map((r) => (
+            <span key={r.code} title={names.get(r.code)} className="chip">
+              <span className="code">{r.code}</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={r.text}
+                aria-label={`Xác suất trượt ${r.code} (%)`}
+                onChange={(e) =>
+                  change(() =>
+                    setRisks((prev) => prev.map((x) => (x.code === r.code ? { ...x, text: e.target.value } : x))),
+                  )
+                }
+                className="field field-num h-7"
+              />
+              %
+              <button
+                type="button"
+                aria-label={`Bỏ ${r.code}`}
+                onClick={() => change(() => setRisks((prev) => prev.filter((x) => x.code !== r.code)))}
+              >
+                <X size={14} />
+              </button>
+            </span>
+          ))}
           <select
             value=""
             aria-label="Thêm môn khó"
             onChange={(e) => change(() => setRisks((prev) => [...prev, { code: e.target.value, text: '30' }]))}
-            className="cp-select h-8 text-xs max-w-[240px]"
+            className="field w-40"
           >
-            <option value="" disabled>
-              Thêm môn khó…
-            </option>
+            <option value="" disabled>Thêm môn khó…</option>
             {available.map((code) => (
-              <option key={code} value={code}>
-                {code} — {names.get(code) ?? ''}
-              </option>
+              <option key={code} value={code}>{code} {names.get(code) ?? ''}</option>
             ))}
           </select>
-        </label>
-        <label className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-          <span>{risks.length > 0 ? 'Các môn còn lại' : 'Mọi môn'}</span>
+        </div>
+        <label className="sentence">
+          {risks.length > 0 ? 'Các môn còn lại trượt' : 'Mọi môn trượt'}
           <input
             type="text"
             inputMode="decimal"
             value={otherText}
             onChange={(e) => change(() => setOtherText(e.target.value))}
-            className="cp-input cp-num w-12 h-8 px-1 text-center"
+            className="field field-num"
           />
-          <span>%</span>
+          %
         </label>
-        <label className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-          <span>Số kịch bản</span>
+        <label className="sentence">
+          Chạy
           <select
             value={runs}
             aria-label="Số kịch bản mô phỏng"
             onChange={(e) => change(() => setRuns(Number(e.target.value)))}
-            className="cp-select cp-num h-8 text-xs"
+            className="field num"
           >
             {RUN_OPTIONS.map((n) => (
-              <option key={n} value={n}>
-                {n.toLocaleString('vi-VN')}
-              </option>
+              <option key={n} value={n}>{n.toLocaleString('vi-VN')}</option>
             ))}
           </select>
+          kịch bản
         </label>
-        <label className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-          <span>Seed</span>
+        <label className="sentence" title="Cùng seed thì cho lại đúng kết quả cũ">
+          Seed
           <input
             type="text"
             inputMode="numeric"
             value={seedText}
             aria-label="Seed mô phỏng"
             onChange={(e) => change(() => setSeedText(e.target.value))}
-            className="cp-input cp-num w-16 h-8 px-1.5 text-center"
+            className="field field-num w-20"
           />
         </label>
+        <button type="button" disabled={loading} onClick={() => void run()} className="btn btn-main">
+          {loading ? 'Đang mô phỏng…' : 'Chạy mô phỏng'}
+        </button>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-2.5 text-xs text-red-700 dark:text-red-300 flex items-center gap-2.5"
-        >
-          <AlertCircle size={15} className="shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
+      {error && <Note kind="error">{error}</Note>}
       {result && <UncertaintyResult result={result} />}
     </section>
   );
@@ -229,67 +207,66 @@ function UncertaintyResult({ result }: { result: UncertaintyResponse }) {
   const top = Math.max(...bars.map((b) => b.p));
 
   return (
-    <div className="cp-fade-in flex flex-col gap-4">
-      <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11.5px] text-[var(--text-secondary)]">
+    <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] items-start">
+      <div className="flex flex-col gap-4">
         <div>
-          <dt className="font-medium">Kỳ vọng số học kỳ E[H]</dt>
-          <dd className="cp-num text-2xl font-bold text-[var(--text-primary)] mt-0.5">{formatDecimal(result.expected_semesters)}</dd>
-          <dd className="cp-num">Không trượt: {planned} kỳ · P90: {p90} kỳ</dd>
+          <p className="headline num">Trung bình {formatDecimal(result.expected_semesters)} kỳ</p>
+          <p className="muted num">Không trượt: {planned} kỳ. P90: {p90} kỳ.</p>
         </div>
-        <div>
-          <dt className="font-medium">Khoảng tin cậy 95% của E[H]</dt>
-          <dd className="cp-num text-2xl font-bold text-[var(--text-primary)] mt-0.5">
-            {formatDecimal(result.ci_low)} – {formatDecimal(result.ci_high)}
-          </dd>
-          <dd className="cp-num">{result.runs.toLocaleString('vi-VN')} kịch bản, seed {result.seed}</dd>
-        </div>
-        <div>
-          <dt className="font-medium">Xác suất xong trong {planned} kỳ</dt>
-          <dd className="cp-num text-2xl font-bold text-[var(--text-primary)] mt-0.5">{percent(onTime)}</dd>
-          <dd>
-            {result.exact_expected_semesters === null
-              ? `${result.course_count} môn: xếp lại bằng heuristic`
-              : `MDP chính xác: E[H*] = ${formatDecimal(result.exact_expected_semesters)}`}
-          </dd>
-        </div>
-      </dl>
+        <table className="table num">
+          <tbody>
+            <tr>
+              <td className="muted">Khoảng tin cậy 95% của trung bình</td>
+              <td className="font-semibold text-right">{formatDecimal(result.ci_low)} – {formatDecimal(result.ci_high)}</td>
+            </tr>
+            <tr>
+              <td className="muted">Xác suất xong trong {planned} kỳ</td>
+              <td className="font-semibold text-right">{percent(onTime)}</td>
+            </tr>
+            <tr>
+              <td className="muted">Số kịch bản, seed</td>
+              <td className="font-semibold text-right">{result.runs.toLocaleString('vi-VN')}, {result.seed}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="small muted">
+          {result.exact_expected_semesters === null
+            ? `${result.course_count} môn: xếp lại bằng heuristic`
+            : `MDP chính xác: E[H*] = ${formatDecimal(result.exact_expected_semesters)}`}
+        </p>
+        {result.first_action && result.first_action.length > 0 && (
+          <p>
+            Kỳ tới nên đăng ký (theo MDP):{' '}
+            {result.first_action.map((code, i) => (
+              <span key={code}>
+                {i > 0 && ', '}
+                <span className="code" title={code}>{code}</span>
+              </span>
+            ))}
+          </p>
+        )}
+      </div>
 
-      {result.first_action && result.first_action.length > 0 && (
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 text-[11.5px] flex flex-wrap items-center gap-1.5">
-          <span className="font-medium text-[var(--text-secondary)]">Chính sách tối ưu kỳ tới (MDP):</span>
-          {result.first_action.map((code) => (
-            <span
-              key={code}
-              className="font-mono font-semibold text-[11px] px-2 py-0.5 rounded bg-[var(--cp-accent-soft)] text-[var(--accent)]"
-            >
-              {code}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <figure className="flex flex-col gap-1.5">
-        <figcaption className="text-[11.5px] font-medium text-[var(--text-primary)]">
-          Phân bố số học kỳ đến khi tốt nghiệp
-        </figcaption>
+      <figure className="min-w-0 flex flex-col gap-2">
+        <figcaption className="font-medium">Phân bố số học kỳ đến khi tốt nghiệp</figcaption>
         <div className="overflow-x-auto">
-          <ol className="flex items-end gap-1 h-44 min-w-fit border-b border-[var(--border)]" aria-label="Xác suất theo số học kỳ">
+          <ol className="flex items-end gap-1 h-52 min-w-fit border-b border-[var(--rule-strong)]" aria-label="Xác suất theo số học kỳ">
             {bars.map((b) => (
               <li
                 key={b.term}
                 tabIndex={0}
                 aria-label={`${b.term} kỳ: ${percent(b.p)}`}
-                className="group relative h-full w-11 flex flex-col items-center justify-end outline-none"
+                className="group h-full w-12 flex flex-col items-center justify-end"
               >
                 <span
-                  className={`cp-num text-[10px] mb-1 text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] group-focus:text-[var(--text-primary)] ${
+                  className={`num text-[12.5px] mb-1 ${
                     b.p >= 0.05 || b.p === top ? '' : 'opacity-0 group-hover:opacity-100 group-focus:opacity-100'
                   }`}
                 >
                   {percent(b.p)}
                 </span>
                 <span
-                  className="block w-6 rounded-t bg-[var(--accent)] group-hover:opacity-80"
+                  className={`block w-9 rounded-t-[3px] ${b.term <= planned ? 'bg-[var(--brand)]' : 'bg-[var(--brand-line)]'}`}
                   style={{ height: b.p === 0 ? 0 : `max(2px, ${(b.p / top) * 82}%)` }}
                 />
               </li>
@@ -299,9 +276,7 @@ function UncertaintyResult({ result }: { result: UncertaintyResponse }) {
             {bars.map((b) => (
               <span
                 key={b.term}
-                className={`cp-num w-11 pt-1 text-center text-[11px] ${
-                  b.term === planned ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
-                }`}
+                className={`num w-12 pt-1 text-center text-[12.5px] ${b.term === planned ? 'font-bold' : 'muted'}`}
               >
                 {b.term} kỳ
               </span>

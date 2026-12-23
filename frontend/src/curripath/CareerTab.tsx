@@ -1,23 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import cytoscape, { type Core } from 'cytoscape';
-import {
-  AlertCircle,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Compass,
-  Info,
-  Loader2,
-  Maximize2,
-  Network,
-  Search,
-  Sparkles,
-  X,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
+import { ArrowRight, Search, X } from 'lucide-react';
+import { fitWhenShown, GraphTools } from '../components/GraphTools';
+import { Note, Toggle } from '../components/Note';
 import {
   apiClient,
   formatApiError,
@@ -25,6 +10,7 @@ import {
   type ElectivesResponse,
 } from './client';
 import { formatSkill, truncateLabel } from './formatters';
+import { GRAPH_COLORS, GRAPH_FONT } from './graphTheme';
 
 interface CareerTabProps {
   active: boolean;
@@ -119,7 +105,7 @@ export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }
   useEffect(() => {
     const el = graphRef.current;
     if (!el || !result || !active) return;
-    const isDark = theme === 'dark';
+    const color = GRAPH_COLORS[theme];
 
     const courses = Array.from(new Set(result.bipartite_edges.map((e) => e.course)));
     const skills = Array.from(new Set(result.bipartite_edges.map((e) => e.skill)));
@@ -128,7 +114,7 @@ export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }
     // Sort selected courses first for cleaner visual hierarchy
     courses.sort((a, b) => Number(exactSet.has(b)) - Number(exactSet.has(a)) || a.localeCompare(b));
 
-    const rowGap = 62;
+    const rowGap = 58;
     const courseOffsetY = ((courses.length - 1) * rowGap) / 2;
     const skillOffsetY = ((skills.length - 1) * rowGap) / 2;
 
@@ -139,7 +125,7 @@ export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }
         data: {
           id: `c_${code}`,
           rawId: code,
-          label: c ? `${code}\n${truncateLabel(c.name, 19)}` : code,
+          label: c ? truncateLabel(c.name, 44) : code,
           kind: exactSet.has(code) ? 'course_selected' : 'course',
         },
         position: { x: 0, y: idx * rowGap - courseOffsetY },
@@ -170,105 +156,66 @@ export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }
     const cy = cytoscape({
       container: el,
       elements,
-      layout: { name: 'preset', fit: true, padding: 36 },
+      autoungrabify: true,
+      layout: { name: 'preset', fit: false },
       minZoom: 0.3,
       maxZoom: 2.2,
       wheelSensitivity: 0.25,
       style: [
         {
-          selector: 'node[kind = "course"]',
+          selector: 'node',
           style: {
             shape: 'round-rectangle',
-            width: 146,
+            'corner-radius': '4',
+            width: 176,
             height: 44,
             label: 'data(label)',
             'text-wrap': 'wrap',
+            'text-max-width': '164px',
             'text-valign': 'center',
             'text-halign': 'center',
-            'font-family': '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-            'font-size': 10,
-            'line-height': 1.3,
-            'background-color': isDark ? '#162036' : '#ffffff',
-            'border-color': isDark ? '#334155' : '#cbd5e1',
+            'font-family': GRAPH_FONT,
+            'font-size': 13,
+            'font-weight': 500,
+            'line-height': 1.15,
+            'background-color': color.paper,
+            'border-color': color.faint,
             'border-width': 1.5,
-            color: isDark ? '#94a3b8' : '#475569',
-            'transition-property': 'opacity, border-color, border-width',
-            'transition-duration': 140,
+            color: color.soft,
+            'transition-property': 'opacity',
+            'transition-duration': 120,
           },
         },
         {
           selector: 'node[kind = "course_selected"]',
-          style: {
-            shape: 'round-rectangle',
-            width: 152,
-            height: 46,
-            label: 'data(label)',
-            'text-wrap': 'wrap',
-            'text-valign': 'center',
-            'text-halign': 'center',
-            'font-family': '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-            'font-size': 10,
-            'font-weight': 700,
-            'line-height': 1.3,
-            'background-color': isDark ? '#2e2a6e' : '#eef2ff',
-            'border-color': isDark ? '#a398ff' : '#6557d9',
-            'border-width': 2.5,
-            color: isDark ? '#ede9fe' : '#312e81',
-            'transition-property': 'opacity, border-color, border-width',
-            'transition-duration': 140,
-          },
+          style: { 'background-color': color.done, 'border-color': color.done, color: color.onDone, 'font-weight': 600 },
         },
         {
           selector: 'node[kind = "skill"]',
-          style: {
-            shape: 'round-rectangle',
-            width: 144,
-            height: 36,
-            label: 'data(label)',
-            'text-wrap': 'wrap',
-            'text-max-width': '130px',
-            'text-valign': 'center',
-            'text-halign': 'center',
-            'font-family': '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-            'font-size': 10.5,
-            'font-weight': 600,
-            'background-color': isDark ? '#0f3d24' : '#dcfce7',
-            'border-color': isDark ? '#22c55e' : '#16a34a',
-            'border-width': 1.6,
-            color: isDark ? '#bbf7d0' : '#14532d',
-            'transition-property': 'opacity, border-color, border-width',
-            'transition-duration': 140,
-          },
+          style: { width: 150, height: 34, 'background-color': color.preTint, 'border-color': color.pre, color: color.ink },
         },
         {
-          selector: 'edge[selected = "no"]',
+          selector: 'edge',
           style: {
-            width: 1.2,
-            'curve-style': 'bezier',
-            'line-color': isDark ? '#334155' : '#cbd5e1',
-            opacity: 0.45,
+            width: 1.3,
+            'curve-style': 'straight',
+            'source-endpoint': '50% 0',
+            'target-endpoint': '-50% 0',
+            'line-color': color.faint,
           },
         },
         {
           selector: 'edge[selected = "yes"]',
-          style: {
-            width: 2.5,
-            'curve-style': 'bezier',
-            'line-color': isDark ? '#a398ff' : '#6557d9',
-            'target-arrow-shape': 'triangle',
-            'target-arrow-color': isDark ? '#a398ff' : '#6557d9',
-            'arrow-scale': 0.8,
-          },
+          style: { width: 2.6, 'line-color': color.open },
         },
-        {
-          selector: '.bp-faded',
-          style: { opacity: 0.16 },
-        },
-        {
-          selector: 'edge.bp-hl',
-          style: { width: 3.2, opacity: 1 },
-        },
+        { selector: '.bp-faded', style: { opacity: 0.18 } },
+        { selector: 'edge.bp-hl', style: { width: 3.2, opacity: 1 } },
       ],
+    });
+    const stopFit = fitWhenShown(cy, el);
+    let disposed = false;
+    void document.fonts?.load(`500 13px ${GRAPH_FONT}`, 'Tiếng Việt').then(() => {
+      if (!disposed) cy.style().update();
     });
 
     cy.on('mouseover', 'node', (evt) => {
@@ -291,6 +238,8 @@ export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }
 
     cyRef.current = cy;
     return () => {
+      disposed = true;
+      stopFit();
       cy.destroy();
       cyRef.current = null;
     };
@@ -304,61 +253,27 @@ export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }
   const selectedSkillSet = useMemo(() => new Set(selectedSkills), [selectedSkills]);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col p-3 gap-2.5 overflow-hidden">
-      {/* Mobile switcher */}
-      <div className="lg:hidden flex justify-center shrink-0">
-        <div className="cp-segment w-full grid grid-cols-2">
-          <button
-            type="button"
-            aria-pressed={mobilePane === 'controls'}
-            onClick={() => setMobilePane('controls')}
-          >
-            <Compass size={14} />
-            <span>Kỹ năng &amp; Gợi ý</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={mobilePane === 'graph'}
-            onClick={() => setMobilePane('graph')}
-          >
-            <Network size={14} />
-            <span>Đồ thị liên kết</span>
-          </button>
-        </div>
+    <>
+      <div className="pane-switch">
+        <button type="button" aria-pressed={mobilePane === 'controls'} onClick={() => setMobilePane('controls')}>
+          Chọn kỹ năng
+        </button>
+        <button type="button" aria-pressed={mobilePane === 'graph'} onClick={() => setMobilePane('graph')}>
+          Sơ đồ môn và kỹ năng
+        </button>
       </div>
 
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[440px_1fr] gap-3 overflow-hidden">
-        {/* Left sidebar */}
-        <aside className={`cp-pane ${mobilePane === 'graph' ? 'hidden lg:flex' : 'flex'}`}>
-          <div className="px-3.5 py-2.5 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)]">
-              <Compass size={15} className="text-[var(--accent)]" />
-              <span>Gợi ý môn theo kỹ năng</span>
-            </div>
-            <button
-              type="button"
-              aria-pressed={electivesOnly}
-              onClick={() => setElectivesOnly((v) => !v)}
-              className="cp-btn-secondary h-7 px-2.5 text-[11px]"
-            >
-              {electivesOnly && <Check size={12} />}
-              <span>Chỉ môn tự chọn</span>
-            </button>
-          </div>
-
-          <div className="p-3.5 overflow-y-auto flex-1 flex flex-col gap-4">
-            {/* Presets */}
+      <div className="split" data-pane={mobilePane === 'controls' ? 'side' : 'main'}>
+        <aside className="split-side overflow-y-auto">
+          <div className="px-5 py-4 flex flex-col gap-5">
             <div>
-              <div className="text-[11.5px] font-semibold text-[var(--text-secondary)] mb-2">
-                Định hướng nhanh
-              </div>
-              <div className="flex flex-wrap gap-1.5">
+              <h2 className="title">Bạn muốn theo hướng nào?</h2>
+              <div className="flex flex-wrap gap-2 mt-2">
                 {CAREER_PRESETS.map((p) => {
                   const available = p.skills.filter((s) => electiveSkillSet.includes(s));
                   const picked = available.length > 0 ? available : p.skills;
                   const isActive =
-                    picked.length === selectedSkills.length &&
-                    picked.every((s) => selectedSkillSet.has(s));
+                    picked.length === selectedSkills.length && picked.every((s) => selectedSkillSet.has(s));
                   return (
                     <button
                       key={p.label}
@@ -368,26 +283,18 @@ export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }
                         setSelectedSkills(picked);
                         void handleRecommend(picked);
                       }}
-                      className="cp-btn-secondary h-8 text-[11.5px] rounded-full"
+                      className="chip h-9 px-3 font-medium"
                     >
-                      <Sparkles size={12} className="text-[var(--accent)]" />
-                      <span>{p.label}</span>
-                      {available.length > 0 && (
-                        <span className="cp-num text-[10px] opacity-65">({available.length})</span>
-                      )}
+                      {p.label}
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Skill picker */}
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                <span className="font-semibold text-[var(--text-secondary)]">
-                  Chọn kỹ năng mục tiêu{' '}
-                  <span className="cp-num text-[var(--accent)]">({selectedSkills.length} đã chọn)</span>
-                </span>
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="title">Hoặc tự chọn kỹ năng</h2>
                 {selectedSkills.length > 0 && (
                   <button
                     type="button"
@@ -395,324 +302,202 @@ export function CareerTab({ active, curriculum, passed, theme, onSendToPlanner }
                       setSelectedSkills([]);
                       setResult(null);
                     }}
-                    className="text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2"
+                    className="link num"
                   >
-                    Bỏ chọn
+                    Bỏ chọn {selectedSkills.length}
                   </button>
                 )}
               </div>
-
               {electiveSkillSet.length > 10 && (
-                <div className="relative">
-                  <Search
-                    size={13}
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none"
-                  />
+                <div className="search">
+                  <Search size={15} aria-hidden="true" />
                   <input
                     type="text"
                     value={skillQuery}
                     onChange={(e) => setSkillQuery(e.target.value)}
-                    placeholder="Lọc kỹ năng..."
-                    className="cp-input w-full h-8 pl-8 pr-7 text-xs"
+                    placeholder="Lọc kỹ năng"
+                    aria-label="Lọc kỹ năng"
+                    className="field"
                   />
                   {skillQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSkillQuery('')}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded grid place-items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                      aria-label="Xóa từ khóa kỹ năng"
-                    >
-                      <X size={12} />
+                    <button type="button" onClick={() => setSkillQuery('')} className="icon-btn" aria-label="Xóa từ khóa kỹ năng">
+                      <X size={15} />
                     </button>
                   )}
                 </div>
               )}
-
-              <div className="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-primary)]">
+              <div className="flex flex-wrap gap-1.5 max-h-52 overflow-y-auto py-1">
                 {filteredSkills.length === 0 ? (
-                  <span className="text-[11px] text-[var(--text-secondary)] py-2 w-full text-center">
+                  <p className="muted small">
                     {electiveSkillSet.length === 0
                       ? 'Chương trình này chưa gắn nhãn kỹ năng cho môn học.'
-                      : 'Không tìm thấy kỹ năng phù hợp.'}
-                  </span>
+                      : 'Không có kỹ năng nào khớp.'}
+                  </p>
                 ) : (
-                  filteredSkills.map((sk) => {
-                    const isSelected = selectedSkillSet.has(sk);
-                    return (
-                      <button
-                        key={sk}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => toggleSkill(sk)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
-                          isSelected
-                            ? 'bg-[var(--accent)] text-white dark:text-[#0b1020] border-[var(--accent)] shadow-xs'
-                            : 'bg-[var(--bg-panel)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--cp-accent-border)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {isSelected && <Check size={11} strokeWidth={2.6} />}
-                        <span>{formatSkill(sk)}</span>
-                      </button>
-                    );
-                  })
+                  filteredSkills.map((sk) => (
+                    <button
+                      key={sk}
+                      type="button"
+                      aria-pressed={selectedSkillSet.has(sk)}
+                      onClick={() => toggleSkill(sk)}
+                      className="chip"
+                    >
+                      {formatSkill(sk)}
+                    </button>
+                  ))
                 )}
               </div>
+              <Toggle pressed={electivesOnly} onToggle={() => setElectivesOnly((v) => !v)}>Chỉ xét môn tự chọn</Toggle>
+              <button
+                type="button"
+                disabled={loading || !curriculum}
+                onClick={() => void handleRecommend()}
+                className={`btn h-10 ${result ? '' : 'btn-main'}`}
+              >
+                {loading ? 'Đang tính…' : 'Tìm tập môn tối ưu'}
+              </button>
             </div>
 
-            <button
-              type="button"
-              disabled={loading || !curriculum}
-              onClick={() => void handleRecommend()}
-              className="cp-btn-primary w-full h-9.5 text-xs"
-            >
-              {loading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-              <span>{loading ? 'Đang tìm tập môn tối ưu...' : 'Tìm tập môn tối ưu'}</span>
-            </button>
+            {error && <Note kind="error">{error}</Note>}
 
-            {error && (
-              <div className="rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
-                <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {/* Results */}
             {result && (
-              <div className="cp-slide-up flex flex-col gap-3 pt-1 border-t border-[var(--border)]">
-                {/* Recommended courses */}
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                      <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400" />
-                      Đề xuất tối ưu
-                    </span>
-                    <span className="cp-num text-[11.5px] font-semibold text-[var(--accent)]">
-                      {result.exact.selected_courses.length} môn · {result.exact.total_credits} TC
-                    </span>
-                  </div>
-
-                  {result.exact.selected_courses.length === 0 ? (
-                    <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)]/50 p-3 text-xs text-[var(--text-secondary)]">
-                      Bạn đã tích lũy đủ các kỹ năng này hoặc không có môn nào phủ được thêm.
-                    </div>
-                  ) : (
-                    <div className="flex flex-col gap-1.5">
+              <section className="section pt-4 flex flex-col gap-3" aria-label="Môn nên học">
+                {result.exact.selected_courses.length === 0 ? (
+                  <p>Bạn đã có đủ các kỹ năng này, hoặc không còn môn nào dạy thêm.</p>
+                ) : (
+                  <>
+                    <h2 className="headline num">
+                      Học {result.exact.selected_courses.length} môn, {result.exact.total_credits} tín chỉ
+                    </h2>
+                    <ul className="flex flex-col">
                       {result.exact.selected_courses.map((code) => {
                         const c = courseMap.get(code);
-                        const coveredByCourse = (c?.skills ?? []).filter((sk) =>
-                          selectedSkillSet.has(sk),
-                        );
+                        const covered = (c?.skills ?? []).filter((sk) => selectedSkillSet.has(sk));
                         return (
-                          <div
-                            key={code}
-                            className="rounded-xl border border-[var(--cp-accent-border)] bg-[var(--cp-accent-soft)] p-2.5 text-xs"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono font-bold text-[var(--accent)]">{code}</span>
-                              <span className="cp-num text-[11px] font-medium text-[var(--text-secondary)]">
-                                {c?.credits ?? 0} TC
-                              </span>
-                            </div>
-                            <div className="font-medium text-[var(--text-primary)] mt-0.5 leading-snug">
-                              {c?.name ?? code}
-                            </div>
-                            {coveredByCourse.length > 0 && (
-                              <div className="flex flex-wrap gap-1 mt-1.5">
-                                {coveredByCourse.map((sk) => (
-                                  <span
-                                    key={sk}
-                                    className="px-1.5 py-px rounded text-[10px] font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
-                                  >
-                                    {formatSkill(sk)}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
+                          <li key={code} className="py-2 border-b border-[var(--rule)] leading-snug">
+                            <span className="flex justify-between gap-3">
+                              <b className="font-semibold">{c?.name ?? code}</b>
+                              <span className="small muted num whitespace-nowrap">{c?.credits ?? 0} TC</span>
+                            </span>
+                            <span className="small muted">
+                              <span className="code">{code}</span>
+                              {covered.length > 0 && `, dạy ${covered.map(formatSkill).join(', ')}`}
+                            </span>
+                          </li>
                         );
                       })}
-                    </div>
-                  )}
-                </div>
-
-                {result.exact.selected_courses.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onSendToPlanner(result.exact.selected_courses)}
-                    className="cp-btn-primary w-full h-9 text-xs"
-                  >
-                    <span>Đưa {result.exact.selected_courses.length} môn vào Lập lộ trình</span>
-                    <ArrowRight size={14} />
-                  </button>
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={() => onSendToPlanner(result.exact.selected_courses)}
+                      className="btn btn-main h-10"
+                    >
+                      Đưa {result.exact.selected_courses.length} môn vào Lập lộ trình
+                      <ArrowRight size={16} />
+                    </button>
+                  </>
                 )}
 
                 {result.exact.uncoverable_skills.length > 0 && (
-                  <div className="notice-amber rounded-xl p-2.5 text-xs flex items-start gap-2">
-                    <Info size={14} className="shrink-0 mt-0.5" />
-                    <div>
-                      <b>Kỹ năng chưa có môn phủ:</b>{' '}
-                      {result.exact.uncoverable_skills.map(formatSkill).join(', ')}
-                    </div>
-                  </div>
+                  <Note kind="warn">
+                    Không môn nào còn lại dạy {result.exact.uncoverable_skills.map(formatSkill).join(', ')}.
+                  </Note>
                 )}
-
                 {result.missing_prerequisites.length > 0 && (
-                  <div className="rounded-xl border border-blue-500/35 bg-blue-500/10 p-2.5 text-xs text-blue-900 dark:text-blue-200 flex items-start gap-2">
-                    <Info size={14} className="shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
-                    <div>
-                      <b className="text-blue-700 dark:text-blue-300">Cần học tiên quyết trước:</b>{' '}
-                      {result.missing_prerequisites
-                        .map((code) => {
-                          const c = courseMap.get(code);
-                          return c ? `${code} (${truncateLabel(c.name, 26)})` : code;
-                        })
-                        .join(', ')}
-                    </div>
-                  </div>
+                  <Note>
+                    <b>Cần học trước:</b>{' '}
+                    {result.missing_prerequisites
+                      .map((code) => {
+                        const c = courseMap.get(code);
+                        return c ? `${c.name} (${code})` : code;
+                      })
+                      .join(', ')}
+                  </Note>
                 )}
 
-                {/* Collapsible technical comparison */}
-                <div className="rounded-xl border border-[var(--border)] overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setShowCompare((v) => !v)}
-                    className="w-full px-3 py-2 bg-[var(--bg-secondary)]/60 flex items-center justify-between text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  >
-                    <span>So sánh thuật toán (Tham lam vs Tối ưu · {ratio}×)</span>
-                    {showCompare ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                <div>
+                  <button type="button" aria-expanded={showCompare} onClick={() => setShowCompare((v) => !v)} className="link">
+                    So sánh với thuật toán tham lam
                   </button>
                   {showCompare && (
-                    <div className="text-xs border-t border-[var(--border)]">
-                      <table className="w-full text-left border-collapse">
+                    <div className="mt-2">
+                      <table className="table num">
                         <thead>
-                          <tr className="bg-[var(--bg-secondary)]/35 border-b border-[var(--border)] text-[11px] text-[var(--text-secondary)]">
-                            <th className="p-2">Thuật toán</th>
-                            <th className="p-2">Môn chọn</th>
-                            <th className="p-2 text-right">TC</th>
-                            <th className="p-2 text-right">ms</th>
+                          <tr>
+                            <th scope="col">Thuật toán</th>
+                            <th scope="col">Môn chọn</th>
+                            <th scope="col">TC</th>
+                            <th scope="col">ms</th>
                           </tr>
                         </thead>
                         <tbody>
-                          <tr className="border-b border-[var(--border)]">
-                            <td className="p-2 font-medium">Chvátal Greedy</td>
-                            <td className="p-2 font-mono text-[10.5px]">
-                              {result.greedy.selected_courses.join(', ') || '—'}
-                            </td>
-                            <td className="p-2 text-right font-mono cp-num">{result.greedy.total_credits}</td>
-                            <td className="p-2 text-right font-mono cp-num">{result.greedy.runtime_ms.toFixed(1)}</td>
+                          <tr>
+                            <td>Tham lam (Chvátal)</td>
+                            <td className="code">{result.greedy.selected_courses.join(', ') || '—'}</td>
+                            <td>{result.greedy.total_credits}</td>
+                            <td>{result.greedy.runtime_ms.toFixed(1)}</td>
                           </tr>
-                          <tr className="bg-[var(--cp-accent-soft)]">
-                            <td className="p-2 font-semibold text-[var(--accent)]">Quy hoạch nguyên</td>
-                            <td className="p-2 font-mono font-semibold text-[10.5px]">
-                              {result.exact.selected_courses.join(', ') || '—'}
-                            </td>
-                            <td className="p-2 text-right font-mono font-bold cp-num">{result.exact.total_credits}</td>
-                            <td className="p-2 text-right font-mono cp-num">{result.exact.runtime_ms.toFixed(1)}</td>
+                          <tr>
+                            <td className="font-semibold">Quy hoạch nguyên</td>
+                            <td className="code">{result.exact.selected_courses.join(', ') || '—'}</td>
+                            <td className="font-semibold">{result.exact.total_credits}</td>
+                            <td>{result.exact.runtime_ms.toFixed(1)}</td>
                           </tr>
                         </tbody>
                       </table>
-                      <div className="px-2.5 py-1.5 text-[10.5px] font-mono text-[var(--text-secondary)] bg-[var(--bg-secondary)]/35 cp-num">
-                        {result.exact.lp_bound != null && `LP = ${result.exact.lp_bound.toFixed(2)} TC · `}
-                        LB = {result.exact.lb} TC · Gap ={' '}
+                      <p className="small muted num mt-1">
+                        Tham lam / tối ưu = {ratio}.{' '}
+                        {result.exact.lp_bound != null && `LP = ${result.exact.lp_bound.toFixed(2)}, `}
+                        LB = {result.exact.lb}, Gap ={' '}
                         {result.exact.gap != null ? `${(result.exact.gap * 100).toFixed(1)}%` : '0%'}
-                      </div>
+                      </p>
                     </div>
                   )}
                 </div>
-              </div>
+              </section>
             )}
           </div>
         </aside>
 
-        {/* Right panel: Bipartite Course-Skill Graph */}
-        <section className={`cp-pane relative ${mobilePane === 'controls' ? 'hidden lg:flex' : 'flex'}`}>
-          <div className="px-3.5 py-2.5 border-b border-[var(--border)] flex items-center justify-between gap-2 flex-wrap shrink-0">
-            <span className="text-[13px] font-semibold text-[var(--text-primary)]">
-              Liên kết Học phần ↔ Kỹ năng
-            </span>
-            <div className="flex items-center gap-3 text-[11px] text-[var(--text-secondary)]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[var(--accent)] inline-block" /> Đề xuất tối ưu
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> Kỹ năng mục tiêu
-              </span>
+        <section className="split-main" aria-label="Sơ đồ môn và kỹ năng">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 border-b border-[var(--rule)]">
+            <h2 className="title">Môn nào dạy kỹ năng nào</h2>
+            <div className="legend">
+              <span><i className="key key-done" /> Nên học</span>
+              <span><i className="key" /> Môn khác cũng dạy</span>
+              <span><i className="key key-pre" /> Kỹ năng</span>
             </div>
           </div>
 
           {result && result.bipartite_edges.length > 0 ? (
-            <div className="relative flex-1 min-h-[380px] w-full overflow-hidden">
-              <div ref={graphRef} className="cp-canvas h-full w-full" />
-
-              {hoveredNode && (
-                <div className="cp-fade-in pointer-events-none absolute left-3 bottom-3 cp-float-bar rounded-xl px-3 py-2 text-xs max-w-[70%]">
-                  {hoveredNode.kind === 'course' ? (
-                    <>
-                      <span className="font-mono font-bold text-[var(--accent)]">{hoveredNode.id}</span>
-                      {' — '}
-                      <span className="font-medium text-[var(--text-primary)]">
-                        {courseMap.get(hoveredNode.id)?.name ?? hoveredNode.id}
-                      </span>
-                      <span className="cp-num text-[var(--text-secondary)]">
-                        {' '}({courseMap.get(hoveredNode.id)?.credits ?? 0} TC)
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-[var(--text-secondary)]">Kỹ năng: </span>
-                      <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                        {formatSkill(hoveredNode.id)}
-                      </span>
-                    </>
-                  )}
-                </div>
-              )}
-
-              <div className="absolute right-3 bottom-3 cp-float-bar rounded-xl p-1 flex items-center gap-0.5 z-10">
-                <button
-                  type="button"
-                  className="w-7 h-7 rounded-lg grid place-items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
-                  onClick={() => cyRef.current?.zoom(cyRef.current.zoom() * 1.2)}
-                  title="Phóng to"
-                  aria-label="Phóng to"
-                >
-                  <ZoomIn size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="w-7 h-7 rounded-lg grid place-items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
-                  onClick={() => cyRef.current?.zoom(cyRef.current.zoom() * 0.82)}
-                  title="Thu nhỏ"
-                  aria-label="Thu nhỏ"
-                >
-                  <ZoomOut size={14} />
-                </button>
-                <span className="w-px h-4 bg-[var(--border)] mx-0.5" aria-hidden="true" />
-                <button
-                  type="button"
-                  className="h-7 px-2 rounded-lg inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
-                  onClick={() => cyRef.current?.animate({ fit: { eles: cyRef.current.elements(), padding: 36 }, duration: 200 })}
-                  title="Vừa khung nhìn"
-                >
-                  <Maximize2 size={12} />
-                  <span>Vừa khung</span>
-                </button>
+            <>
+              <div className="relative flex-1 min-h-0 overflow-hidden">
+                <div ref={graphRef} className="sheet h-full w-full" />
+                <GraphTools cyRef={cyRef} />
               </div>
-            </div>
+              <p className="shrink-0 px-4 py-3 border-t border-[var(--rule)] small muted">
+                {hoveredNode === null ? (
+                  'Rê chuột vào một môn hoặc một kỹ năng để chỉ thấy các liên kết của nó.'
+                ) : hoveredNode.kind === 'course' ? (
+                  <>
+                    <b className="text-[var(--ink)]">{courseMap.get(hoveredNode.id)?.name}</b>{' '}
+                    <span className="code">{hoveredNode.id}</span>, {courseMap.get(hoveredNode.id)?.credits ?? 0} tín chỉ
+                  </>
+                ) : (
+                  <>Kỹ năng <b className="text-[var(--ink)]">{formatSkill(hoveredNode.id)}</b></>
+                )}
+              </p>
+            </>
           ) : (
-            <div className="empty-workspace">
-              <div className="empty-icon">
-                <Compass size={28} />
-              </div>
-              <h3>Biểu đồ phủ kỹ năng hai phía</h3>
-              <p>
-                Chọn một định hướng nhanh hoặc các kỹ năng mục tiêu bên trái để xem tập học phần giúp bạn
-                đạt đủ kỹ năng với ít tín chỉ nhất.
+            <div className="sheet flex-1 p-8">
+              <p className="inline-block prose bg-[var(--paper)] py-1 pr-2">
+                Chọn một hướng ở bên trái. CurriPath sẽ tìm tập môn ít tín chỉ nhất dạy đủ các kỹ năng của hướng đó và vẽ
+                ở đây.
               </p>
             </div>
           )}
         </section>
       </div>
-    </div>
+    </>
   );
 }

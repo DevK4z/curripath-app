@@ -4,11 +4,10 @@ import CurriPathWorkspace from './curripath/CurriPathWorkspace';
 type ThemeMode = 'dark' | 'light';
 
 export default function App() {
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    try {
-      return localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
-    } catch { return 'dark'; }
-  });
+  // index.html đã chọn giao diện: lựa chọn đã lưu, hoặc theo hệ điều hành.
+  const [theme, setTheme] = useState<ThemeMode>(() =>
+    document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+  );
 
   useEffect(() => {
     document.documentElement.className = theme;

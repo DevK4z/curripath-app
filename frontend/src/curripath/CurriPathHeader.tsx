@@ -1,16 +1,5 @@
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CalendarClock,
-  Compass,
-  GitBranch,
-  LogIn,
-  LogOut,
-  Network,
-  ShieldCheck,
-  User,
-} from 'lucide-react';
-import type { UserInfo } from './client';
+import { ArrowLeft, LogIn, LogOut } from 'lucide-react';
+import type { CurriculumDetail, CurriculumSummary, UserInfo } from './client';
 import { ThemeToggle } from '../components/ThemeToggle';
 
 export type ActiveTab = 'curriculum' | 'planner' | 'career' | 'impact';
@@ -18,173 +7,131 @@ export type ActiveTab = 'curriculum' | 'planner' | 'career' | 'impact';
 interface HeaderProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
+  curricula: CurriculumSummary[];
+  activeCurriculum: CurriculumDetail | null;
+  onSelectCurriculum: (id: string) => void;
   theme: 'dark' | 'light';
   toggleTheme: () => void;
-  backendOnline: boolean;
   inBrowser: boolean;
   user: UserInfo | null;
   onOpenAuth: () => void;
   onLogout: () => void;
   onBackToCodeLens?: () => void;
   forcedCount?: number;
-  hasSchedule?: boolean;
-  scheduleStale?: boolean;
 }
 
-const TABS: Array<{ id: ActiveTab; label: string; shortLabel: string; icon: typeof Network }> = [
-  { id: 'curriculum', label: 'CTĐT & Hasse', shortLabel: 'CTĐT', icon: Network },
-  { id: 'planner', label: 'Lập lộ trình', shortLabel: 'Lộ trình', icon: CalendarClock },
-  { id: 'career', label: 'Gợi ý nghề nghiệp', shortLabel: 'Nghề nghiệp', icon: Compass },
-  { id: 'impact', label: 'Phân tích trượt môn', shortLabel: 'Trượt môn', icon: AlertTriangle },
+const TABS: Array<{ id: ActiveTab; label: string; shortLabel: string }> = [
+  { id: 'curriculum', label: 'CTĐT & Hasse', shortLabel: 'CTĐT' },
+  { id: 'planner', label: 'Lập lộ trình', shortLabel: 'Lộ trình' },
+  { id: 'career', label: 'Gợi ý nghề nghiệp', shortLabel: 'Nghề nghiệp' },
+  { id: 'impact', label: 'Phân tích trượt môn', shortLabel: 'Trượt môn' },
 ];
+
+/** Dấu hiệu là sơ đồ Hasse nhỏ nhất có hai môn cùng cần một môn: hình thoi bốn đỉnh. */
+export function Logo() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M12 4 4.5 12 12 20l7.5-8z" />
+      <g fill="currentColor" stroke="none">
+        <circle cx="12" cy="4" r="3" />
+        <circle cx="4.5" cy="12" r="3" />
+        <circle cx="19.5" cy="12" r="3" />
+        <circle cx="12" cy="20" r="3" />
+      </g>
+    </svg>
+  );
+}
 
 export function Header({
   activeTab,
   onSelectTab,
+  curricula,
+  activeCurriculum,
+  onSelectCurriculum,
   theme,
   toggleTheme,
-  backendOnline,
   inBrowser,
   user,
   onOpenAuth,
   onLogout,
   onBackToCodeLens,
   forcedCount = 0,
-  hasSchedule = false,
-  scheduleStale = false,
 }: HeaderProps) {
-  const statusKind = !backendOnline ? 'offline' : inBrowser ? 'local' : 'server';
-  const statusText =
-    statusKind === 'offline' ? 'Ngoại tuyến' : statusKind === 'local' ? 'Chạy cục bộ' : 'Trực tuyến';
-  const statusTitle =
-    statusKind === 'offline'
-      ? 'Chưa kết nối được CurriPath'
-      : statusKind === 'local'
-        ? 'Thuật toán chạy ngay trong trình duyệt; dữ liệu được lưu trên máy này'
-        : 'Đang kết nối máy chủ CurriPath';
+  const institutions = [...new Set(curricula.map((c) => c.institution))];
 
   return (
-    <header className="cp-header">
-      <div className="flex items-center gap-2.5 min-w-0">
+    <header className="band">
+      <div className="band-lead">
         {onBackToCodeLens && (
-          <button
-            type="button"
-            onClick={onBackToCodeLens}
-            className="cp-btn-secondary h-8 px-2.5 gap-1.5 text-[12px]"
-            title="Quay lại trình soạn thảo & trực quan C++ CodeLens"
-          >
-            <ArrowLeft size={14} />
-            <span className="hidden sm:inline">CodeLens</span>
+          <button type="button" onClick={onBackToCodeLens} className="band-btn" title="Quay lại CodeLens">
+            <ArrowLeft size={16} />
+            <span className="label">CodeLens</span>
           </button>
         )}
-        {onBackToCodeLens && (
-          <span className="h-5 w-px bg-[var(--border)] shrink-0 hidden sm:block" aria-hidden="true" />
-        )}
-        <div className="cp-brand-mark" aria-hidden="true">
-          <GitBranch size={17} strokeWidth={2.4} />
-        </div>
-        <div className="min-w-0">
-          <h1 className="text-[15.5px] font-bold leading-tight tracking-tight text-[var(--text-primary)] truncate">
-            CurriPath
-          </h1>
-          <p className="cp-header-sub text-[11px] text-[var(--text-secondary)] leading-tight truncate">
-            Lập lộ trình học tập tối ưu
-          </p>
-        </div>
+        <h1 className="wordmark" aria-label="CurriPath">
+          <Logo />
+          <b>CurriPath</b>
+        </h1>
+        <select
+          value={activeCurriculum?.id === 'custom' ? '' : (activeCurriculum?.id ?? '')}
+          onChange={(e) => e.target.value && onSelectCurriculum(e.target.value)}
+          className="band-select"
+          aria-label="Chương trình đào tạo"
+          title={activeCurriculum ? `${activeCurriculum.name}, ${activeCurriculum.institution}` : undefined}
+        >
+          {activeCurriculum?.id === 'custom' && <option value="">{activeCurriculum.name} (tệp của bạn)</option>}
+          {!activeCurriculum && <option value="">Đang mở chương trình…</option>}
+          {institutions.map((institution) => (
+            <optgroup key={institution} label={institution}>
+              {curricula
+                .filter((c) => c.institution === institution)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
       </div>
 
-      <nav className="cp-header-nav flex justify-center min-w-0" aria-label="Điều hướng chính">
-        <div className="cp-tabs">
-          {TABS.map(({ id, label, shortLabel, icon: Icon }) => {
-            const isActive = activeTab === id;
-            const showForced = id === 'planner' && forcedCount > 0;
-            const showStaleDot = id === 'planner' && scheduleStale && !showForced;
-            const showReadyDot = id === 'impact' && hasSchedule;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => onSelectTab(id)}
-                className="cp-tab"
-                aria-current={isActive ? 'page' : undefined}
-              >
-                <Icon size={14} strokeWidth={isActive ? 2.3 : 1.9} />
-                <span className="hidden sm:inline">{label}</span>
-                <span className="sm:hidden">{shortLabel}</span>
-                {showForced && (
-                  <span className="cp-tab-badge" title={`${forcedCount} môn được chọn từ Gợi ý nghề nghiệp`}>
-                    {forcedCount}
-                  </span>
-                )}
-                {showStaleDot && (
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-amber-500"
-                    title="Lộ trình cần được xếp lại sau khi thay đổi bảng điểm hoặc ràng buộc"
-                  />
-                )}
-                {showReadyDot && (
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-emerald-500"
-                    title="Đã có lộ trình gốc để phân tích"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+      <nav className="tabs" aria-label="Điều hướng chính">
+        {TABS.map(({ id, label, shortLabel }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onSelectTab(id)}
+            aria-current={activeTab === id ? 'page' : undefined}
+          >
+            <span className="hidden sm:inline">{label}</span>
+            <span className="sm:hidden">{shortLabel}</span>
+            {id === 'planner' && forcedCount > 0 && (
+              <span className="count" title={`${forcedCount} môn được chọn từ Gợi ý nghề nghiệp`}>{forcedCount}</span>
+            )}
+          </button>
+        ))}
       </nav>
 
-      <div className="flex items-center gap-2 shrink-0">
-        <div className="cp-status-pill" title={statusTitle}>
-          <span
-            className={`cp-status-dot ${
-              statusKind === 'server'
-                ? 'is-server'
-                : statusKind === 'local'
-                  ? 'is-local'
-                  : 'is-offline'
-            }`}
-          />
-          <span className="cp-status-label">{statusText}</span>
-        </div>
-
+      <div className="band-tools">
+        {inBrowser && (
+          <span className="band-note" title="Thuật toán chạy ngay trong trình duyệt; dữ liệu chỉ lưu trên máy này">
+            Chỉ lưu trên máy này
+          </span>
+        )}
         {user ? (
-          <div className="flex items-center gap-1.5">
-            <span
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] text-xs font-medium text-[var(--text-primary)]"
-              title={`Vai trò: ${user.role === 'staff' ? 'Cán bộ đào tạo' : 'Sinh viên'}`}
-            >
-              {user.role === 'staff' ? (
-                <ShieldCheck size={14} className="text-[var(--accent)]" />
-              ) : (
-                <User size={14} className="text-emerald-600 dark:text-emerald-400" />
-              )}
-              <span className="max-w-[96px] truncate">{user.username}</span>
-              <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[var(--bg-panel)] border border-[var(--border)] text-[var(--text-secondary)]">
-                {user.role === 'staff' ? 'CBĐT' : 'SV'}
-              </span>
+          <>
+            <span className="band-note">
+              <span className="font-semibold text-[var(--band-ink)]">{user.username}</span>
+              {user.role === 'staff' && ' (cán bộ)'}
             </span>
-            <button
-              type="button"
-              onClick={onLogout}
-              className="cp-btn-secondary w-8 h-8 p-0"
-              title="Đăng xuất"
-              aria-label="Đăng xuất"
-            >
-              <LogOut size={14} />
+            <button type="button" onClick={onLogout} className="band-btn" title="Đăng xuất" aria-label="Đăng xuất">
+              <LogOut size={16} />
             </button>
-          </div>
+          </>
         ) : (
-          <button
-            type="button"
-            onClick={onOpenAuth}
-            className="cp-btn-secondary h-8"
-          >
-            <LogIn size={14} />
-            <span className="hidden sm:inline">Đăng nhập</span>
+          <button type="button" onClick={onOpenAuth} className="band-btn" aria-label="Đăng nhập">
+            <LogIn size={16} />
+            <span className="label">Đăng nhập</span>
           </button>
         )}
-
         <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
       </div>
     </header>

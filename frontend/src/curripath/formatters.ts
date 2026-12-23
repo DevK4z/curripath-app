@@ -79,11 +79,12 @@ export function formatSkill(raw: string): string {
     .join(' ');
 }
 
-/** Rút gọn tên học phần để hiển thị gọn trên nút biểu đồ. */
+/** Rút gọn tên học phần cho vừa ô trên sơ đồ, giữ số thứ tự ở cuối để không lẫn hai phần của một môn. */
 export function truncateLabel(text: string, maxLen = 20): string {
   const clean = text.trim();
   if (clean.length <= maxLen) return clean;
-  return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
+  const part = clean.match(/ (\d+|[IVX]+)$/)?.[0] ?? '';
+  return `${clean.slice(0, maxLen - 1 - part.length).trimEnd()}…${part}`;
 }
 
 /** Định dạng ngắn ngày lưu lộ trình. */
@@ -102,3 +103,19 @@ export function parityLabel(parity: 'any' | 'odd' | 'even'): string {
   if (parity === 'even') return 'Chỉ mở kỳ chẵn';
   return 'Mở mọi kỳ';
 }
+
+const GROUP_LABELS: Record<string, string> = {
+  CHUYEN_SAU: 'chuyên sâu',
+  LINH_VUC: 'lĩnh vực',
+  THE_KY_21: 'thế kỷ 21',
+  NGOAI_NGU_CN: 'ngoại ngữ chuyên ngành',
+  KHOI_NGANH: 'khối ngành',
+  BO_TRO: 'bổ trợ',
+  BO_TRO_XH: 'bổ trợ',
+  MODUN_4_5: 'mô-đun 4–5',
+  MODUN_1_2_3_2TC: 'mô-đun 1–3 (môn 2 TC)',
+  MODUN_1_2_3_3TC: 'mô-đun 1–3 (môn 3 TC)',
+};
+
+/** Tên nhóm tự chọn để đọc được; nhóm trong tệp tự tải lên thì chỉ bỏ dấu gạch dưới. */
+export const groupLabel = (id: string): string => GROUP_LABELS[id] ?? id.replace(/_/g, ' ');
