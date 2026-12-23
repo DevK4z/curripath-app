@@ -8,9 +8,9 @@ Theo yêu cầu M5, mỗi khẳng định của báo cáo thuộc đúng một t
 \toprule
 Loại & Mức kiểm chứng & Nội dung\\\midrule
 \multirow{3}{3.4cm}{\raggedright(a) Mệnh đề đã chứng minh} & Máy kiểm bằng Lean 4, không \code{sorry} & T1; chiều cận dưới của T2 ($T^*\ge\ell$)\\
-& Viết tay & T2 (đầy đủ) đến T7; Mệnh đề~\ref{md:canduoi}, \ref{md:monnang}, \ref{md:doingau}, \ref{md:tiemcan}, \ref{md:mdp}; Định lý~\ref{dl:npkho}\\
+& Viết tay & T2 (đầy đủ) đến T7; Mệnh đề~\ref{md:canduoi}, \ref{md:monnang}, \ref{md:doingau}, \ref{md:tiemcan}, \ref{md:toitieu}, \ref{md:mdp}, \ref{md:deu}; Định lý~\ref{dl:npkho}\\
 & Trích dẫn, không chứng minh lại & Coffman–Graham tối ưu khi $k=2$; các giới hạn xấp xỉ ở mục~\ref{sec:m7}\\\midrule
-(b) Kết quả tính toán & Đo trên dữ liệu thử nghiệm & N1–N3; đối chiếu CP-SAT, NetworkX; kiểm thử và đột biến; mô phỏng Monte Carlo\\\midrule
+(b) Kết quả tính toán & Đo trên dữ liệu thử nghiệm & N1–N3; biên Pareto; đối chiếu CP-SAT, NetworkX; kiểm thử và đột biến; mô phỏng Monte Carlo\\\midrule
 (c) Nhận định & Cần kiểm chứng thêm & Tính khả thi ngoài thực tế, chất lượng thẻ kỹ năng, xác suất trượt môn\\
 \bottomrule
 \end{tabularx}
@@ -23,8 +23,9 @@ Các mệnh đề đúng với mọi dữ liệu thỏa giả thiết. Với ng�
 \begin{itemize}
 \item \textbf{N1:} trên bốn tệp CTĐT, số kỳ tối thiểu với 7 môn / 22 TC là 8, 10, 7, 8, so với kế hoạch chuẩn 8, 9, 8, 8. Với mô hình này, chỉ MJM không xong đúng hạn ở mức tải đó. Chênh lệch giữa 6/18 và 8/24 (2–3 kỳ) cho thấy trần tải ảnh hưởng mạnh hơn độ sâu tiên quyết, vốn chỉ 4–5 kỳ.
 \item \textbf{N2:} nhánh cận trùng tối ưu trên 3.300 đồ thị. Heuristic danh sách gần tối ưu trên đồ thị ngẫu nhiên, nhưng đó là do họ này dễ; không nên đọc 100\% thành bảo đảm.
-\item \textbf{N3:} 0,0257 s trên một DAG, một máy.
-\item \textbf{Mô phỏng trượt môn:} với giả định ở Hình~\ref{fig:tabmdp}, kỳ vọng là 9,13 kỳ (khoảng tin cậy 95\%: 9,10–9,16) so với 8 kỳ khi không trượt; chỉ 4,1\% kịch bản xong trong 8 kỳ. Lịch ngắn nhất vì vậy là trường hợp thuận lợi, không phải dự báo. Các số này đổi theo xác suất giả định.
+\item \textbf{N3:} 0,0150 s trên một DAG, một máy.
+\item \textbf{Biên Pareto:} trên bốn CTĐT, san đều không tốn thêm kỳ nào và luôn đạt độ lệch nhỏ nhất với tập môn đó. Trên bài ngẫu nhiên, tìm kiếm cục bộ bỏ lỡ 4/200 bài.
+\item \textbf{Mô phỏng trượt môn:} với giả định ở Hình~\ref{fig:tabmdp}, kỳ vọng là 8,96 kỳ (khoảng tin cậy 95\%: 8,92–8,99) so với 8 kỳ khi không trượt; chỉ 18,1\% kịch bản xong trong 8 kỳ. Lịch ngắn nhất vì vậy là trường hợp thuận lợi, không phải dự báo. Các số này đổi theo xác suất giả định.
 \item \textbf{Kiểm thử:} đối chiếu CP-SAT, NetworkX, đột biến. Chúng cho thấy cài đặt đúng trên các bộ đã thử, không chứng minh mã không có lỗi.
 \end{itemize}
 
@@ -38,28 +39,27 @@ Các mệnh đề đúng với mọi dữ liệu thỏa giả thiết. Với ng�
 \end{itemize}
 
 \section{Phạm vi đã thực hiện}
-Đã cài đặt F1–F6, T1–T7, N1–N3 và \textbf{Hướng mở rộng 1} (MDP và Monte Carlo, mục~\ref{sec:mdp}), vốn không bắt buộc. Giới hạn của phần mở rộng:
+Đã cài đặt F1–F6, T1–T7, N1–N3 và hai hướng mở rộng không bắt buộc: \textbf{Hướng 1} (MDP và Monte Carlo, mục~\ref{sec:mdp}) và \textbf{Hướng 2} (biên Pareto, mục~\ref{sec:pareto}). Giới hạn của chúng:
 \begin{itemize}
 \item xác suất trượt do người dùng giả định, không phải số liệu thống kê;
 \item các môn và các lần học được coi là độc lập, trong khi sinh viên yếu thường trượt nhiều môn cùng lúc;
 \item môn tự chọn bị trượt phải học lại, không được đổi môn khác;
-\item chỉ giải chính xác khi còn không quá 12 môn; CTĐT đầy đủ dùng mô phỏng theo heuristic, nên kết quả là cận trên (có sai số thống kê) của kỳ vọng tối ưu.
+\item chỉ giải chính xác khi còn không quá 12 môn; CTĐT đầy đủ dùng mô phỏng theo heuristic, nên kết quả là cận trên (có sai số thống kê) của kỳ vọng tối ưu;
+\item biên Pareto giữ cố định tập môn của lịch ngắn nhất và tìm bằng tìm kiếm cục bộ, nên chỉ những điểm chạm cận mới được ghi là đều nhất.
 \end{itemize}
-Ba chỗ đáp ứng chưa trọn các yêu cầu chung:
+Hai chỗ đáp ứng chưa trọn các yêu cầu chung:
 \begin{itemize}
-\item \textbf{R3:} T2 chỉ có kiểm thử đơn vị, chưa có kiểm thử thuộc tính riêng; đột biến mới đo trên ba mô-đun.
-\item \textbf{R8:} ở N3, NetworkX đo 3 lần và cài đặt cơ sở đo 1 lần.
+\item \textbf{R3:} đột biến mới đo trên ba mô-đun, chưa đo \code{scheduling.py}, \code{mdp.py}, \code{pareto.py}.
 \item \textbf{R9:} có CI, nhưng thay đổi vào nhánh chính chưa được thành viên khác duyệt.
 \end{itemize}
-Chưa cài đặt: tối ưu đa mục tiêu (biên Pareto giữa số kỳ và độ đồng đều của tải tín chỉ), hướng mở rộng còn lại của đề.
 
 \section{Hạn chế của dữ liệu}\label{sec:hanche}
 \begin{itemize}
 \item \textbf{Điều kiện suy ra.} Cột \code{derived_prereqs} bổ sung ba loại điều kiện không ghi trong văn bản: môn ``2'' sau môn ``1''; thực tập và đồ án sau môn nền; khóa luận sau các môn bắt buộc và thực tập.
 \item \textbf{Kỳ chẵn/lẻ} chỉ có ở HUST, suy ra từ kế hoạch học tập chuẩn; trường không cam kết chỉ mở lớp ở kỳ đó. VJU và UET không công bố kế hoạch từng kỳ.
 \item \textbf{Thẻ kỹ năng} do dự án tự gán theo tên và mô tả môn, nên gợi ý nghề nghiệp mang tính tham khảo.
-\item \textbf{Nhóm tự chọn} được đếm theo số môn thay cho số tín chỉ. BCSE bỏ bốn môn 2 tín chỉ khỏi nhóm tự chọn ngành và không kiểm tra điều kiện ``2 nhóm'' của khối thế kỷ 21; MJM cố định một mô-đun; HUST cho phép trộn mô-đun; UET gộp cặp INT3131/INT3132.
-\item \textbf{Phiên bản.} VJU đã có chương trình mới hơn cho BCSE (khóa 2026, Quyết định 1278, 135 tín chỉ). Sinh viên khóa khác nên tải CTĐT của khóa mình.
+\item \textbf{Nhóm tự chọn.} BCSE và UET định mức theo tín chỉ ở các nhóm có môn khác tín chỉ. MJM vẫn đếm 3 môn ở hai nhóm 6 tín chỉ, vì điều kiện chọn chưa được đối chiếu lại với văn bản. BCSE không kiểm tra điều kiện ``2 nhóm'' của khối thế kỷ 21; MJM cố định một mô-đun; HUST cho phép trộn mô-đun; UET gộp cặp INT3131/INT3132.
+\item \textbf{Phiên bản.} VJU đã có chương trình mới hơn cho BCSE (khóa 2026, Quyết định 1278, 135 tín chỉ), chưa được đưa vào kho vì nhóm chưa có văn bản chính thức để chép. Sinh viên khóa khác nên tải CTĐT của khóa mình.
 \item \textbf{Giấy phép (R5).} Văn bản được các trường đăng công khai (truy cập 12/12/2026) nhưng không kèm giấy phép tái sử dụng; kho chỉ dùng cho học tập. Không có dữ liệu cá nhân.
 \item \textbf{Sai sót khi chép.} Hai văn bản VJU là bản quét, dữ liệu được nhập lại bằng tay; kiểm thử đối chiếu tổng tín chỉ nhưng không bắt được mọi lỗi.
 \end{itemize}
@@ -67,7 +67,7 @@ Chưa cài đặt: tối ưu đa mục tiêu (biên Pareto giữa số kỳ và 
 \section{Rủi ro khi áp dụng}
 \begin{itemize}
 \item \textbf{Lịch ``tối ưu'' không chắc học được:} mô hình không xét trùng giờ, sĩ số, môn không mở lớp, giới hạn tín chỉ theo học lực hay học phí.
-\item \textbf{Tải dồn:} cực tiểu số kỳ có thể xếp nhiều môn khó vào cùng một kỳ.
+\item \textbf{Tải dồn:} biên Pareto san đều số tín chỉ, nhưng vẫn có thể xếp nhiều môn khó vào cùng một kỳ.
 \item \textbf{F5 phụ thuộc lịch gốc:} thường có nhiều lịch ngắn nhất; trượt cùng một môn có thể trễ ở lịch này mà không trễ ở lịch khác. Ví dụ ở mục~\ref{sec:vidu} còn cho thấy giới hạn tín chỉ cũng làm đổi kết quả.
 \item \textbf{Phụ thuộc mạng ở bản tĩnh:} lần đầu cần tải Pyodide từ CDN bên ngoài; dữ liệu nằm trong một trình duyệt, xóa dữ liệu trang là mất.
 \item \textbf{Tài khoản mẫu:} \code{staff}/\code{staff123} là công khai; phải đổi trước khi triển khai máy chủ dùng thật, và đặt \code{CURRIPATH_JWT_SECRET}.
