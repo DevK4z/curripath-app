@@ -99,7 +99,7 @@ Mọi bộ giải tối ưu (`ScheduleResult`, `SkillCoverResult`) đều trả 
 - **Mức kiểm chứng:** T1 và chiều cận dưới của T2 có chứng minh máy kiểm bằng Lean 4 không `sorry`. T2 (đầy đủ) đến T7 có chứng minh viết tay trong [`chung-minh.md`](chung-minh.md). Cài đặt được đối chiếu với CP-SAT và NetworkX bằng kiểm thử; kiểm thử không thay cho chứng minh chương trình đúng.
 - **Giới hạn của mô hình dữ liệu:** mỗi nhóm tự chọn đếm theo **số môn**, không đếm theo tín chỉ; điều kiện "môn A hoặc môn B" và "chọn trọn một mô-đun" chưa biểu diễn trực tiếp được. Cách xử lý ở từng chương trình ghi trong [`SOURCES.md`](../data/SOURCES.md).
 - **Hướng mở rộng 1 (sau v1.0):** lập lộ trình dưới bất định bằng MDP và Monte Carlo, xem [mục riêng](#hướng-mở-rộng-1-lập-lộ-trình-dưới-bất-định-mdp-monte-carlo).
-- **Ngoài phạm vi (hướng mở rộng tương lai):** biên Pareto đa mục tiêu (số kỳ vs độ đồng đều tải tín chỉ).
+- **Hướng mở rộng 2:** lộ trình đa mục tiêu và biên Pareto (số kỳ, cân bằng tải tín chỉ, sở thích học sớm), xem [mục riêng](#hướng-mở-rộng-2-lộ-trình-đa-mục-tiêu-và-biên-pareto).
 
 ---
 
@@ -225,6 +225,34 @@ Số 1 nằm **trong** tử số, vì kỳ trượt hết cũng tốn một kỳ
 **Quy mô.** Có tới $2^{|C'|}$ trạng thái, nên `solve_mdp_exact` chỉ nhận $|C'|\le12$. Với CTĐT đầy đủ, `simulate_mdp_monte_carlo` chạy $N$ kịch bản (mặc định 1.000, seed cố định) và xếp lại phần còn lại sau mỗi kỳ bằng heuristic đường dài nhất. Heuristic là một chính sách hợp lệ nhưng không chắc tối ưu, nên $\mathbb E[H]\ge\mathbb E[H^*]$. Khoảng tin cậy $\bar H\pm1{,}96\,s/\sqrt N$ là của **kỳ vọng**, không phải khoảng dự đoán cho một sinh viên.
 
 **Giới hạn của mô hình.** Xác suất trượt là giả định do người dùng đặt; chưa có dữ liệu để ước lượng. Môn tự chọn bị trượt phải học lại, không được đổi môn khác. Giả thiết độc lập bỏ qua việc sinh viên yếu thường trượt nhiều môn cùng lúc.
+
+---
+
+## Hướng mở rộng 2: Lộ trình đa mục tiêu và biên Pareto
+
+Mã nguồn: [`pareto.py`](../core/src/curripath_core/pareto.py). Kiểm thử: [`test_pareto.py`](../core/tests/test_pareto.py).
+
+**Ba tiêu chí đánh giá.** Mỗi lộ trình hợp lệ $s$ có $H$ học kỳ (tải tín chỉ kỳ $h$ là $\text{tc}(h)$) được đánh giá bởi bộ ba:
+
+1. **Số học kỳ** $H(s)$ — **cực tiểu**;
+2. **Độ lệch tải tín chỉ** $B(s)$ — **cực tiểu**, theo một trong hai thước đo:
+   - độ lệch chuẩn tổng thể $\sigma = \sqrt{\frac{1}{H}\sum_{h=1}^{H}(\text{tc}(h) - \overline{\text{tc}})^2}$, hoặc
+   - biên độ tải $\Delta = \max_h \text{tc}(h) - \min_h \text{tc}(h)$;
+3. **Điểm sở thích học sớm** $P(s) = \sum_{c} \text{pref}(c)\cdot(H + 1 - s(c))$ — **cực đại** (môn có trọng số $\text{pref}(c) > 0$ xếp càng sớm càng được thưởng lớn).
+
+**Khái niệm trội Pareto.** Lộ trình $a$ **trội Pareto** lộ trình $b$ (ký hiệu $a \prec b$) khi và chỉ khi $a$ không kém hơn $b$ trên cả ba tiêu chí và tốt hơn chặt trên ít nhất một tiêu chí:
+
+$$H(a) \le H(b),\quad B(a) \le B(b),\quad P(a) \ge P(b)$$
+
+và ít nhất một trong ba bất đẳng thức trên là bất đẳng thức chặt.
+
+**Biên Pareto (tập không bị trội).** Cho tập ứng viên hợp lệ $\mathcal{S}$, biên Pareto là tập con các nghiệm không bị bất kỳ nghiệm nào khác trong $\mathcal{S}$ trội:
+
+$$\mathcal{F}(\mathcal{S}) = \{a \in \mathcal{S} \mid \nexists\, b \in \mathcal{S} : b \prec a\}.$$
+
+Với mọi cặp hai nghiệm phân biệt $a, b \in \mathcal{F}(\mathcal{S})$, không nghiệm nào trội nghiệm nào (bất biến này được kiểm chứng bằng Hypothesis trong `test_pareto.py`).
+
+**Chiến lược sinh nghiệm.** Do bài toán gốc đã là NP-khó, `compute_pareto_frontier` tính biên xấp xỉ đa dạng bằng cách: (i) kết hợp nhiều quy tắc xếp lịch theo đường găng, tín chỉ nặng/nhẹ, sở thích và quét trần tải tín chỉ/số môn hiệu dụng ứng với $[H_{\min}, H_{\min} + \text{extra\_terms}]$ cùng một số tổ hợp môn tự chọn khác nhau; (ii) chạy tìm kiếm cục bộ bảo toàn ràng buộc (chuyển môn và hoán đổi cặp môn giữa các kỳ để giảm độ lệch tải hoặc kéo môn ưa thích lên sớm); (iii) lọc không bị trội (và cắt theo khoảng cách đám đông nếu vượt `max_frontier`).
 
 ---
 
