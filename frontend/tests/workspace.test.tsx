@@ -81,7 +81,7 @@ async function openPlannerWithSchedule() {
 }
 
 test('CTĐT & Hasse: đổi chương trình, lọc môn, đánh dấu đã học', async () => {
-  expect(graph).toHaveBeenCalled();
+  await waitFor(() => expect(graph).toHaveBeenCalled()); // sơ đồ được vẽ sau khi danh sách môn hiện ra
 
   await user.type(screen.getByPlaceholderText('Tìm mã hoặc tên môn...'), 'học máy');
   expect(screen.getByText('MLEA1')).toBeTruthy();
@@ -188,7 +188,7 @@ test('Lập lộ trình: lỗi từ máy chủ được hiện ra và có thể 
 test('Gợi ý nghề nghiệp: chọn hướng, tìm tập môn, đưa sang lộ trình', async () => {
   await openTab('Gợi ý nghề nghiệp');
   await user.click(button(/^AI \/ Machine Learning/));
-  await user.click(button('Tìm tập môn tối ưu'));
+  await user.click(await screen.findByRole('button', { name: 'Tìm tập môn tối ưu' })); // chọn hướng đã tự tìm một lần
   await user.click(await screen.findByRole('button', { name: 'Đưa 3 môn vào Lập lộ trình' }));
   expect(api.electives).toHaveBeenCalledWith(
     'mini_a',
