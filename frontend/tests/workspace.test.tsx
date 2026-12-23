@@ -228,10 +228,10 @@ test('F5 quét theo tùy chọn và mở kết quả từ cả dòng mà không 
   await openPlannerWithSchedule();
   await openTab('Phân tích trượt môn');
   const scan = button('Quét toàn bộ môn găng (F5)');
-  const swap = button('Đổi môn tự chọn thay thế');
+  const swap = button('Cho đổi môn tự chọn');
   await user.click(swap);
   await user.click(scan);
-  expect(await screen.findByText('1/1 môn gây trễ · trễ tối đa 1 kỳ')).toBeTruthy();
+  expect(await screen.findByText('1/1 môn gây trễ, nhiều nhất 1 kỳ')).toBeTruthy();
   expect(api.rankFailureRisks).toHaveBeenCalledWith('mini_a', expect.objectContaining({
     baseline_semesters: fixtures.schedule.semesters, allow_elective_substitution: true,
     algorithm: 'branch_and_bound', time_limit_per_course_s: 1,
