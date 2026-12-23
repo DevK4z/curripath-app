@@ -19,7 +19,7 @@ from .graph import (
     warshall_bitset,
     warshall_matrix,
 )
-from .impact import analyze_failure_impact
+from .impact import FailureRiskItem, FailureRiskRanking, analyze_failure_impact, rank_failure_risks
 from .io import (
     curriculum_to_csv,
     load_curriculum_csv,
@@ -72,6 +72,8 @@ __all__ = [
     "ElectiveGroup",
     "HasseLayout",
     "ImpactResult",
+    "FailureRiskItem",
+    "FailureRiskRanking",
     "MAX_EXACT_COURSES",
     "MdpExactResult",
     "MonteCarloResult",
@@ -86,6 +88,7 @@ __all__ = [
     "Transcript",
     "ValidationIssue",
     "analyze_failure_impact",
+    "rank_failure_risks",
     "compute_hasse_layers",
     "curriculum_to_csv",
     "dag_closure_bitset",

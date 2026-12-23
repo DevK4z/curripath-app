@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import AbstractSet, Literal, Sequence
 
 from .models import (
@@ -160,4 +161,84 @@ def analyze_failure_impact(
         affected_courses=tuple(affected),
         new_schedule=combined_schedule,
         warning=warning,
+    )
+
+
+@dataclass(frozen=True)
+class FailureRiskItem:
+    """Impact of failing one course from the baseline schedule."""
+
+    code: str
+    delay_semesters: int
+    shifted_count: int
+    earliest_term: int
+    impact: ImpactResult
+
+
+@dataclass(frozen=True)
+class FailureRiskRanking:
+    """All baseline courses ranked by their simulated failure impact."""
+
+    total_courses: int
+    delayed_courses: int
+    max_delay: int
+    items: tuple[FailureRiskItem, ...]
+
+
+def rank_failure_risks(
+    curriculum: Curriculum,
+    baseline: ScheduleResult,
+    constraints: ScheduleConstraints,
+    passed: AbstractSet[str] = frozenset(),
+    algorithm: Literal["branch_and_bound", "list_heuristic"] = "list_heuristic",
+    time_limit_s: float = 0.25,
+) -> FailureRiskRanking:
+    """Simulate failing each not-yet-passed baseline course and rank its downstream impact.
+
+    The default list heuristic keeps a full-curriculum scan inexpensive. Exact search can
+    be requested explicitly; its time limit applies independently to each course.
+    """
+    baseline_courses = tuple(
+        dict.fromkeys(code for semester in baseline.semesters for code in semester)
+    )
+    candidates = tuple(code for code in baseline_courses if code not in passed)
+    ranked: list[FailureRiskItem] = []
+
+    for code in candidates:
+        impact = analyze_failure_impact(
+            curriculum,
+            baseline,
+            (code,),
+            constraints,
+            passed=passed,
+            algorithm=algorithm,
+            time_limit_s=time_limit_s,
+        )
+        moved_terms = [
+            old_term for _, old_term, _ in impact.affected_courses if old_term > 0
+        ]
+        earliest_term = min(moved_terms, default=impact.fail_term)
+        ranked.append(
+            FailureRiskItem(
+                code=code,
+                delay_semesters=impact.delay_semesters,
+                shifted_count=len(impact.affected_courses),
+                earliest_term=earliest_term,
+                impact=impact,
+            )
+        )
+
+    ranked.sort(
+        key=lambda item: (
+            -item.delay_semesters,
+            -item.shifted_count,
+            item.earliest_term,
+            item.code,
+        )
+    )
+    return FailureRiskRanking(
+        total_courses=len(candidates),
+        delayed_courses=sum(item.delay_semesters > 0 for item in ranked),
+        max_delay=max((item.delay_semesters for item in ranked), default=0),
+        items=tuple(ranked),
     )
