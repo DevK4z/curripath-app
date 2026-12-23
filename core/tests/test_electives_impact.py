@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import itertools
 import math
 import random
+from collections.abc import Callable, Sequence
 from fractions import Fraction
 
 import pytest
@@ -9,7 +11,10 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from ortools.sat.python import cp_model
 
+from curripath_core import electives, ilp
 from curripath_core.electives import (
+    _compute_gap,
+    _fractional_density_lb,
     missing_prerequisites,
     recommend_electives_exact,
     recommend_electives_greedy,
@@ -22,6 +27,7 @@ from curripath_core.models import (
     Curriculum,
     ElectiveGroup,
     ScheduleConstraints,
+    SkillCoverResult,
 )
 from curripath_core.scheduling import schedule_branch_and_bound
 
@@ -374,3 +380,322 @@ def test_ilp_with_nothing_left_to_cover() -> None:
     res = recommend_electives_ilp(cur, {"ml", "unknown"}, passed={"E"})
     assert (res.status, res.selected_courses, res.algorithm) == ("optimal", (), "ilp")
     assert res.uncoverable_skills == {"unknown"}
+
+
+# --- Edge cases that target surviving mutants of electives.py and ilp.py (R3) ---
+
+Recommender = Callable[..., SkillCoverResult]
+RECOMMENDERS = [
+    pytest.param(recommend_electives_greedy, "chvatal_greedy", id="greedy"),
+    pytest.param(recommend_electives_exact, "exact_bnb", id="exact"),
+    pytest.param(recommend_electives_ilp, "ilp", id="ilp"),
+]
+
+
+class _FakeClock:
+    """Stands in for the `time` module: reads 100.0 first, then moves on by `step` seconds per call."""
+
+    def __init__(self, step: float) -> None:
+        self.step = step
+        self.now = 100.0 - step
+
+    def perf_counter(self) -> float:
+        self.now += self.step
+        return self.now
+
+
+def _use_clock(monkeypatch: pytest.MonkeyPatch, step: float) -> _FakeClock:
+    clock = _FakeClock(step)
+    monkeypatch.setattr(electives, "time", clock)
+    monkeypatch.setattr(ilp, "time", clock)
+    return clock
+
+
+def _electives(*specs: tuple[str, int, tuple[str, ...]]) -> Curriculum:
+    return Curriculum(
+        name="Edge",
+        institution="T",
+        courses=tuple(
+            Course(code=code, name=code, credits=credits, elective_group="G", skills=skills)
+            for code, credits, skills in specs
+        ),
+    )
+
+
+def _covers(cur: Curriculum, res: SkillCoverResult) -> bool:
+    picked = [c for c in cur.courses if c.code in res.selected_courses]
+    return {s for c in picked for s in c.skills} >= res.covered_skills and res.total_credits == sum(
+        c.credits for c in picked
+    )
+
+
+def test_gap_formula() -> None:
+    assert _compute_gap(3.0, None) is None
+    assert _compute_gap(0.0, 0.0) == 0.0
+    assert _compute_gap(3.0, 4.0) == 0.25
+    assert _compute_gap(0.0, 1.0) == 1.0
+    assert _compute_gap(0.25, 0.5) == 0.5
+    assert _compute_gap(5.0, 4.0) == 0.0
+
+
+def test_density_lower_bound_by_hand() -> None:
+    cur = _electives(("A", 3, ("a", "b")), ("B", 2, ("b", "c")))
+    courses, masks = list(cur.courses), [0b011, 0b110]
+    # a costs 3/2 (only A), b costs min(3/2, 2/2), c costs 2/2.
+    assert _fractional_density_lb(0b111, courses, masks, [0, 1]) == 3.5
+    # Only skills still uncovered count in the denominator.
+    assert _fractional_density_lb(0b001, courses, masks, [0, 1]) == 3.0
+    assert _fractional_density_lb(0, courses, masks, [0, 1]) == 0.0
+    assert _fractional_density_lb(0b111, courses, masks, [0]) == math.inf
+
+
+@pytest.mark.parametrize(("recommend", "algorithm"), RECOMMENDERS)
+@pytest.mark.parametrize("target", [set(), {"", "  "}, {"unknown"}])
+def test_empty_or_uncoverable_target_needs_no_course(
+    recommend: Recommender, algorithm: str, target: set[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = _use_clock(monkeypatch, 0.25)
+    res = recommend(_electives(("E", 3, ("ml",))), target)
+    assert (res.status, res.selected_courses, res.total_credits) == ("optimal", (), 0)
+    assert (res.lb, res.ub, res.gap) == (0.0, 0.0, 0.0)
+    assert res.covered_skills == frozenset()
+    assert res.uncoverable_skills == {s for s in target if s.strip()}
+    assert res.algorithm == algorithm
+    assert res.lp_bound == (0.0 if algorithm == "ilp" else None)
+    if algorithm != "ilp":  # here the ILP passes on the running time of its greedy step
+        assert res.runtime_ms == (clock.now - 100.0) * 1000.0
+
+
+@pytest.mark.parametrize(("recommend", "algorithm"), RECOMMENDERS)
+def test_result_metadata_when_the_bound_is_tight(
+    recommend: Recommender, algorithm: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = _use_clock(monkeypatch, 0.25)
+    res = recommend(_electives(("A", 2, ("x",)), ("B", 3, ("y",))), {"x", "y"})
+    assert (res.status, set(res.selected_courses), res.total_credits) == ("optimal", {"A", "B"}, 5)
+    assert (res.lb, res.ub, res.gap) == (5.0, 5.0, 0.0)
+    assert res.algorithm == algorithm
+    assert res.runtime_ms == (clock.now - 100.0) * 1000.0
+    if algorithm == "ilp":
+        assert (res.lp_bound, res.nodes_explored) == (5.0, 1)
+
+
+@pytest.mark.parametrize(("recommend", "algorithm"), RECOMMENDERS)
+def test_duplicate_and_padded_skills_count_once(recommend: Recommender, algorithm: str) -> None:
+    # "DUP" lists one skill three times. Counted as three skills it would look cheaper than "OK".
+    cur = _electives(("DUP", 5, ("ml", "ml", "ml")), ("OK", 4, ("ml",)))
+    res = recommend(cur, {"ml", " ml "})
+    assert (res.selected_courses, res.total_credits) == (("OK",), 4)
+    assert res.covered_skills == {"ml"}
+
+
+@pytest.mark.parametrize(("recommend", "algorithm"), RECOMMENDERS)
+def test_core_courses_count_only_when_asked(recommend: Recommender, algorithm: str) -> None:
+    cur = Curriculum(
+        name="Pool",
+        institution="T",
+        courses=(
+            Course(code="PASSED", name="PASSED", credits=2, skills=("git",)),
+            Course(code="CORE", name="CORE", credits=1, skills=("ml", "sql")),
+            Course(code="ELEC", name="ELEC", credits=3, elective_group="G", skills=("ml",)),
+        ),
+    )
+    default = recommend(cur, {"git", "ml", "sql"}, passed={"PASSED", "NOT_IN_CURRICULUM"})
+    assert (default.selected_courses, default.total_credits) == (("ELEC",), 3)
+    assert (default.covered_skills, default.uncoverable_skills) == ({"git", "ml"}, {"sql"})
+
+    everything = recommend(cur, {"git", "ml", "sql"}, passed={"PASSED"}, electives_only=False)
+    assert (everything.selected_courses, everything.total_credits) == (("CORE",), 1)
+    assert (everything.covered_skills, everything.uncoverable_skills) == ({"git", "ml", "sql"}, set())
+
+    # No elective teaches "sql", so the inner greedy start must also look at core courses.
+    core_only = recommend(cur, {"sql"}, electives_only=False)
+    assert (core_only.selected_courses, core_only.total_credits) == (("CORE",), 1)
+
+
+def test_greedy_tie_breaking_is_ratio_then_credits_then_code() -> None:
+    # Same ratio 2: the course with fewer credits goes first although it covers less.
+    by_credits = _electives(("A_WIDE", 4, ("x", "y")), ("Z_SMALL", 2, ("x",)))
+    assert recommend_electives_greedy(by_credits, {"x", "y"}).selected_courses == ("Z_SMALL", "A_WIDE")
+    # Same ratio and credits: smallest code, whatever the order in the curriculum.
+    by_code = _electives(("C", 2, ("x",)), ("A", 2, ("x",)), ("B", 2, ("x",)))
+    assert recommend_electives_greedy(by_code, {"x"}).selected_courses == ("A",)
+
+
+def test_greedy_reports_feasible_with_a_gap_when_its_bound_is_not_tight() -> None:
+    cur = _electives(("BIG", 5, ("a", "b", "c")), ("AB", 4, ("a", "b")), ("CD", 4, ("c", "d")))
+    res = recommend_electives_greedy(cur, {"a", "b", "c", "d"})
+    assert res.selected_courses == ("BIG", "CD")
+    # Density bound: 5/3 + 5/3 + 5/3 + 2 = 7, while the greedy cover costs 9.
+    assert (res.status, res.lb, res.ub) == ("feasible", 7.0, 9.0)
+    assert res.gap == pytest.approx(2 / 9)
+
+
+def _affine_plane() -> Curriculum:
+    """Nine courses (points) and twelve skills (lines) of the affine plane of order 3, one credit each.
+
+    Each skill is taught by three courses and each course teaches four skills, so the fractional bound
+    is 3. A cover meets every line, and the smallest such set of points has 5 (Jamison 1977).
+    """
+    points = list(itertools.product(range(3), repeat=2))
+    lines = [
+        line
+        for line in itertools.combinations(points, 3)
+        if all(sum(p[axis] for p in line) % 3 == 0 for axis in (0, 1))
+    ]
+    assert len(lines) == 12
+    return _electives(
+        *(
+            (f"P{x}{y}", 1, tuple(f"L{i:02d}" for i, line in enumerate(lines) if (x, y) in line))
+            for x, y in points
+        )
+    )
+
+
+def test_affine_plane_has_a_large_integrality_gap(monkeypatch: pytest.MonkeyPatch) -> None:
+    cur = _affine_plane()
+    target = {s for c in cur.courses for s in c.skills}
+    clock = _use_clock(monkeypatch, 0.25)
+    exact = recommend_electives_exact(cur, target)
+    assert (exact.algorithm, exact.runtime_ms) == ("exact_bnb", (clock.now - 100.0) * 1000.0)
+    monkeypatch.undo()
+    integer = recommend_electives_ilp(cur, target)
+    assert integer.lp_bound == 3.0
+    for res in (exact, integer):
+        assert (res.status, res.lb, res.ub, res.gap) == ("optimal", 5.0, 5.0, 0.0)
+        assert res.total_credits == 5 and _covers(cur, res)
+
+
+def test_exact_search_looks_at_the_clock_only_every_256_nodes(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A tiny search finishes and proves optimality even if the deadline has long passed.
+    small = _affine_plane()
+    _use_clock(monkeypatch, 1000.0)
+    done = recommend_electives_exact(small, {s for c in small.courses for s in c.skills})
+    assert (done.status, done.total_credits) == ("optimal", 5)
+
+    # A larger one stops, and must still return a real cover and a valid interval around the optimum.
+    rng = random.Random(2)
+    skills = [f"s{k}" for k in range(40)]
+    big = _electives(
+        *((f"E{i}", rng.randint(2, 5), tuple(s for s in skills if rng.random() < 0.08)) for i in range(60))
+    )
+    opt = _solve_cpsat_cover(big, set(skills))
+    res = recommend_electives_exact(big, set(skills))
+    assert res.status == "feasible"
+    assert res.ub == res.total_credits and _covers(big, res)
+    assert 0.0 < res.lb <= opt <= res.ub
+    assert res.gap == pytest.approx((res.ub - res.lb) / res.ub)
+
+    monkeypatch.undo()
+    full = recommend_electives_exact(big, set(skills), time_limit_s=60.0)
+    assert (full.status, full.total_credits) == ("optimal", opt)
+
+
+def test_ilp_timeout_keeps_the_greedy_cover_and_a_proved_bound(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Relaxation 6.5, optimum 8, greedy 9.
+    cur = _electives(
+        ("E0", 2, ("s1", "s4")),
+        ("E1", 3, ("s2", "s3", "s5")),
+        ("E2", 4, ("s0", "s3", "s4", "s5")),
+        ("E3", 4, ("s0", "s1", "s2")),
+    )
+    target = {f"s{i}" for i in range(6)}
+    solved = recommend_electives_ilp(cur, target)
+    assert (solved.status, solved.total_credits, solved.lp_bound) == ("optimal", 8, 6.5)
+    assert set(solved.selected_courses) == {"E2", "E3"}
+
+    stopped = recommend_electives_ilp(cur, target, time_limit_s=0.0)
+    assert (stopped.status, stopped.lb, stopped.ub, stopped.total_credits) == ("feasible", 7.0, 9.0, 9)
+    assert stopped.gap == pytest.approx(2 / 9)
+    assert (stopped.lp_bound, stopped.nodes_explored) == (6.5, 1)
+    assert _covers(cur, stopped)
+
+    # The limit is five seconds by default: clock reads are 100, 101.8, 103.6 and then 105.4.
+    _use_clock(monkeypatch, 1.8)
+    assert recommend_electives_ilp(cur, target).status == "feasible"
+
+
+def _brute_force_cover(weights: Sequence[int], rows: Sequence[Sequence[int]]) -> int:
+    return min(
+        sum(w for c, w in enumerate(weights) if mask >> c & 1)
+        for mask in range(1 << len(weights))
+        if all(any(mask >> c & 1 for c in row) for row in rows)
+    )
+
+
+def test_ilp_from_the_worst_start_matches_brute_force_and_lp_duality() -> None:
+    """Starting from "take everything" the search must find the optimum itself, not inherit it."""
+    rng = random.Random(11)
+    branched = 0
+    for _ in range(250):
+        m = rng.randint(1, 8)
+        weights = [rng.randint(1, 6) for _ in range(m)]
+        rows = [sorted(rng.sample(range(m), min(m, rng.randint(2, 3)))) for _ in range(rng.randint(1, 12))]
+        res = solve_cover_ilp(weights, rows, incumbent=range(m))
+        opt = _brute_force_cover(weights, rows)
+        assert (res.cost, res.lower_bound, res.timed_out) == (opt, opt, False)
+        assert sum(weights[c] for c in res.selected) == opt
+        assert all(set(row) & set(res.selected) for row in rows)
+        branched += res.nodes > 1
+
+        # Primal feasible, dual feasible and equal values prove the relaxation optimal.
+        lp = solve_cover_lp(weights, rows)
+        assert lp.value == res.lp_value
+        assert len(lp.x) == m and len(lp.y) == len(rows)
+        assert min(lp.x) >= 0 and min(lp.y) >= 0
+        assert all(sum(lp.x[c] for c in row) >= 1 for row in rows)
+        assert all(sum(y for y, row in zip(lp.y, rows) if c in row) <= w for c, w in enumerate(weights))
+        assert sum(w * x for w, x in zip(weights, lp.x)) == sum(lp.y) == lp.value
+    assert branched > 10
+
+
+def test_ilp_charges_for_the_columns_already_fixed() -> None:
+    # Optimum {1, 3} = 9. A search that miscounts the cost of fixed columns settles for {0, 3} = 10.
+    res = solve_cover_ilp([5, 4, 6, 5], [[0, 2, 3], [2, 3], [0, 1, 2], [0, 1, 3]], incumbent=range(4))
+    assert (set(res.selected), res.cost, res.lower_bound) == ({1, 3}, 9, 9)
+
+
+def test_ilp_prunes_nodes_that_cannot_beat_the_incumbent() -> None:
+    ring = [[i, (i + 1) % 5] for i in range(5)]
+    # ceil(5/2) = 3 already equals the incumbent, so the root is enough.
+    assert solve_cover_ilp([1] * 5, ring, incumbent=(0, 2, 4)).nodes == 1
+    # From a bad start: the root and its first child give 3, and the other child is dropped unopened.
+    assert solve_cover_ilp([1] * 5, ring, incumbent=range(5)).nodes == 2
+    # Nothing to cover: the empty set is optimal.
+    empty = solve_cover_ilp([4], [], incumbent=(0,))
+    assert (empty.selected, empty.cost, empty.lower_bound, empty.lp_value) == ((), 0, 0, 0)
+
+
+def test_lp_rejects_a_row_without_columns() -> None:
+    with pytest.raises(ValueError, match="^Có kỹ năng không học phần nào phủ được.$"):
+        solve_cover_lp([1, 2], [[0], []])
+
+
+def test_missing_prerequisites_order_and_shared_ancestors() -> None:
+    # Listed from last to first, so the curriculum order is the reverse of a valid study order.
+    chain = Curriculum(
+        name="Reverse",
+        institution="T",
+        courses=(
+            Course(code="D", name="D", credits=1, prereqs=("C",)),
+            Course(code="C", name="C", credits=1, prereqs=("B",)),
+            Course(code="B", name="B", credits=1, prereqs=("A", "NOT_IN_CURRICULUM")),
+            Course(code="A", name="A", credits=1),
+        ),
+    )
+    assert missing_prerequisites(chain, {"D"}) == ["A", "B", "C"]
+    assert set(missing_prerequisites(chain, {"D", "B"})) == {"A", "C"}
+    assert missing_prerequisites(chain, {"D"}, passed={"B"}) == ["C"]
+    assert missing_prerequisites(chain, {"A", "NOT_IN_CURRICULUM"}) == []
+
+    # 40 stacked diamonds have 2**40 paths; each course must be visited once.
+    layers = 40
+    courses = [Course(code="T0", name="T0", credits=1)]
+    for i in range(layers):
+        courses += [
+            Course(code=f"L{i}", name="L", credits=1, prereqs=(f"T{i}",)),
+            Course(code=f"R{i}", name="R", credits=1, prereqs=(f"T{i}",)),
+            Course(code=f"T{i + 1}", name="T", credits=1, prereqs=(f"L{i}", f"R{i}")),
+        ]
+    stacked = Curriculum(name="Diamonds", institution="T", courses=tuple(courses))
+    assert len(missing_prerequisites(stacked, {f"T{layers}"})) == 3 * layers
