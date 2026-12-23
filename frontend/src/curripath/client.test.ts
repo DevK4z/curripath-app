@@ -145,3 +145,43 @@ test('uncertainty posts failure probabilities to the curriculum endpoint', async
   assert.equal(calls[0].url, 'http://localhost:8000/api/v1/curricula/vju%20cse/uncertainty');
   assert.deepEqual(calls[0].body, payload);
 });
+
+
+test('rankFailureRisks posts the planner constraints to the F5 endpoint', async () => {
+  const calls: Array<{ url: string; body: unknown }> = [];
+  const fakeFetch: typeof fetch = async (input, init) => {
+    calls.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+    return new Response(
+      JSON.stringify({
+        total_courses: 2,
+        delayed_courses: 1,
+        max_delay: 2,
+        items: [],
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  };
+  const api = new CurriPathApi('http://localhost:8000', fakeFetch);
+  const result = await api.rankFailureRisks('vju_cse', {
+    baseline_semesters: [['A'], ['B']],
+    max_courses: 7,
+    max_credits: 22,
+    start_term_parity: 'odd',
+    use_parity: true,
+    use_coreqs: true,
+    passed: ['A'],
+  });
+
+  assert.equal(calls[0].url, 'http://localhost:8000/api/v1/curricula/vju_cse/impact/rank');
+  assert.deepEqual(calls[0].body, {
+    baseline_semesters: [['A'], ['B']],
+    max_courses: 7,
+    max_credits: 22,
+    start_term_parity: 'odd',
+    use_parity: true,
+    use_coreqs: true,
+    passed: ['A'],
+  });
+  assert.equal(result.total_courses, 2);
+  assert.equal(result.max_delay, 2);
+});

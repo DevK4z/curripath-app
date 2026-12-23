@@ -699,3 +699,48 @@ def test_missing_prerequisites_order_and_shared_ancestors() -> None:
         ]
     stacked = Curriculum(name="Diamonds", institution="T", courses=tuple(courses))
     assert len(missing_prerequisites(stacked, {f"T{layers}"})) == 3 * layers
+
+
+def test_rank_failure_risks_orders_courses_and_counts_baseline() -> None:
+    from curripath_core.impact import rank_failure_risks
+
+    cur = Curriculum(
+        name="RiskChain",
+        institution="Test",
+        courses=(
+            Course(code="A", name="A", credits=3),
+            Course(code="B", name="B", credits=3, prereqs=("A",)),
+            Course(code="C", name="C", credits=3, prereqs=("B",)),
+        ),
+    )
+    constraints = ScheduleConstraints(max_courses=1, max_credits=3, use_parity=False)
+    baseline = schedule_branch_and_bound(cur, constraints)
+    result = rank_failure_risks(cur, baseline, constraints, algorithm="list_heuristic")
+
+    assert result.total_courses == 3
+    assert result.delayed_courses == 3
+    assert result.max_delay >= 1
+    assert {item.code for item in result.items} == {"A", "B", "C"}
+    assert [item.delay_semesters for item in result.items] == sorted(
+        (item.delay_semesters for item in result.items), reverse=True
+    )
+    assert all(item.delay_semesters >= 1 for item in result.items)
+
+
+def test_rank_failure_risks_excludes_passed_courses_and_uses_stable_ties() -> None:
+    from curripath_core.impact import rank_failure_risks
+
+    cur = Curriculum(
+        name="RiskTie",
+        institution="Test",
+        courses=(
+            Course(code="B", name="B", credits=3),
+            Course(code="A", name="A", credits=3),
+        ),
+    )
+    constraints = ScheduleConstraints(max_courses=1, max_credits=3, use_parity=False)
+    baseline = schedule_branch_and_bound(cur, constraints)
+    result = rank_failure_risks(cur, baseline, constraints, passed={"B"}, algorithm="list_heuristic")
+
+    assert result.total_courses == 1
+    assert [item.code for item in result.items] == ["A"]

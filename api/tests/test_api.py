@@ -409,3 +409,36 @@ def test_pareto_without_a_schedule_and_with_bad_input(client: TestClient) -> Non
     cycle = {"custom_csv": "code,name,credits,prereqs\nA,Môn A,3,B\nB,Môn B,3,A\n"}
     assert client.post("/api/v1/curricula/custom/pareto", json=cycle).status_code == 422
     assert client.post("/api/v1/curricula/nope/pareto", json={}).status_code == 404
+
+
+def test_rank_all_failure_impacts_endpoint(client: TestClient) -> None:
+    baseline_response = client.post(
+        "/api/v1/curricula/vju_cse/schedule",
+        json={"max_courses": 7, "max_credits": 22, "use_parity": True},
+    )
+    assert baseline_response.status_code == 200, baseline_response.text
+    response = client.post(
+        "/api/v1/curricula/vju_cse/impact/rank",
+        json={
+            "baseline_semesters": baseline_response.json()["semesters"],
+            "max_courses": 7,
+            "max_credits": 22,
+            "use_parity": True,
+        },
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["total_courses"] > 0
+    assert len(data["items"]) == data["total_courses"]
+    assert data["delayed_courses"] <= data["total_courses"]
+    assert data["max_delay"] >= 0
+    assert data["items"] == sorted(
+        data["items"],
+        key=lambda item: (
+            -item["delay_semesters"],
+            -item["shifted_count"],
+            item["earliest_term"],
+            item["code"],
+        ),
+    )
+    assert all(item["impact"]["failed_courses"] == [item["code"]] for item in data["items"])

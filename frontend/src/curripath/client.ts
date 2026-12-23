@@ -185,6 +185,21 @@ export interface ImpactResponse {
   warning: string | null;
 }
 
+export interface FailureRiskItem {
+  code: string;
+  delay_semesters: number;
+  shifted_count: number;
+  earliest_term: number;
+  impact: ImpactResponse;
+}
+
+export interface FailureRiskRankingResponse {
+  total_courses: number;
+  delayed_courses: number;
+  max_delay: number;
+  items: FailureRiskItem[];
+}
+
 export interface UncertaintyRequestPayload {
   /** Các môn phải qua; bỏ trống thì máy chủ tự chọn. */
   courses?: string[] | null;
@@ -574,6 +589,18 @@ export class CurriPathApi {
     },
   ): Promise<ImpactResponse> {
     return this.requestJson(`/api/v1/curricula/${encodeURIComponent(curriculumId)}/impact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+
+  async rankFailureRisks(
+    curriculumId: string,
+    payload: Omit<ScheduleRequestPayload, 'algorithm'> & { baseline_semesters: string[][] },
+  ): Promise<FailureRiskRankingResponse> {
+    return this.requestJson(`/api/v1/curricula/${encodeURIComponent(curriculumId)}/impact/rank`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
