@@ -70,7 +70,7 @@ def _profile_summary(fn: object, *args: object) -> str:
     fn(*args)  # type: ignore[operator]
     prof.disable()
     buf = io.StringIO()
-    stats = pstats.Stats(prof, stream=buf).sort_stats("cumulative")
+    stats = pstats.Stats(prof, stream=buf).strip_dirs().sort_stats("cumulative")
     stats.print_stats(8)
     return buf.getvalue()
 
