@@ -93,6 +93,10 @@ export function formatShortDate(iso: string): string {
   return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
+/** Số thập phân kiểu Việt Nam (dấu phẩy). */
+export const formatDecimal = (value: number, digits = 2): string =>
+  value.toLocaleString('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
 export function parityLabel(parity: 'any' | 'odd' | 'even'): string {
   if (parity === 'odd') return 'Chỉ mở kỳ lẻ';
   if (parity === 'even') return 'Chỉ mở kỳ chẵn';
