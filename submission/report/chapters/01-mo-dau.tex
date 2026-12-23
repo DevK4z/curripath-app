@@ -19,7 +19,7 @@ CurriPath phát triển Dự án 1.3 của giáo trình~\cite{giaotrinh} (kiểm
 Sản phẩm thực hiện các chức năng F1–F6 của đề: nhập và kiểm tra CTĐT; vẽ sơ đồ Hasse; lập lộ trình với giới hạn số môn, tín chỉ, kỳ chẵn/lẻ, song hành và nhóm tự chọn; gợi ý tự chọn theo kỹ năng; phân tích trượt môn; xuất PDF và phân quyền. Các giới hạn chính:
 \begin{itemize}
 \item Nhóm tự chọn đếm theo \emph{số môn}, không đếm theo tín chỉ. Điều kiện ``môn A hoặc môn B'' và ``chọn trọn một mô-đun'' chưa biểu diễn trực tiếp được.
-\item Mô hình không xét thời khóa biểu, sĩ số lớp, xác suất trượt hay độ khó của môn.
+\item Mô hình không xét thời khóa biểu, sĩ số lớp hay độ khó của môn. Rủi ro trượt môn chỉ được xét ở phần mở rộng (mục~\ref{sec:mdp}), với xác suất do người dùng giả định.
 \item Lộ trình là gợi ý; văn bản của trường mới là căn cứ chính thức.
 \end{itemize}
 
@@ -27,7 +27,8 @@ Sản phẩm thực hiện các chức năng F1–F6 của đề: nhập và ki�
 \begin{enumerate}
 \item Mô hình hình thức gộp tiên quyết, song hành, hai giới hạn mỗi kỳ, kỳ chẵn/lẻ và chọn môn tự chọn vào một bài toán tối ưu (Chương~\ref{ch:mohinh}).
 \item Lõi thuật toán tự cài đặt bằng Python, không gọi bộ giải ngoài: Warshall, bao đóng và rút gọn bắc cầu bằng bitset, Hu, Coffman–Graham, lập lịch danh sách, nhánh cận, tham lam Chvátal, quy hoạch nguyên bằng đơn hình trên phân số chính xác (Chương~\ref{ch:thuattoan}).
-\item Chứng minh đầy đủ các kết quả T1–T7; riêng T1 được máy kiểm chứng bằng Lean 4, không dùng \code{sorry}.
+\item Chứng minh đầy đủ các kết quả T1–T7; riêng T1 và chiều cận dưới của T2 được máy kiểm chứng bằng Lean 4, không dùng \code{sorry}.
+\item Hướng mở rộng 1: lập lộ trình khi có thể trượt môn, bằng quá trình quyết định Markov và mô phỏng Monte Carlo (mục~\ref{sec:mdp}).
 \item Một ứng dụng ba lớp chạy được theo hai cách: có máy chủ FastAPI, hoặc hoàn toàn trong trình duyệt nhờ Pyodide (Chương~\ref{ch:phanmem}).
 \item Thực nghiệm tái lập được trên 4 CTĐT của 3 trường, 3.300 đồ thị sinh ngẫu nhiên và một DAG 5.000 đỉnh, đối chứng với OR-Tools CP-SAT và NetworkX (Chương~\ref{ch:thucnghiem}).
 \end{enumerate}
