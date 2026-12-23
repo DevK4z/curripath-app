@@ -42,6 +42,7 @@ class CourseOut(BaseModel):
 class ElectiveGroupOut(BaseModel):
     group_id: str
     required_count: int
+    required_credits: int | None = None
     name: str = ""
 
 

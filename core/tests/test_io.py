@@ -205,3 +205,47 @@ def test_review_regression_io_xlsx_row_numbers_floats_inf_and_utf8() -> None:
     with pytest.raises(CurriculumValidationError) as exc2:
         load_curriculum_xlsx(buf2.getvalue())
     assert any(i.field == "elective_groups" for i in exc2.value.issues)
+
+
+def test_groups_counted_in_credits_round_trip_in_csv_and_xlsx() -> None:
+    text = (
+        "code,name,credits,elective_group,elective_required,elective_credits\n"
+        "A,Alpha,3,G,,5\nB,Beta,2,G,,5\nC,Gamma,3,G,,\nD,Delta,3,H,1,\n"
+    )
+    cur = load_curriculum_csv(text)
+    assert cur.elective_groups == (ElectiveGroup("G", 0, required_credits=5), ElectiveGroup("H", 1))
+    assert load_curriculum_csv(curriculum_to_csv(cur)) == cur
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.title = "courses"
+    for row in (["code", "name", "credits", "elective_group"], ["A", "Alpha", 3, "G"], ["B", "Beta", 2, "G"]):
+        ws.append(row)
+    groups = wb.create_sheet("elective_groups")
+    groups.append(["group_id", "required_count", "required_credits", "name"])
+    groups.append(["G", None, 4, "Tự chọn"])
+    buf = BytesIO()
+    wb.save(buf)
+    assert load_curriculum_xlsx(buf.getvalue()).elective_groups == (ElectiveGroup("G", 0, "Tự chọn", 4),)
+
+
+@pytest.mark.parametrize(
+    "rows,expected",
+    [
+        ("A,A,3,G,1,3\n", "không cả hai"),
+        ("A,A,3,G,,x\n", "Số tín chỉ yêu cầu không hợp lệ"),
+        ("A,A,3,G,,3\nB,B,3,G,,6\n", "3 tín chỉ vs 6 tín chỉ"),
+        ("A,A,3,G,1,\nB,B,3,G,,3\n", "1 môn vs 3 tín chỉ"),
+        ("A,A,3,G,,4\n", "yêu cầu 4 tín chỉ nhưng chỉ có 3 tín chỉ"),
+        ("A,A,3,G,,-1\n", "phải >= 0"),
+    ],
+)
+def test_bad_credit_quotas_are_reported(rows: str, expected: str) -> None:
+    with pytest.raises(CurriculumValidationError, match=expected):
+        load_curriculum_csv("code,name,credits,elective_group,elective_required,elective_credits\n" + rows)
+
+
+def test_a_group_cannot_have_both_quotas() -> None:
+    cur = Curriculum("T", "T", (Course("A", "A", 3, elective_group="G"),), (ElectiveGroup("G", 1, required_credits=3),))
+    assert any("không cả hai" in i.message for i in validate_curriculum(cur))

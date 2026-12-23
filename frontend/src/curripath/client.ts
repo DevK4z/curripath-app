@@ -37,6 +37,8 @@ export interface CourseItem {
 export interface ElectiveGroupItem {
   group_id: string;
   required_count: number;
+  /** Khác null thì nhóm tính theo số tín chỉ, và `required_count` bằng 0. */
+  required_credits: number | null;
   name: string;
 }
 
