@@ -13,7 +13,7 @@ Một chương trình đào tạo được biểu diễn bởi bộ $ \mathcal{C
 - $C$: tập hữu hạn học phần ($|C| = n$), mỗi học phần $c \in C$ có số tín chỉ $\text{tc}(c) \in \mathbb{Z}_{>0}$, quy luật kỳ mở $\text{par}(c) \in \{\text{any}, \text{odd}, \text{even}\}$, và tập kỹ năng đầu ra $K(c) \subseteq \mathcal{K}$.
 - $R \subseteq C \times C$: quan hệ **tiên quyết chặt** — $(u, v) \in R$ yêu cầu $s(u) < s(v)$ với $s : C' \to \mathbb{Z}_{\ge 1}$ là học kỳ xếp lịch.
 - $Q \subseteq C \times C$: quan hệ **học song hành** (corequisite) — $(u, v) \in Q$ yêu cầu $s(u) \le s(v)$.
-- $\mathcal{G} = \{(G_j, m_j)\}_{j=1}^q$: các nhóm học phần tự chọn $G_j \subseteq C$ với định mức bắt buộc $m_j \in \{0, \dots, |G_j|\}$.
+- $\mathcal{G} = \{(G_j, m_j)\}_{j=1}^q$: các nhóm học phần tự chọn $G_j \subseteq C$ với định mức bắt buộc $m_j \in \{0, \dots, |G_j|\}$ môn. Một nhóm có thể khai báo định mức $R_j$ **tín chỉ** thay cho $m_j$ môn (`ElectiveGroup.required_credits`), không khai báo cả hai.
 - $P \subseteq C$: tập học phần sinh viên **đã hoàn thành** (bảng điểm hiện tại).
 
 ### Tính khả thi đồ thị (T1 & Chu trình hỗn hợp)
@@ -29,7 +29,7 @@ Với DAG $G = (C, R)$:
 
 ### Bài toán Tối ưu Lộ trình Học kỳ (T2–T5, F3)
 Tìm tập học phần được chọn $S \subseteq C \setminus P$ và ánh xạ $s : S \to \{1, \dots, T\}$ tối thiểu hóa $T$ thỏa:
-1. Mọi môn bắt buộc và môn cưỡng bức ($c \in C_{\text{mand}} \cup F_{\text{forced}}$) thuộc $S$; mỗi nhóm tự chọn $(G_j, m_j)$ có **đúng** $m_j$ môn: $|(P \cup S) \cap G_j| = m_j$. Chỉ khi các môn đã học, môn cưỡng bức hoặc môn tiên quyết bắt buộc đã vượt định mức thì nhóm mới có nhiều hơn $m_j$ môn; khi đó không chọn thêm môn nào và hệ thống báo cảnh báo.
+1. Mọi môn bắt buộc và môn cưỡng bức ($c \in C_{\text{mand}} \cup F_{\text{forced}}$) thuộc $S$; mỗi nhóm tự chọn $(G_j, m_j)$ có **đúng** $m_j$ môn: $|(P \cup S) \cap G_j| = m_j$. Nhóm định mức theo tín chỉ cần $\sum_{c \in (P \cup S) \cap G_j} \text{tc}(c) \ge R_j$, và chỉ xét các cách chọn không có môn thừa (Mệnh đề 4″ trong [`chung-minh.md`](chung-minh.md)). Chỉ khi các môn đã học, môn cưỡng bức hoặc môn tiên quyết bắt buộc đã vượt định mức thì nhóm mới vượt định mức một cách không cần thiết; khi đó không chọn thêm môn nào và hệ thống báo cảnh báo.
 2. Đóng theo tiên quyết & song hành: $\forall c \in S$, mọi $p \in \text{prereqs}(c) \setminus P$ thuộc $S$ với $s(p) < s(c)$, và mọi $q \in \text{coreqs}(c) \setminus P$ thuộc $S$ với $s(q) \le s(c)$.
 3. Giới hạn học kỳ: $\forall t \in \{1..T\}$, $|\{c \in S : s(c)=t\}| \le k$ và $\sum_{s(c)=t} \text{tc}(c) \le L$.
 4. Kỳ chẵn/lẻ: $\forall c \in S$, nếu $\text{par}(c) \ne \text{any}$ thì $\text{par}(c) = \text{parity}(t)$.
@@ -63,6 +63,13 @@ Tất cả 7 bất biến cốt lõi được kiểm chứng tự động bằng
 | 6 | Weighted Set Cover: nhánh cận, quy hoạch nguyên và CP-SAT cho cùng giá trị; $\text{OPT}_{\text{exact}} \le \text{Cost}_{\text{greedy}} \le H(d) \cdot \text{OPT}_{\text{exact}}$ và cả hai phủ đủ mọi kỹ năng phủ được. | `core/tests/test_electives_impact.py` |
 | 7 | Phân tích trượt môn với B&B chính xác thỏa tính đơn điệu $\Delta \ge 0$ và giữ nguyên 100% học phần không trượt trong các kỳ $1 \dots t_0$. | `core/tests/test_electives_impact.py` |
 
+Ngoài bảy bất biến trên còn các kiểm thử tính chất:
+
+- **T2** (150 ví dụ): `schedule_unbounded` cho đúng số đỉnh của đường đi dài nhất tính bằng NetworkX, và mỗi môn $v$ nằm đúng kỳ $\sigma(v)$.
+- **T5** (30 ví dụ): Hu khớp CP-SAT trên rừng in-tree và out-tree.
+- **Định mức theo tín chỉ** (250 ví dụ): các cách chọn được sinh ra đúng bằng tập các cách chọn tối tiểu tìm bằng duyệt mọi tập con.
+- **Biên Pareto** (120 và 60 ví dụ): mọi lịch hợp lệ, biên không có điểm bị trội; không lịch nào đều hơn kết quả duyệt vét cạn, và điểm được ghi là "đã chứng minh" thì đúng bằng giá trị nhỏ nhất.
+
 ---
 
 ## M3. Độ phức tạp & Tính NP-Hard
@@ -71,12 +78,12 @@ Tất cả 7 bất biến cốt lõi được kiểm chứng tự động bằng
 |---|---|---|---|
 | Kahn / DFS / Tarjan SCC (`graph.py`) | Kiểm tra DAG, chu trình hỗn hợp | $O(\|V\| + \|E\|)$ | Không dùng đệ quy Python (tránh tràn stack ở $n=5000$) |
 | Warshall ma trận (`warshall_matrix`) | Bao đóng bắc cầu tổng quát | $O(n^3)$ | Tham chiếu sách giáo khoa |
-| Reverse-Topo Bitset (`dag_reduction_bitset`) | Bao đóng & Hasse trên DAG | $O((\|V\|+\|E\|) \cdot \|V\|/w)$ | Nhanh hơn **488.4×** so với NetworkX ở 5.000 đỉnh |
+| Reverse-Topo Bitset (`dag_reduction_bitset`) | Bao đóng & Hasse trên DAG | $O((\|V\|+\|E\|) \cdot \|V\|/w)$ | Nhanh hơn **441.6×** so với NetworkX ở 5.000 đỉnh |
 | Longest-Path DP (`schedule_unbounded`) | $P_\infty \mid \text{prec}, p_j=1 \mid C_{\max}$ | $O(\|V\| + \|E\|)$ | Tối ưu tuyệt đối khi $k = \infty, L = \infty$ |
 | Hu (1961) (`schedule_hu`) | $P \mid \text{in/out-tree}, p_j=1 \mid C_{\max}$ | $O(\|V\| \log \|V\| + \|E\|)$ | Tối ưu tuyệt đối trên rừng cây |
 | Coffman–Graham (1972) | $P2 \mid \text{prec}, p_j=1 \mid C_{\max}$ | $O(n^2)$ trên Hasse $R^-$ | Tối ưu tuyệt đối khi $k=2$ |
 | List Heuristic (`schedule_list_heuristic`) | $P \mid \text{prec}, p_j=1 \mid C_{\max}$ | $O(n^2 + m)$ | Đảm bảo cận Graham $(2 - 1/k)$ khi $L=\infty$ |
-| Branch & Bound (`schedule_branch_and_bound`) | $P \mid \text{prec}, p_j=1 \mid C_{\max}$ (NP-hard theo Ullman 1975 khi $k$ tổng quát) | Hàm mũ trường hợp xấu nhất; thực tế khoảng **0.7 ms** median ($n \le 30$) | Dùng cận Fernandez–Hu, luật trội forced-node, phá đối xứng theo tập hậu duệ, IDA* với bảng chuyển vị `failed_budget` |
+| Branch & Bound (`schedule_branch_and_bound`) | $P \mid \text{prec}, p_j=1 \mid C_{\max}$ (NP-hard theo Ullman 1975 khi $k$ tổng quát) | Hàm mũ trường hợp xấu nhất; thực tế khoảng **0.55 ms** median ($n \le 30$) | Dùng cận Fernandez–Hu, luật trội forced-node, phá đối xứng theo tập hậu duệ, IDA* với bảng chuyển vị `failed_budget` |
 | Nhánh cận tổng quát (tín chỉ, chẵn/lẻ, song hành, tự chọn) | F3 đầy đủ | Hàm mũ trường hợp xấu nhất | Cận môn nặng (Mệnh đề 4′), gộp các môn tự chọn hoán đổi được, tìm nhanh theo hai chiều với số kỳ cho trước trước khi duyệt cây |
 | Quy hoạch nguyên (`ilp.py`) | Weighted Set Cover | Hàm mũ trường hợp xấu nhất | Đơn hình đối ngẫu trên phân số + nhánh cận |
 | Chvátal Greedy / Exact B&B (`electives.py`) | Weighted Set Cover (NP-hard theo Karp 1972) | Greedy $O(\|C\|\|K\|)$; Exact B&B dùng cận mật độ phân số $\sum_{s \in U} \min_{c \ni s} \frac{\text{tc}(c)}{\|K(c) \cap U\|}$ | Greedy đảm bảo xấp xỉ $H(d) = \sum_{i=1}^d \frac{1}{i}$ |
@@ -97,9 +104,9 @@ Mọi bộ giải tối ưu (`ScheduleResult`, `SkillCoverResult`) đều trả 
 
 - **Đã cài đặt:** `F1–F6`, `T1–T7`, `N1–N3`, `M1–M7`, `R1–R9` (`curripath_core` thuần Python không gọi bộ giải ngoài, FastAPI + SQLite + phân quyền + PDF tiếng Việt, giao diện React + Cytoscape.js, Docker Compose, GitHub Actions), và nhập bảng điểm từ CSV/Excel.
 - **Mức kiểm chứng:** T1 và chiều cận dưới của T2 có chứng minh máy kiểm bằng Lean 4 không `sorry`. T2 (đầy đủ) đến T7 có chứng minh viết tay trong [`chung-minh.md`](chung-minh.md). Cài đặt được đối chiếu với CP-SAT và NetworkX bằng kiểm thử; kiểm thử không thay cho chứng minh chương trình đúng.
-- **Giới hạn của mô hình dữ liệu:** mỗi nhóm tự chọn đếm theo **số môn**, không đếm theo tín chỉ; điều kiện "môn A hoặc môn B" và "chọn trọn một mô-đun" chưa biểu diễn trực tiếp được. Cách xử lý ở từng chương trình ghi trong [`SOURCES.md`](../data/SOURCES.md).
+- **Giới hạn của mô hình dữ liệu:** nhóm tự chọn định mức theo số môn hoặc theo tín chỉ (từ v1.1); điều kiện "môn A hoặc môn B" và "chọn trọn một mô-đun" chưa biểu diễn trực tiếp được. Cách xử lý ở từng chương trình ghi trong [`SOURCES.md`](../data/SOURCES.md).
 - **Hướng mở rộng 1 (sau v1.0):** lập lộ trình dưới bất định bằng MDP và Monte Carlo, xem [mục riêng](#hướng-mở-rộng-1-lập-lộ-trình-dưới-bất-định-mdp-monte-carlo).
-- **Ngoài phạm vi (hướng mở rộng tương lai):** biên Pareto đa mục tiêu (số kỳ vs độ đồng đều tải tín chỉ).
+- **Hướng mở rộng 2 (v1.1):** biên Pareto giữa số kỳ và độ đồng đều của tải tín chỉ, xem [mục riêng](#hướng-mở-rộng-2-biên-pareto-số-kỳ--độ-đều-tín-chỉ).
 
 ---
 
@@ -228,10 +235,41 @@ Số 1 nằm **trong** tử số, vì kỳ trượt hết cũng tốn một kỳ
 
 ---
 
+## Hướng mở rộng 2: Biên Pareto số kỳ – độ đều tín chỉ
+
+Mã nguồn: [`pareto.py`](../core/src/curripath_core/pareto.py). Kiểm thử: [`test_pareto.py`](../core/tests/test_pareto.py).
+
+**Mô hình.** Lấy tập môn $C'$ của lịch ngắn nhất (nhánh cận), tổng $W$ tín chỉ. Với lịch dài $H$ kỳ có tải $w_1,\dots,w_H$, hai mục tiêu cùng cực tiểu là $H$ và độ lệch chuẩn
+
+$$\sigma=\sqrt{\frac1H\sum_{t=1}^H w_t^2-\Bigl(\frac WH\Bigr)^2}.$$
+
+Lịch $a$ *trội* hơn $b$ nếu $H_a\le H_b$, $\sigma_a\le\sigma_b$ và có ít nhất một bất đẳng thức chặt. Biên Pareto là các lịch không bị trội. Phương sai được so sánh bằng phân số chính xác.
+
+**Mệnh đề (cận dưới của độ lệch).** Viết $W=qH+r$ với $0\le r<H$. Khi đó $\sum w_t^2\ge r(q+1)^2+(H-r)q^2$, dấu bằng khi và chỉ khi các $w_t$ hơn kém nhau không quá 1.
+
+*Chứng minh.* Nếu có $w_a\ge w_b+2$ thì thay $(w_a,w_b)$ bằng $(w_a-1,w_b+1)$ giữ nguyên tổng và giảm tổng bình phương đi $2(w_a-w_b-1)\ge2$. Vì vậy bộ số nguyên có tổng bình phương nhỏ nhất phải có các phần tử hơn kém nhau không quá 1, tức gồm $r$ số $q+1$ và $H-r$ số $q$. ∎
+
+Với $H$ cố định, cực tiểu $\sigma$ là cực tiểu $\sum w_t^2$, nên lịch đạt cận này là lịch đều nhất có thể với $H$ kỳ. Khi đó chương trình ghi `balance_proven=True`. Cận bỏ qua mọi ràng buộc khác nên có thể không đạt được.
+
+**Thuật toán.** Với từng $H=H_{\min},\dots,H_{\min}+2$: tìm kiếm cục bộ lặp, mỗi bước dời một môn hoặc đổi chỗ hai môn, chỉ nhận khi lịch vẫn hợp lệ và bộ (tổng bình phương, chênh lệch lớn nhất, độ xa kế hoạch chuẩn) giảm theo thứ tự từ điển. Số lịch là hữu hạn nên mỗi lượt giảm dừng lại. Sau đó xáo trộn ngẫu nhiên và lặp lại tối đa 40 lần với hạt giống cố định.
+
+**Giới hạn.** (a) $C'$ cố định, nên cách chọn môn tự chọn khác có thể cho lịch đều hơn. (b) Điểm không chạm cận dưới là kết quả tốt nhất tìm được, chương trình không khẳng định là nhỏ nhất. (c) Độ đều đo bằng tín chỉ, không xét độ khó của môn.
+
+**Kết quả** ([`pareto.md`](../benchmarks/results/pareto.md)). Trên 4 CTĐT × 3 giới hạn, mọi lịch san đều đều có $\sigma$ nhỏ nhất với tập môn đó: phần lớn chạm cận dưới, số còn lại được CP-SAT chứng minh. Thời gian 0,02–1,29 s. Trên 200 bài ngẫu nhiên, 196 bài đạt $\sigma$ nhỏ nhất (đối chiếu CP-SAT), $\sigma$ vượt nhiều nhất 0,541.
+
+| CTĐT, giới hạn | Lịch ngắn nhất ban đầu $(H;\sigma)$ | Biên Pareto |
+|---|---|---|
+| BCSE, 7 môn / 22 TC | (8; 3,317) | (8; 0,000) |
+| BCSE, 8 môn / 24 TC | (7; 2,603) | (7; 0,452), (8; 0,000) |
+| MJM, 8 môn / 24 TC | (8; 3,192) | (8; 1,299), (9; 0,497), (10; 0,490) |
+| HUST, 7 môn / 22 TC | (8; 2,872) | (8; 1,323), (9; 0,314) |
+
+---
+
 ## Kết quả Thực nghiệm & Chất lượng Kiểm thử (N1–N3, R3, R8)
 
-- **Độ phủ nhánh (Branch Coverage — R3):** `pytest core/tests --cov=curripath_core --cov-branch` đạt **93%** (mỗi mô-đun từ 90%; yêu cầu $\ge 85\%$).
-- **Mutation Testing (`mutmut` 3.10, R3):** kiểm thử phát hiện **1.178 / 1.298** đột biến (**90,8%**). Đo ngày 23/12/2026; CI không đo lại.
+- **Độ phủ nhánh (Branch Coverage — R3):** `pytest core/tests --cov=curripath_core --cov-branch` đạt **94%** (mỗi mô-đun từ 91%; yêu cầu $\ge 85\%$).
+- **Mutation Testing (`mutmut` 3.10, R3):** kiểm thử phát hiện **1.178 / 1.298** đột biến (**90,8%**). Đo ngày 23/12/2026, trước khi có `pareto.py` và định mức theo tín chỉ; mã của ba mô-đun dưới đây không đổi từ đó. CI không đo lại.
 
   | Mô-đun | Mutant | Killed | Timeout | Survived | Kill rate |
   |---|---:|---:|---:|---:|---:|
@@ -248,12 +286,12 @@ Số 1 nằm **trong** tử số, vì kỳ trượt hết cũng tốn một kỳ
 
   | CTĐT | Kỳ chuẩn | 6 môn / 18 TC | 7 môn / 22 TC | 8 môn / 24 TC |
   |---|---:|---:|---:|---:|
-  | VJU BCSE (152 TC) | 8 | 10 | 8 | 7 |
+  | VJU BCSE (152 TC) | 8 | 9 | 8 | 7 |
   | VJU MJM (166 TC) | 9 | 11 | 10 | 8 |
   | UET CS (136 TC) | 8 | 8 | 7 | 6 |
   | HUST IT1 (136 TC) | 8 | 9 | 8 | 7 |
 
-  Bỏ các điều kiện do dự án suy ra và kỳ lẻ/chẵn thì 12 kết quả này không đổi.
+  Bỏ các điều kiện do dự án suy ra và kỳ lẻ/chẵn thì 12 kết quả này không đổi. BCSE với 6 môn / 18 TC trước v1.1 là 10 kỳ, vì khi đó khối tự chọn được đếm theo số môn nên phải học 54 môn; đếm đúng theo tín chỉ thì chỉ cần 53 môn.
 - **N2 (`seed=20261212`), bảng đầy đủ: [`n2_scheduling.md`](../benchmarks/results/n2_scheduling.md):**
   - Nhánh cận đúng tối ưu **3.300 / 3.300** đồ thị thuộc bốn họ (1.800 đồ thị đối chiếu CP-SAT, 1.500 đồ thị biết trước giá trị tối ưu).
   - Trên đồ thị ngẫu nhiên, hai heuristic gần như luôn tối ưu: danh sách 318/319 với $k=2$ và 100% với $k=3,4$; Coffman–Graham 100%. Vì vậy họ này không đủ để đánh giá độ lệch.
@@ -261,7 +299,8 @@ Số 1 nằm **trong** tử số, vì kỳ trượt hết cũng tốn một kỳ
   - Tìm trường hợp xấu: danh sách lên tới **1,3333** ($k=3$, cận 1,6667) và 1,2 ($k=2$, cận 1,5); Coffman–Graham 1,25 ($k=3$). Không trường hợp nào vượt cận Graham.
   - Hu trên 200 rừng: **200 / 200** tối ưu.
   - Phủ kỹ năng (200 bộ): nhánh cận và quy hoạch nguyên cùng giá trị **200 / 200**; tham lam tối ưu 107/200, tỉ lệ lớn nhất **1,5** (không vượt cận $H(d)$).
+- **Máy đo N1–N3 và Pareto:** macOS 27.3 arm64, 11 CPU, Python 3.12.16. Các bản trước v1.1 đo trên cấu hình khác nên thời gian không so trực tiếp được.
 - **N3 & R8 (DAG 5.000 đỉnh / 25.000 cạnh, `seed=20261212`):**
-  - `dag_reduction_bitset`: median **0.0257 s** (IQR 0.0018 s) — đạt chuẩn `< 60 s`.
-  - Baseline Python `set` (trước tối ưu R8): **0.6395 s** (**24.9×** chậm hơn).
-  - NetworkX (`transitive_closure_dag` + `transitive_reduction`): median **12.5296 s** (IQR 0.4669 s) — CurriPath nhanh hơn **488.4×** (vượt xa ngưỡng $\ge 10\times$), khớp **19.312 / 19.312** cạnh Hasse.
+  - `dag_reduction_bitset`: median **0.0150 s** (IQR 0.0038 s, 5 lần) — đạt chuẩn `< 60 s`.
+  - Baseline Python `set` (trước tối ưu R8): median **0.5425 s** (IQR 0.3351 s, 5 lần; **36.1×** chậm hơn).
+  - NetworkX (`transitive_closure_dag` + `transitive_reduction`): median **6.6409 s** (IQR 0.2907 s, 3 lần) — CurriPath nhanh hơn **441.6×** (vượt xa ngưỡng $\ge 10\times$), khớp **19.312 / 19.312** cạnh Hasse.

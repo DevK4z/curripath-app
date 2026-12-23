@@ -10,6 +10,7 @@ Tách ra từ [CodeLens](https://github.com/DevK4z/codelens), giữ nguyên lị
 
 - **CTĐT & Hasse:** chọn một trong 4 chương trình có sẵn hoặc tải tệp `.csv`/`.xlsx` (có tệp mẫu), đánh dấu môn đã học trên sơ đồ hoặc nhập bảng điểm `.csv`/`.xlsx`, báo chu trình tiên quyết.
 - **Lập lộ trình:** xếp ít học kỳ nhất theo giới hạn môn, tín chỉ, kỳ chẵn/lẻ, song hành và nhóm tự chọn; lưu lộ trình, xuất PDF.
+- **Biên Pareto:** so sánh lộ trình ngắn nhất với các lộ trình chia tín chỉ đều hơn; bấm một điểm trên biểu đồ để dùng.
 - **Gợi ý nghề nghiệp:** chọn kỹ năng, nhận tập môn tự chọn ít tín chỉ nhất phủ các kỹ năng đó.
 - **Phân tích trượt môn:** xem trượt một môn thì tốt nghiệp chậm mấy kỳ và dùng luôn lộ trình mới.
 - **Mô phỏng rủi ro:** đặt xác suất trượt cho từng môn, xem kỳ vọng số kỳ, khoảng tin cậy 95% và phân bố thời điểm tốt nghiệp.
@@ -20,12 +21,12 @@ Tách ra từ [CodeLens](https://github.com/DevK4z/codelens), giữ nguyên lị
 
 | Đường dẫn | Vai trò |
 | --- | --- |
-| [`core/`](core/) | `curripath_core`: đồ thị, Hasse, xếp lịch, quy hoạch nguyên, tự chọn, phân tích trượt môn |
+| [`core/`](core/) | `curripath_core`: đồ thị, Hasse, xếp lịch, biên Pareto, quy hoạch nguyên, tự chọn, phân tích trượt môn |
 | [`api/`](api/) | `curripath_api`: FastAPI, tài khoản, lưu lộ trình, xuất PDF |
 | [`frontend/`](frontend/) | React + Vite; giao diện ở `frontend/src/curripath/` |
 | [`data/`](data/) | 4 CTĐT thật; nguồn: [`data/SOURCES.md`](data/SOURCES.md) |
 | [`lean/`](lean/) | Chứng minh Lean 4: có thứ tự tô-pô ⇔ không chu trình (T1); số kỳ ≥ độ dài đường đi dài nhất (T2, cận dưới) |
-| [`benchmarks/`](benchmarks/) | Thực nghiệm N1–N3 và kết quả |
+| [`benchmarks/`](benchmarks/) | Thực nghiệm N1–N3, biên Pareto và kết quả |
 | [`docs/`](docs/) | [`math-notes.md`](docs/math-notes.md), [`chung-minh.md`](docs/chung-minh.md) (T1–T7) |
 
 ## Chạy trên máy
@@ -60,7 +61,7 @@ Hoặc dùng Docker: `docker compose up --build` (frontend ở cổng 5173, API 
 
 ```bash
 .venv/bin/pytest core/tests api/tests
-cd frontend && npm test
+cd frontend && npm test      # hàm xử lý dữ liệu, rồi luồng giao diện (Vitest)
 cd lean && lake build
 ./benchmarks/run_all.sh
 ```
