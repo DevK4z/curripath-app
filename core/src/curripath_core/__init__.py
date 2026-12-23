@@ -28,6 +28,7 @@ from .io import (
 )
 from .mdp import MAX_EXACT_COURSES, simulate_mdp_monte_carlo, solve_mdp_exact
 from .models import (
+    BalanceMetric,
     Course,
     Curriculum,
     CurriculumValidationError,
@@ -35,6 +36,8 @@ from .models import (
     ImpactResult,
     MdpExactResult,
     MonteCarloResult,
+    ParetoFrontierResult,
+    ParetoPoint,
     Parity,
     ScheduleConstraints,
     ScheduleResult,
@@ -42,6 +45,12 @@ from .models import (
     SolveStatus,
     TermParity,
     ValidationIssue,
+)
+from .pareto import (
+    compute_pareto_frontier,
+    dominates,
+    evaluate_schedule,
+    non_dominated_filter,
 )
 from .scheduling import (
     is_intree_forest,
@@ -55,6 +64,7 @@ from .scheduling import (
 from .transcript import Transcript, load_transcript
 
 __all__ = [
+    "BalanceMetric",
     "Course",
     "CourseStatus",
     "Curriculum",
@@ -66,6 +76,8 @@ __all__ = [
     "MAX_EXACT_COURSES",
     "MdpExactResult",
     "MonteCarloResult",
+    "ParetoFrontierResult",
+    "ParetoPoint",
     "Parity",
     "ScheduleConstraints",
     "ScheduleResult",
@@ -76,9 +88,12 @@ __all__ = [
     "ValidationIssue",
     "analyze_failure_impact",
     "compute_hasse_layers",
+    "compute_pareto_frontier",
     "curriculum_to_csv",
     "dag_closure_bitset",
     "dag_reduction_bitset",
+    "dominates",
+    "evaluate_schedule",
     "find_cycle",
     "find_mixed_cycle",
     "is_intree_forest",
@@ -87,6 +102,7 @@ __all__ = [
     "load_curriculum_xlsx",
     "load_transcript",
     "missing_prerequisites",
+    "non_dominated_filter",
     "recommend_electives_exact",
     "recommend_electives_greedy",
     "recommend_electives_ilp",

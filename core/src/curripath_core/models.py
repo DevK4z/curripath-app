@@ -140,3 +140,31 @@ class MonteCarloResult:
     seed: int
     policy: Literal["mdp_exact", "list_heuristic"]
     runtime_ms: float
+
+
+BalanceMetric = Literal["std", "range"]
+
+
+@dataclass(frozen=True)
+class ParetoPoint:
+    """One non-dominated valid schedule on the multi-objective Pareto frontier."""
+
+    semesters: tuple[tuple[str, ...], ...]
+    total_semesters: int
+    credit_imbalance: float
+    credit_std: float
+    credit_range: int
+    preference_score: float
+    per_term_credits: tuple[int, ...]
+    strategy: str
+
+
+@dataclass(frozen=True)
+class ParetoFrontierResult:
+    """Result of computing the Pareto frontier over (semesters, credit imbalance, preference)."""
+
+    frontier: tuple[ParetoPoint, ...]
+    candidates_evaluated: int
+    balance_metric: BalanceMetric
+    runtime_ms: float
+    warning: str | None = None
