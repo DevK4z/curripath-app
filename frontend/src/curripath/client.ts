@@ -213,6 +213,15 @@ export interface UncertaintyResponse {
   no_failure_semesters: number;
   /** E[H*] của MDP; null khi có quá nhiều môn để giải chính xác. */
   exact_expected_semesters: number | null;
+  /** Tập môn đăng ký tối ưu ở kỳ tới theo chính sách MDP (null nếu dùng heuristic). */
+  first_action?: string[] | null;
+  /** Số trạng thái Bellman đã duyệt khi giải MDP chính xác. */
+  states_explored?: number | null;
+  /** Trung vị (P50) và phân vị 90% (P90) số học kỳ tốt nghiệp. */
+  p50_semesters?: number | null;
+  p90_semesters?: number | null;
+  /** Xác suất tốt nghiệp đúng hạn (<= no_failure_semesters). */
+  on_time_probability?: number | null;
   policy: 'mdp_exact' | 'list_heuristic';
   course_count: number;
   runs: number;

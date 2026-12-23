@@ -18,7 +18,17 @@ interface UncertaintyPanelProps {
 }
 
 const MAX_PERCENT = 95;
+const RUN_OPTIONS = [500, 1000, 2000, 5000] as const;
 const percent = (p: number) => (p > 0 && p < 0.001 ? '<0,1%' : `${formatDecimal(p * 100, 1)}%`);
+
+function distributionQuantile(distribution: Array<{ semesters: number; probability: number }>, q: number): number {
+  let cumulative = 0;
+  for (const item of distribution) {
+    cumulative += item.probability;
+    if (cumulative >= q - 1e-12) return item.semesters;
+  }
+  return distribution[distribution.length - 1]?.semesters ?? 0;
+}
 
 /** Ô nhập giữ nguyên chuỗi đang gõ; chuỗi không hợp lệ trả về null. */
 function parsePercent(text: string): number | null {
@@ -29,6 +39,8 @@ function parsePercent(text: string): number | null {
 export function UncertaintyPanel({ curriculum, baseline, passed, config }: UncertaintyPanelProps) {
   const [risks, setRisks] = useState<Array<{ code: string; text: string }>>([]);
   const [otherText, setOtherText] = useState('5');
+  const [runs, setRuns] = useState<number>(1000);
+  const [seedText, setSeedText] = useState('2026');
   const [result, setResult] = useState<UncertaintyResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +62,12 @@ export function UncertaintyPanel({ curriculum, baseline, passed, config }: Uncer
       setError(`Xác suất trượt phải là số từ 0 đến ${MAX_PERCENT}%.`);
       return;
     }
+    const trimmedSeed = seedText.trim();
+    const parsedSeed = Number(trimmedSeed);
+    if (trimmedSeed === '' || !Number.isInteger(parsedSeed)) {
+      setError('Seed mô phỏng phải là một số nguyên.');
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -58,6 +76,8 @@ export function UncertaintyPanel({ curriculum, baseline, passed, config }: Uncer
           courses: planned,
           fail_probs: Object.fromEntries(probs) as Record<string, number>,
           default_fail_prob: other,
+          runs,
+          seed: parsedSeed,
           max_courses: config.maxCourses,
           max_credits: config.maxCredits,
           start_term_parity: config.startParity,
@@ -153,6 +173,32 @@ export function UncertaintyPanel({ curriculum, baseline, passed, config }: Uncer
           />
           <span>%</span>
         </label>
+        <label className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+          <span>Số kịch bản</span>
+          <select
+            value={runs}
+            aria-label="Số kịch bản mô phỏng"
+            onChange={(e) => change(() => setRuns(Number(e.target.value)))}
+            className="cp-select cp-num h-8 text-xs"
+          >
+            {RUN_OPTIONS.map((n) => (
+              <option key={n} value={n}>
+                {n.toLocaleString('vi-VN')}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+          <span>Seed</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={seedText}
+            aria-label="Seed mô phỏng"
+            onChange={(e) => change(() => setSeedText(e.target.value))}
+            className="cp-input cp-num w-16 h-8 px-1.5 text-center"
+          />
+        </label>
       </div>
 
       {error && (
@@ -172,7 +218,10 @@ export function UncertaintyPanel({ curriculum, baseline, passed, config }: Uncer
 
 function UncertaintyResult({ result }: { result: UncertaintyResponse }) {
   const planned = result.no_failure_semesters;
-  const onTime = result.distribution.reduce((sum, d) => sum + (d.semesters <= planned ? d.probability : 0), 0);
+  const onTime =
+    result.on_time_probability ??
+    result.distribution.reduce((sum, d) => sum + (d.semesters <= planned ? d.probability : 0), 0);
+  const p90 = result.p90_semesters ?? distributionQuantile(result.distribution, 0.9);
   const first = result.distribution[0]?.semesters ?? 0;
   const last = result.distribution[result.distribution.length - 1]?.semesters ?? 0;
   const byTerm = new Map(result.distribution.map((d) => [d.semesters, d.probability]));
@@ -185,7 +234,7 @@ function UncertaintyResult({ result }: { result: UncertaintyResponse }) {
         <div>
           <dt className="font-medium">Kỳ vọng số học kỳ E[H]</dt>
           <dd className="cp-num text-2xl font-bold text-[var(--text-primary)] mt-0.5">{formatDecimal(result.expected_semesters)}</dd>
-          <dd className="cp-num">Không trượt môn nào: {planned} kỳ</dd>
+          <dd className="cp-num">Không trượt: {planned} kỳ · P90: {p90} kỳ</dd>
         </div>
         <div>
           <dt className="font-medium">Khoảng tin cậy 95% của E[H]</dt>
@@ -204,6 +253,20 @@ function UncertaintyResult({ result }: { result: UncertaintyResponse }) {
           </dd>
         </div>
       </dl>
+
+      {result.first_action && result.first_action.length > 0 && (
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 text-[11.5px] flex flex-wrap items-center gap-1.5">
+          <span className="font-medium text-[var(--text-secondary)]">Chính sách tối ưu kỳ tới (MDP):</span>
+          {result.first_action.map((code) => (
+            <span
+              key={code}
+              className="font-mono font-semibold text-[11px] px-2 py-0.5 rounded bg-[var(--cp-accent-soft)] text-[var(--accent)]"
+            >
+              {code}
+            </span>
+          ))}
+        </div>
+      )}
 
       <figure className="flex flex-col gap-1.5">
         <figcaption className="text-[11.5px] font-medium text-[var(--text-primary)]">

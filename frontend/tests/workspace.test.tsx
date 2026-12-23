@@ -222,13 +222,15 @@ test('Phân tích trượt môn: tác động dây chuyền và mô phỏng MDP'
   expect(within(table).getByText('Học lại')).toBeTruthy();
 
   await user.selectOptions(screen.getByRole('combobox', { name: 'Thêm môn khó' }), 'ALGO1');
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Số kịch bản mô phỏng' }), '2000');
   await user.click(button('Chạy mô phỏng'));
   expect(await screen.findByText('Phân bố số học kỳ đến khi tốt nghiệp')).toBeTruthy();
   expect(api.uncertainty).toHaveBeenCalledWith(
     'mini_a',
-    expect.objectContaining({ fail_probs: { ALGO1: 0.3 }, default_fail_prob: 0.05 }),
+    expect.objectContaining({ fail_probs: { ALGO1: 0.3 }, default_fail_prob: 0.05, runs: 2000, seed: 2026 }),
   );
   expect(screen.getByText('MDP chính xác: E[H*] = 3,69')).toBeTruthy();
+  expect(screen.getByText('Không trượt: 3 kỳ · P90: 5 kỳ')).toBeTruthy();
 });
 
 test.each([
