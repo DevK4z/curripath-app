@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Award,
@@ -29,6 +29,7 @@ import {
   type UserInfo,
 } from './client';
 import { formatShortDate } from './formatters';
+import { commitLimit, COURSE_LIMIT, CREDIT_LIMIT, parseLimit } from './limitInput';
 
 export interface PlannerConfig {
   algorithm: ScheduleAlgorithm;
@@ -130,6 +131,30 @@ export function PlannerTab({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Nội dung đang gõ của hai ô giới hạn; `config` chỉ nhận giá trị hợp lệ.
+  const [maxCoursesDraft, setMaxCoursesDraft] = useState(String(config.maxCourses));
+  const [maxCreditsDraft, setMaxCreditsDraft] = useState(String(config.maxCredits));
+  useEffect(() => {
+    setMaxCoursesDraft((d) => (parseLimit(d, COURSE_LIMIT) === config.maxCourses ? d : String(config.maxCourses)));
+  }, [config.maxCourses]);
+  useEffect(() => {
+    setMaxCreditsDraft((d) => (parseLimit(d, CREDIT_LIMIT) === config.maxCredits ? d : String(config.maxCredits)));
+  }, [config.maxCredits]);
+
+  /** Chốt hai ô giới hạn (khi rời ô hoặc trước khi chạy) và trả về cấu hình chắc chắn hợp lệ. */
+  function commitLimits(): PlannerConfig {
+    const next = {
+      ...config,
+      maxCourses: commitLimit(maxCoursesDraft, config.maxCourses, COURSE_LIMIT),
+      maxCredits: commitLimit(maxCreditsDraft, config.maxCredits, CREDIT_LIMIT),
+    };
+    setMaxCoursesDraft(String(next.maxCourses));
+    setMaxCreditsDraft(String(next.maxCredits));
+    if (next.maxCourses === config.maxCourses && next.maxCredits === config.maxCredits) return config;
+    onConfigChange(next);
+    return next;
+  }
+
   const courseMap = useMemo(
     () => new Map((curriculum?.courses ?? []).map((c) => [c.code, c])),
     [curriculum?.courses],
@@ -138,17 +163,18 @@ export function PlannerTab({
 
   async function handleRun() {
     if (!curriculum) return;
+    const used = commitLimits();
     setLoading(true);
     setError(null);
     setNotice(null);
     try {
       const res = await apiClient.schedule(curriculum.id, {
-        algorithm: config.algorithm,
-        max_courses: config.maxCourses,
-        max_credits: config.maxCredits,
-        start_term_parity: config.startParity,
-        use_parity: config.useParity,
-        use_coreqs: config.useCoreqs,
+        algorithm: used.algorithm,
+        max_courses: used.maxCourses,
+        max_credits: used.maxCredits,
+        start_term_parity: used.startParity,
+        use_parity: used.useParity,
+        use_coreqs: used.useCoreqs,
         forced_courses: forcedCourses,
         passed,
         time_limit_s: 5.0,
@@ -156,7 +182,7 @@ export function PlannerTab({
         custom_name: curriculum.name,
         custom_institution: curriculum.institution,
       });
-      onScheduleComputed(res, config);
+      onScheduleComputed(res, used);
     } catch (err) {
       setError(formatApiError(err));
     } finally {
@@ -289,13 +315,16 @@ export function PlannerTab({
             <span className="text-[var(--text-secondary)]">Tối đa môn</span>
             <input
               type="number"
-              min={1}
-              max={20}
+              min={COURSE_LIMIT.min}
+              max={COURSE_LIMIT.max}
               disabled={config.algorithm === 'unbounded_dp'}
-              value={config.maxCourses}
-              onChange={(e) =>
-                onConfigChange({ ...config, maxCourses: Math.max(1, Number(e.target.value) || 1) })
-              }
+              value={maxCoursesDraft}
+              onChange={(e) => {
+                setMaxCoursesDraft(e.target.value);
+                const value = parseLimit(e.target.value, COURSE_LIMIT);
+                if (value !== null) onConfigChange({ ...config, maxCourses: value });
+              }}
+              onBlur={() => void commitLimits()}
               className="cp-input cp-num w-14 h-8 px-2 text-center font-medium"
             />
           </label>
@@ -307,13 +336,16 @@ export function PlannerTab({
             <span className="text-[var(--text-secondary)]">Tối đa TC</span>
             <input
               type="number"
-              min={3}
-              max={40}
+              min={CREDIT_LIMIT.min}
+              max={CREDIT_LIMIT.max}
               disabled={isPureUnitAlgo}
-              value={config.maxCredits}
-              onChange={(e) =>
-                onConfigChange({ ...config, maxCredits: Math.max(3, Number(e.target.value) || 3) })
-              }
+              value={maxCreditsDraft}
+              onChange={(e) => {
+                setMaxCreditsDraft(e.target.value);
+                const value = parseLimit(e.target.value, CREDIT_LIMIT);
+                if (value !== null) onConfigChange({ ...config, maxCredits: value });
+              }}
+              onBlur={() => void commitLimits()}
               className="cp-input cp-num w-14 h-8 px-2 text-center font-medium"
             />
           </label>

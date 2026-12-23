@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node --experimental-strip-types --test src/curripath/client.test.ts src/curripath/workspaceStorage.test.ts src/curripath/hasseLayout.test.ts",
+    "test": "node --experimental-strip-types --test src/curripath/client.test.ts src/curripath/workspaceStorage.test.ts src/curripath/hasseLayout.test.ts src/curripath/limitInput.test.ts",
     "build": "tsc -b && vite build",
     "preview": "vite preview"
   },
