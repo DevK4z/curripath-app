@@ -12,6 +12,7 @@ Tách ra từ [CodeLens](https://github.com/DevK4z/codelens), giữ nguyên lị
 - **Lập lộ trình:** xếp ít học kỳ nhất theo giới hạn môn, tín chỉ, kỳ chẵn/lẻ, song hành và nhóm tự chọn; lưu lộ trình, xuất PDF.
 - **Gợi ý nghề nghiệp:** chọn kỹ năng, nhận tập môn tự chọn ít tín chỉ nhất phủ các kỹ năng đó.
 - **Phân tích trượt môn:** xem trượt một môn thì tốt nghiệp chậm mấy kỳ và dùng luôn lộ trình mới.
+- **Mô phỏng rủi ro:** đặt xác suất trượt cho từng môn, xem kỳ vọng số kỳ, khoảng tin cậy 95% và phân bố thời điểm tốt nghiệp.
 
 **Không cần máy chủ.** Trang chạy nguyên API Python (`api/` và `core/`) trong trình duyệt bằng [Pyodide](https://pyodide.org) trong một Web Worker (`frontend/src/curripath/engine/`). Lần đầu tải khoảng 10 MB từ jsDelivr và PyPI. Bảng điểm, lộ trình và tài khoản chỉ nằm trong trình duyệt đang dùng.
 
