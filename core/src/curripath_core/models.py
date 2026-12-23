@@ -111,3 +111,32 @@ class ImpactResult:
     affected_courses: tuple[tuple[str, int, int], ...]
     new_schedule: ScheduleResult
     warning: str | None = None
+
+
+@dataclass(frozen=True)
+class MdpExactResult:
+    """`policy` maps (courses passed, parity of the coming semester) to the courses to take."""
+
+    expected_semesters: float
+    courses: tuple[str, ...]
+    policy: dict[tuple[frozenset[str], TermParity], tuple[str, ...]]
+    first_action: tuple[str, ...]
+    states_explored: int
+    runtime_ms: float
+
+
+@dataclass(frozen=True)
+class MonteCarloResult:
+    """`ci_low` and `ci_high` bound the mean, not the outcome of one student."""
+
+    expected_semesters: float
+    ci_low: float
+    ci_high: float
+    std_dev: float
+    distribution: tuple[tuple[int, float], ...]
+    no_failure_semesters: int
+    courses: tuple[str, ...]
+    runs: int
+    seed: int
+    policy: Literal["mdp_exact", "list_heuristic"]
+    runtime_ms: float

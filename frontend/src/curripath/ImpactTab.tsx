@@ -21,6 +21,7 @@ import {
   type ScheduleResponse,
 } from './client';
 import type { PlannerConfig } from './PlannerTab';
+import { UncertaintyPanel } from './UncertaintyPanel';
 
 interface ImpactTabProps {
   curriculum: CurriculumDetail | null;
@@ -558,6 +559,10 @@ export function ImpactTab({
               </div>
             </div>
           </div>
+        )}
+
+        {curriculum && (
+          <UncertaintyPanel curriculum={curriculum} baseline={baseline} passed={passed} config={config} />
         )}
       </div>
     </div>

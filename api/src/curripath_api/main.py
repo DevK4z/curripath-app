@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, Uploa
 from fastapi.middleware.cors import CORSMiddleware
 
 from curripath_core import (
+    MAX_EXACT_COURSES,
     Curriculum,
     CurriculumValidationError,
     CycleError,
@@ -31,6 +32,8 @@ from curripath_core import (
     schedule_hu,
     schedule_list_heuristic,
     schedule_unbounded,
+    simulate_mdp_monte_carlo,
+    solve_mdp_exact,
 )
 
 from .auth import create_access_token, require_staff, require_user
@@ -57,9 +60,12 @@ from .schemas import (
     PlanOut,
     ScheduleRequest,
     ScheduleResponse,
+    SemesterProbabilityOut,
     SkillCoverOut,
     TokenResponse,
     TranscriptResponse,
+    UncertaintyRequest,
+    UncertaintyResponse,
     UserOut,
     ValidationIssueOut,
     ValidateCurriculumResponse,
@@ -641,6 +647,68 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
             ],
             new_schedule=_build_schedule_response(cur, imp.new_schedule),
             warning=imp.warning,
+        )
+
+    # --- Extension 1: Planning Under Uncertainty (MDP / Monte Carlo) ---
+    @app.post("/api/v1/curricula/{curriculum_id}/uncertainty", response_model=UncertaintyResponse)
+    def run_uncertainty(curriculum_id: str, body: UncertaintyRequest) -> UncertaintyResponse:
+        cur = _resolve_curriculum(
+            db, curriculum_id, body.custom_csv, body.custom_name, body.custom_institution
+        )
+        constraints = ScheduleConstraints(
+            max_courses=body.max_courses,
+            max_credits=body.max_credits,
+            start_term_parity=body.start_term_parity,
+            forced_courses=frozenset(body.forced_courses),
+            use_parity=body.use_parity,
+            use_coreqs=body.use_coreqs,
+        )
+        passed_set = set(body.passed)
+        try:
+            if body.courses is not None:
+                courses = set(body.courses) - passed_set
+            else:
+                plan = schedule_list_heuristic(cur, constraints, passed=passed_set)
+                if plan.status not in ("optimal", "feasible"):
+                    raise ValueError(plan.stop_reason)
+                courses = {c for sem in plan.semesters for c in sem}
+            exact = None
+            if len(courses) <= MAX_EXACT_COURSES:
+                exact = solve_mdp_exact(
+                    cur, constraints, body.fail_probs, body.default_fail_prob, passed_set, courses
+                )
+            sim = simulate_mdp_monte_carlo(
+                cur,
+                constraints,
+                body.fail_probs,
+                body.default_fail_prob,
+                passed_set,
+                courses,
+                runs=body.runs,
+                seed=body.seed,
+                policy=exact.policy if exact else None,
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"message": str(exc)},
+            ) from exc
+
+        return UncertaintyResponse(
+            expected_semesters=sim.expected_semesters,
+            ci_low=sim.ci_low,
+            ci_high=sim.ci_high,
+            std_dev=sim.std_dev,
+            distribution=[
+                SemesterProbabilityOut(semesters=h, probability=p) for h, p in sim.distribution
+            ],
+            no_failure_semesters=sim.no_failure_semesters,
+            exact_expected_semesters=exact.expected_semesters if exact else None,
+            policy=sim.policy,
+            course_count=len(sim.courses),
+            runs=sim.runs,
+            seed=sim.seed,
+            runtime_ms=round(sim.runtime_ms + (exact.runtime_ms if exact else 0.0), 3),
         )
 
     # --- F6: Personal Plans & Vietnamese PDF Export ---

@@ -48,5 +48,5 @@ ignore_missing_imports = true
 
 [tool.mutmut]
 source_paths = ["src/curripath_core/graph.py"]
-also_copy = ["src/curripath_core/models.py", "src/curripath_core/__init__.py", "src/curripath_core/io.py", "src/curripath_core/scheduling.py", "src/curripath_core/electives.py", "src/curripath_core/impact.py", "src/curripath_core/ilp.py", "src/curripath_core/transcript.py"]
+also_copy = ["src/curripath_core/models.py", "src/curripath_core/__init__.py", "src/curripath_core/io.py", "src/curripath_core/scheduling.py", "src/curripath_core/electives.py", "src/curripath_core/impact.py", "src/curripath_core/ilp.py", "src/curripath_core/transcript.py", "src/curripath_core/mdp.py"]
 pytest_add_cli_args_test_selection = ["tests/test_graph.py"]

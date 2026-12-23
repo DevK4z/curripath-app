@@ -158,6 +158,41 @@ export interface ImpactResponse {
   warning: string | null;
 }
 
+export interface UncertaintyRequestPayload {
+  /** Các môn phải qua; bỏ trống thì máy chủ tự chọn. */
+  courses?: string[] | null;
+  fail_probs: Record<string, number>;
+  default_fail_prob?: number;
+  runs?: number;
+  seed?: number;
+  max_courses?: number | null;
+  max_credits?: number | null;
+  start_term_parity?: TermParity;
+  use_parity?: boolean;
+  use_coreqs?: boolean;
+  passed?: string[];
+  custom_csv?: string | null;
+  custom_name?: string;
+  custom_institution?: string;
+}
+
+export interface UncertaintyResponse {
+  expected_semesters: number;
+  /** Khoảng tin cậy 95% của kỳ vọng, không phải của một sinh viên. */
+  ci_low: number;
+  ci_high: number;
+  std_dev: number;
+  distribution: Array<{ semesters: number; probability: number }>;
+  no_failure_semesters: number;
+  /** E[H*] của MDP; null khi có quá nhiều môn để giải chính xác. */
+  exact_expected_semesters: number | null;
+  policy: 'mdp_exact' | 'list_heuristic';
+  course_count: number;
+  runs: number;
+  seed: number;
+  runtime_ms: number;
+}
+
 export interface PlanExtra {
   start_term_parity: TermParity;
   algorithm: string;
@@ -495,6 +530,14 @@ export class CurriPathApi {
     },
   ): Promise<ImpactResponse> {
     return this.requestJson(`/api/v1/curricula/${encodeURIComponent(curriculumId)}/impact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async uncertainty(curriculumId: string, payload: UncertaintyRequestPayload): Promise<UncertaintyResponse> {
+    return this.requestJson(`/api/v1/curricula/${encodeURIComponent(curriculumId)}/uncertainty`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
