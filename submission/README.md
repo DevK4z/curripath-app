@@ -25,5 +25,5 @@
 |---|---|
 | N1–N3, M4, biên Pareto | `benchmarks/results/` |
 | Kiểm thử đột biến, giới hạn MDP | `docs/math-notes.md` |
-| Số kiểm thử, độ phủ (94,23%), tiên đề Lean | `pytest`, `npm test` của bản v1.1; CI chạy lại trên pull request |
+| Số kiểm thử, độ phủ (khoảng 94,2%, lệch nhẹ giữa các lần chạy vì Hypothesis sinh ngẫu nhiên), tiên đề Lean | `pytest`, `npm test` của bản v1.1; CI chạy lại trên pull request |
 | Ví dụ mô phỏng 8,96 kỳ | Sản phẩm: BCSE, 7 môn / 22 TC, VJU2030 trượt 30%, môn khác 5%, 1.000 kịch bản, seed 2026 |
