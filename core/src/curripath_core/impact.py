@@ -190,18 +190,18 @@ def rank_failure_risks(
     baseline: ScheduleResult,
     constraints: ScheduleConstraints,
     passed: AbstractSet[str] = frozenset(),
+    allow_elective_substitution: bool = False,
     algorithm: Literal["branch_and_bound", "list_heuristic"] = "list_heuristic",
-    time_limit_s: float = 0.25,
+    time_limit_per_course_s: float = 0.5,
 ) -> FailureRiskRanking:
     """Simulate failing each not-yet-passed baseline course and rank its downstream impact.
 
     The default list heuristic keeps a full-curriculum scan inexpensive. Exact search can
     be requested explicitly; its time limit applies independently to each course.
     """
-    baseline_courses = tuple(
-        dict.fromkeys(code for semester in baseline.semesters for code in semester)
+    candidates = dict.fromkeys(
+        code for semester in baseline.semesters for code in semester if code not in passed
     )
-    candidates = tuple(code for code in baseline_courses if code not in passed)
     ranked: list[FailureRiskItem] = []
 
     for code in candidates:
@@ -211,33 +211,36 @@ def rank_failure_risks(
             (code,),
             constraints,
             passed=passed,
+            allow_elective_substitution=allow_elective_substitution,
             algorithm=algorithm,
-            time_limit_s=time_limit_s,
+            time_limit_s=time_limit_per_course_s,
         )
-        moved_terms = [
-            old_term for _, old_term, _ in impact.affected_courses if old_term > 0
-        ]
-        earliest_term = min(moved_terms, default=impact.fail_term)
+        # Only count other baseline courses that changed term, excluding the
+        # retake itself and newly introduced elective substitutes (old term 0).
+        shifted_count = sum(
+            other != code and old_term > 0 for other, old_term, _ in impact.affected_courses
+        )
         ranked.append(
             FailureRiskItem(
                 code=code,
                 delay_semesters=impact.delay_semesters,
-                shifted_count=len(impact.affected_courses),
-                earliest_term=earliest_term,
+                shifted_count=shifted_count,
+                earliest_term=impact.fail_term,
                 impact=impact,
             )
         )
 
     ranked.sort(
         key=lambda item: (
-            -item.delay_semesters,
-            -item.shifted_count,
+            item.delay_semesters,
+            item.shifted_count,
             item.earliest_term,
             item.code,
-        )
+        ),
+        reverse=True,
     )
     return FailureRiskRanking(
-        total_courses=len(candidates),
+        total_courses=len(ranked),
         delayed_courses=sum(item.delay_semesters > 0 for item in ranked),
         max_delay=max((item.delay_semesters for item in ranked), default=0),
         items=tuple(ranked),
