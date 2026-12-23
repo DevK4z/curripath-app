@@ -15,7 +15,7 @@ Phần mềm chia ba lớp, phụ thuộc một chiều từ trên xuống: giao
 \node[box,fill=green!10,minimum width=2.3cm] (g) at (0,-4.6) {graph};
 \node[box,fill=green!10,minimum width=2.3cm] (s) at (2.5,-4.6) {scheduling};
 \node[box,fill=green!10,minimum width=2.3cm] (e) at (5,-4.6) {electives\\ilp};
-\node[box,fill=green!10,minimum width=2.3cm] (i) at (7.5,-4.6) {impact};
+\node[box,fill=green!10,minimum width=2.3cm] (i) at (7.5,-4.6) {impact\\mdp};
 \node[box,fill=green!10,minimum width=2.3cm] (io) at (10,-4.6) {io, models\\transcript};
 \node[layer,fit=(g)(io),label={[font=\bfseries\small]below:Lõi thuật toán thuần Python \texttt{curripath\_core} (\texttt{core/})}] (L3) {};
 \node[box,fill=gray!12] (db) at (13.1,-2.4) {SQLite};
@@ -33,9 +33,13 @@ Phần mềm chia ba lớp, phụ thuộc một chiều từ trên xuống: giao
 Tệp & Số dòng & Nội dung\\\midrule
 \code{graph.py} & 373 & Kahn, DFS, Tarjan, Warshall, bao đóng và rút gọn bitset\\
 \code{scheduling.py} & 2290 & DP đường dài nhất, Hu, Coffman–Graham, lập lịch danh sách, cận, nhánh cận\\
-\code{electives.py}, \code{ilp.py} & 577 & Tham lam, nhánh cận phủ tập, đơn hình phân số và nhánh cận nguyên\\
+\code{electives.py} & 419 & Tham lam, nhánh cận phủ tập, môn tiên quyết còn thiếu\\
+\code{ilp.py} & 158 & Đơn hình trên phân số và nhánh cận nguyên\\
 \code{impact.py} & 163 & Phân tích trượt môn\\
-\code{io.py}, \code{transcript.py}, \code{models.py} & 663 & Đọc/ghi CSV và Excel, kiểm tra dữ liệu, bảng điểm, lớp dữ liệu\\
+\code{mdp.py} & 358 & Trượt môn ngẫu nhiên: MDP chính xác và mô phỏng Monte Carlo\\
+\code{io.py} & 334 & Đọc/ghi CSV và Excel, kiểm tra dữ liệu\\
+\code{transcript.py} & 216 & Đọc bảng điểm\\
+\code{models.py} & 142 & Lớp dữ liệu\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -51,6 +55,7 @@ Biểu diễn tập môn bằng số nguyên (bitset) & Hợp, giao, hiệu củ
 Đơn hình trên \code{Fraction} & Không có sai số làm tròn khi quyết định cắt nhánh.\\
 Mọi bộ giải trả \code{status}, \code{lb}, \code{ub}, \code{gap} & Chuẩn M4: phân biệt nghiệm đã chứng minh tối ưu với nghiệm chỉ khả thi.\\
 FastAPI và SQLite & Kiểm tra kiểu dữ liệu vào/ra tự động, có tài liệu OpenAPI; SQLite không cần máy chủ riêng nên chạy được cả trong trình duyệt.\\
+Khóa phiên bản bằng \code{requirements.lock} & Yêu cầu R4: tệp ghi đúng phiên bản của 52 gói đã kiểm thử với Python 3.12, để dựng lại cùng một môi trường. CI cài theo khoảng phiên bản trong \code{pyproject.toml}.\\
 Chạy API trong trình duyệt bằng Pyodide & Trang tĩnh dùng được mọi chức năng, không tốn máy chủ, không viết lại thuật toán bằng JavaScript.\\
 \bottomrule
 \end{tabularx}
@@ -98,13 +103,14 @@ POST & \code{/curricula/{id}/transcript} & – & Nhập bảng điểm\\
 POST & \code{/curricula/{id}/schedule} & – & Lập lộ trình (F3)\\
 POST & \code{/curricula/{id}/electives} & – & Gợi ý tự chọn (F4)\\
 POST & \code{/curricula/{id}/impact} & – & Trượt môn (F5)\\
+POST & \code{/curricula/{id}/uncertainty} & – & Mô phỏng bất định (MDP)\\
 POST, GET & \code{/plans} & người dùng & Lưu, xem lộ trình\\
 DELETE & \code{/plans/{id}} & người dùng & Xóa lộ trình\\
 POST & \code{/export/pdf} & – & Xuất PDF tiếng Việt (F6)\\
 \bottomrule
 \end{tabularx}
 \end{table}
-Yêu cầu lập lộ trình nhận \code{algorithm} (\code{unbounded_dp}, \code{hu}, \code{coffman_graham}, \code{list_heuristic}, \code{branch_and_bound}), giới hạn số môn và tín chỉ, tính chẵn/lẻ của kỳ đầu, môn đã học, môn muốn học và giới hạn thời gian từ 0,2 đến 30 giây. Dữ liệu có chu trình bị trả mã lỗi 422 kèm thông báo.
+Yêu cầu lập lộ trình nhận \code{algorithm} (\code{unbounded_dp}, \code{hu}, \code{coffman_graham}, \code{list_heuristic}, \code{branch_and_bound}), giới hạn số môn và tín chỉ, tính chẵn/lẻ của kỳ đầu, môn đã học, môn muốn học và giới hạn thời gian từ 0,2 đến 30 giây. Dữ liệu có chu trình bị trả mã lỗi 422 kèm thông báo. Yêu cầu mô phỏng bất định nhận tập môn cần học, xác suất trượt từng môn và của các môn còn lại (0 đến 0,95), số kịch bản (100 đến 5.000) và hạt giống. Nếu còn không quá 12 môn, API giải MDP chính xác rồi mô phỏng theo chính sách tối ưu; nếu nhiều hơn, nó mô phỏng theo heuristic.
 
 \section{Bản chạy trong trình duyệt (Pyodide Web Worker)}
 Địa chỉ \url{https://devk4z.github.io/curripath-app/} là trang tĩnh trên GitHub Pages, không có máy chủ ứng dụng. Cách hoạt động (Hình~\ref{fig:pyodide}):
@@ -128,11 +134,12 @@ Yêu cầu lập lộ trình nhận \code{algorithm} (\code{unbounded_dp}, \code
 Hệ quả cần lưu ý: WebAssembly Python không có luồng và không có OpenSSL PBKDF2, nên bản trình duyệt chạy các hàm đồng bộ ngay trong vòng lặp sự kiện và chỉ dùng 1.000 vòng băm. Tài khoản ở bản này chỉ nằm trong trình duyệt của người dùng và \emph{không bảo vệ được gì trước chính người đó}; phân quyền chỉ có ý nghĩa khi triển khai máy chủ. Nếu cấu hình máy chủ dùng chung mà máy chủ không phản hồi, giao diện tự chuyển sang chạy trong trình duyệt.
 
 \section{Giao diện}
-Giao diện có bốn thẻ, tương ứng với luồng sử dụng: xem chương trình, lập lộ trình, chọn môn tự chọn, thử kịch bản trượt môn. Các Hình~\ref{fig:tab1}–\ref{fig:tab4} chụp sản phẩm đang chạy với CTĐT VJU BCSE.
-\newcommand{\anh}[3]{\begin{figure}[H]\centering
-\IfFileExists{images/#1}{\includegraphics[width=0.93\textwidth]{#1}}{\fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering [Chèn ảnh \detokenize{#1}]}}}
-\caption{#2}\label{#3}\end{figure}}
+Giao diện có bốn thẻ, tương ứng với luồng sử dụng: xem chương trình, lập lộ trình, chọn môn tự chọn, thử kịch bản trượt môn. Thẻ thứ tư có hai phần: xếp lại lộ trình khi trượt những môn đã chọn (F5), và mô phỏng rủi ro trượt môn bằng MDP/Monte Carlo (mục~\ref{sec:mdp}), hiện kỳ vọng số kỳ, khoảng tin cậy và phân bố số kỳ. Các Hình~\ref{fig:tab1}–\ref{fig:tabmdp} chụp sản phẩm đang chạy với CTĐT VJU BCSE.
+\newcommand{\anh}[4][0.76]{\begin{figure}[H]\centering
+\IfFileExists{images/#2}{\includegraphics[width=#1\textwidth]{#2}}{\fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering [Chèn ảnh \detokenize{#2}]}}}
+\caption{#3}\label{#4}\end{figure}}
 \anh{tab1-hasse.png}{Thẻ CTĐT \& Hasse: sơ đồ 39 cạnh, 4 tầng}{fig:tab1}
 \anh{tab2-lap-lo-trinh.png}{Thẻ Lập lộ trình: 7 môn / 22 TC mỗi kỳ, 8 kỳ, trạng thái tối ưu}{fig:tab2}
 \anh{tab3-nghe-nghiep.png}{Thẻ Gợi ý nghề nghiệp: định hướng AI / Machine Learning, 2 môn 6 TC}{fig:tab3}
 \anh{tab4-truot-mon.png}{Thẻ Phân tích trượt môn: trượt VJU2030, tốt nghiệp chậm 1 kỳ (8 lên 9 kỳ)}{fig:tab4}
+\anh[0.66]{tab4-mdp.png}{Phần mô phỏng của thẻ này: giả định VJU2030 trượt 30\%, các môn còn lại 5\%}{fig:tabmdp}

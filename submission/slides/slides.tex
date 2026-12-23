@@ -1,4 +1,4 @@
-% Slide bảo vệ 15 phút, đúng 15 slide. Biên dịch: XeLaTeX (Overleaf) hoặc `tectonic slides.tex`
+% Slide bảo vệ 15 phút, 16 slide. Biên dịch: XeLaTeX (Overleaf) hoặc `tectonic slides.tex`
 % Chú thích "% [mm:ss]" là mốc bắt đầu gợi ý của từng slide.
 \documentclass[aspectratio=169,11pt]{beamer}
 \usepackage{fontspec}
@@ -41,7 +41,7 @@ Không chỉ đưa ra một lịch, mà cho biết lịch đó \textbf{đã tố
 \end{block}
 \end{frame}
 
-% 3 [01:30]
+% 3 [01:15]
 \begin{frame}{M1 — Mô hình toán}
 $\mathcal C=(C,R,Q,\mathrm{tc},\mathrm{par},\{(G_j,m_j)\},K)$; \quad người học: $P$ (đã học), $k$ môn, $L$ tín chỉ mỗi kỳ.
 \medskip
@@ -58,7 +58,7 @@ $\mathcal C=(C,R,Q,\mathrm{tc},\mathrm{par},\{(G_j,m_j)\},K)$; \quad người h�
 \nho{Hợp lệ $\iff$ không thành phần liên thông mạnh nào của $(C,R\cup Q)$ chứa cạnh của $R$ (Tarjan).}
 \end{frame}
 
-% 4 [02:30]
+% 4 [02:15]
 \begin{frame}{Ví dụ 8 môn: sơ đồ Hasse và lịch}
 \begin{columns}
 \column{0.56\textwidth}
@@ -90,7 +90,7 @@ $\Rightarrow T^*\ge 2+\lceil 5/2\rceil=5$, đạt được.
 \end{columns}
 \end{frame}
 
-% 5 [03:30]
+% 5 [03:15]
 \begin{frame}{T1 và T7 — Thứ tự tô pô, sơ đồ Hasse}
 \begin{block}{T1. Có thứ tự tô pô $\iff$ không có chu trình}
 ($\Rightarrow$) chu trình cho $\mathrm{pos}(v_1)<\dots<\mathrm{pos}(v_1)$. ($\Leftarrow$) DAG luôn có đỉnh bậc vào 0; gỡ dần (Kahn).
@@ -107,26 +107,30 @@ Cài đặt: duyệt tô pô ngược, mỗi tập hậu duệ là một số ng
 \nho{Bỏ ``không chu trình'' thì mất tính duy nhất: tam giác $1,2,3$ có hai rút gọn khác nhau.}
 \end{frame}
 
-% 6 [04:30]
-\begin{frame}[fragile]{M6 — Kiểm chứng T1 bằng Lean 4}
+% 6 [04:15]
+\begin{frame}[fragile]{M6 — Kiểm chứng T1 và cận dưới T2 bằng Lean 4}
 \begin{Verbatim}[fontsize=\footnotesize,frame=single]
-def Acyclic G      : Prop := ∀ u, ¬ Reach G u u
-def HasTopoOrder G : Prop := ∃ pos : Fin n → Nat,
-                       ∀ u v, G u v = true → pos u < pos v
-theorem hasTopoOrder_iff_acyclic (G) : HasTopoOrder G ↔ Acyclic G
+-- TopoAcyclic.lean (T1)
+theorem hasTopoOrder_iff_acyclic : HasTopoOrder G ↔ Acyclic G
+-- LongestPathLowerBound.lean (T2, cận dưới)
+theorem longestPath_lower_bound (hp : PathTo G L v) : s v ≥ L - 1
+theorem longestPath_le_length   (hl : IsLongestPath G l) : l ≤ T
 \end{Verbatim}
+\nho{Phát biểu rút gọn: lược giả thiết lịch $s$ hợp lệ và mọi kỳ thuộc $1,\dots,T$.}
 \begin{itemize}
-\item Thuận: quy nạp trên \texttt{Reach}. Đảo: $\mathrm{pos}(u)=$ số tổ tiên của $u$.
-\item Khó khăn: không dùng Mathlib, tự viết hàm đếm \texttt{countLe}; chỉ số \texttt{Fin n}; cần logic cổ điển.
+\item \textbf{T1.} Thuận: quy nạp trên \texttt{Reach}. Đảo: $\mathrm{pos}(u)=$ số tổ tiên của $u$.
+\item \textbf{T2.} Quy nạp trên \texttt{PathTo}: mỗi cạnh làm $s$ tăng ít nhất 1, nên $T^*\ge\ell$.
+\item Khó khăn: không dùng Mathlib, tự viết hàm đếm; cần logic cổ điển cho T1.
 \end{itemize}
 \begin{Verbatim}[fontsize=\footnotesize,frame=single]
-Build completed successfully.
-... depends on axioms: [propext, Classical.choice, Quot.sound]
+hasTopoOrder_iff_acyclic: [propext, Classical.choice, Quot.sound]
+longestPath_lower_bound:  [propext]
+longestPath_le_length:    does not depend on any axioms
 \end{Verbatim}
-Lean 4.14.0, \textbf{không \texttt{sorry}}. \nho{Chứng minh định lý, không chứng minh mã Python.}
+Lean 4.14.0, \textbf{không \texttt{sorry}}. \nho{Chứng minh định lý, không chứng minh mã Python. Chiều $T^*\le\ell$ viết tay.}
 \end{frame}
 
-% 7 [05:45]
+% 7 [05:30]
 \begin{frame}{T2, T3 — Đường dài nhất và cận dưới}
 \begin{block}{T2. $k=\infty$: $T^*=\ell$ (số đỉnh đường đi dài nhất), DP $O(n+m)$}
 Cận dưới: $\ell$ môn nối tiếp cần $\ell$ kỳ. Đạt được: $\sigma(v)=1+\max\sigma(\text{tiên quyết})$.
@@ -140,7 +144,7 @@ BCSE 6 môn/18 TC: khóa luận 10 TC cho cận $1+\lceil 49/6\rceil=10$, không
 \end{block}
 \end{frame}
 
-% 8 [06:45]
+% 8 [06:30]
 \begin{frame}{T3–T5 — Heuristic, Graham, Coffman–Graham, Hu}
 \textbf{T4 (Graham).} Lập lịch danh sách bất kỳ: $T\le(2-1/k)\,T^*$.
 \begin{itemize}
@@ -159,12 +163,13 @@ BCSE 6 môn/18 TC: khóa luận 10 TC cho cận $1+\lceil 49/6\rceil=10$, không
 \nho{Cận Graham chỉ khẳng định cho mô hình thuần (không tín chỉ, chẵn/lẻ, song hành).}
 \end{frame}
 
-% 9 [07:45]
+% 9 [07:30]
 \begin{frame}{T3, M7 — Nhánh cận và độ khó}
 \textbf{Độ khó}
 \begin{itemize}
 \item $k$ tổng quát: NP-khó (Ullman 1975).
 \item Có trần tín chỉ: quy dẫn từ PARTITION — 2 kỳ, $L=\sum a_i/2$ — NP-khó, không xấp xỉ dưới $3/2$.
+\item Phủ kỹ năng: không đạt được $(1-\varepsilon)\ln|U|$ nếu $\mathrm P\ne\mathrm{NP}$ (Dinur–Steurer 2014).
 \end{itemize}
 \medskip
 \textbf{Nhánh cận} (tìm sâu dần theo số kỳ)
@@ -175,7 +180,7 @@ BCSE 6 môn/18 TC: khóa luận 10 TC cho cận $1+\lceil 49/6\rceil=10$, không
 \end{itemize}
 \end{frame}
 
-% 10 [08:45]
+% 10 [08:30]
 \begin{frame}{T6 — Phủ kỹ năng cho định hướng nghề}
 $\min\sum \mathrm{tc}(c)\,x_c$ sao cho mỗi kỹ năng mục tiêu được phủ, $x_c\in\{0,1\}$.
 \begin{itemize}
@@ -188,7 +193,27 @@ Chứng nhận đối ngẫu $y=(3,0,1,2)$, tổng 6 $\Rightarrow$ không thể 
 \end{exampleblock}
 \end{frame}
 
-% 11 [09:45]
+% 11 [09:15]
+\begin{frame}{Hướng mở rộng 1 — MDP và Monte Carlo (đã cài đặt)}
+\begin{columns}[T]
+\column{0.53\textwidth}\footnotesize
+Môn $c$ trượt với xác suất $p_c$, học lại đến khi qua. Trạng thái: tập môn đã qua $S$.
+\[V(S)=\min_A\frac{1+\sum_{\varnothing\ne P\subseteq A}\Pr(P\mid A)V(S\cup P)}{1-q_A}\]
+\begin{itemize}
+\item $q_A=\prod_{c\in A}p_c$: trượt hết, ở nguyên $S$, nên chia cho $1-q_A$.
+\item Kỳ chẵn/lẻ: hai phương trình phụ thuộc nhau, giải bằng lặp chính sách.
+\item $\le12$ môn: chính xác. CTĐT đầy đủ: 1.000 kịch bản Monte Carlo.
+\end{itemize}
+\column{0.45\textwidth}
+\includegraphics[width=\textwidth]{tab4-mdp.png}
+
+\nho{BCSE, VJU2030 trượt 30\%, môn khác 5\%: 9,13 kỳ so với 8 kỳ khi không trượt.}
+\end{columns}
+\medskip
+\footnotesize\textbf{Giới hạn (M5):} xác suất là giả định; các môn độc lập; trượt môn tự chọn không được đổi môn.
+\end{frame}
+
+% 12 [10:15]
 \begin{frame}{Kiến trúc 3 lớp và bản chạy trong trình duyệt}
 \centering
 \begin{tikzpicture}[box/.style={draw,rounded corners=3pt,align=center,minimum height=0.9cm,minimum width=9.5cm},>={Stealth[length=6pt]}]
@@ -204,16 +229,16 @@ Chứng nhận đối ngẫu $y=(3,0,1,2)$, tổng 6 $\Rightarrow$ không thể 
 \end{itemize}
 \end{frame}
 
-% 12 [10:30]
+% 13 [10:50]
 \begin{frame}{Sản phẩm: CTĐT VJU BCSE}
 \centering
-\includegraphics[width=0.48\textwidth]{tab1-hasse.png}\hfill
-\includegraphics[width=0.48\textwidth]{tab2-lap-lo-trinh.png}\\[4pt]
+\includegraphics[width=0.47\textwidth]{tab1-hasse.png}\hfill
+\includegraphics[width=0.47\textwidth]{tab2-lap-lo-trinh.png}\\[4pt]
 \includegraphics[width=0.48\textwidth,height=0.38\textheight,keepaspectratio]{tab3-nghe-nghiep.png}\hfill
 \includegraphics[width=0.48\textwidth,height=0.38\textheight,keepaspectratio]{tab4-truot-mon.png}
 \end{frame}
 
-% 13 [11:15]
+% 14 [11:35]
 \begin{frame}{Thực nghiệm N1, N2 (hạt giống 20261212)}
 \begin{columns}[T]
 \column{0.47\textwidth}\footnotesize
@@ -235,7 +260,7 @@ BCSE & 8 & 10 & 8 & 7\\ MJM & 9 & 11 & 10 & 8\\ UET & 8 & 8 & 7 & 6\\ HUST & 8 &
 \end{columns}
 \end{frame}
 
-% 14 [12:15]
+% 15 [12:35]
 \begin{frame}{N3 và tối ưu hiệu năng R8}
 DAG 5.000 đỉnh, 25.000 cạnh $\to$ Hasse 19.312 cạnh (khớp NetworkX).
 \medskip
@@ -254,23 +279,23 @@ NetworkX (đo 3 lần) & 12,5296 s & \textbf{488,4×}\\\bottomrule
 \nho{macOS arm64, 8 CPU, Python 3.15.2.}
 \end{frame}
 
-% 15 [13:15–15:00]
+% 16 [13:30–15:00]
 \begin{frame}{Kiểm thử (R3, R9), phạm vi (M5), kết luận}
 \begin{itemize}
-\item 76 kiểm thử lõi, 10 API, 14 giao diện; độ phủ nhánh 92\%; 7 bất biến Hypothesis.
-\item \texttt{mutmut} trên \texttt{graph.py} (bản v1.0): 367/414 = 88,6\%.
+\item 125 kiểm thử lõi, 12 API, 15 giao diện; độ phủ nhánh \textbf{93\%} (mỗi mô-đun $\ge90\%$).
+\item \texttt{mutmut}: \texttt{graph} 88,4\%, \texttt{electives} 92,0\%, \texttt{ilp} 91,3\%; tổng 1.178/1.298 = \textbf{90,8\%}.
 \item CI: kiểm thử, ngưỡng phủ, \texttt{mypy --strict}, kiểm tra không dùng bộ giải ngoài, \texttt{lake build}.
 \end{itemize}
 \footnotesize
 \begin{tabular}{@{}p{0.27\textwidth}p{0.66\textwidth}@{}}
 \toprule
-Chứng minh & T1 (Lean); T2–T7 viết tay\\
-Thực nghiệm & đúng trên các bộ đã thử, không phải chứng minh mã\\
-Áp dụng & phụ thuộc dữ liệu chép; chưa xét thời khóa biểu, xác suất trượt\\
+(a) Đã chứng minh & T1, cận dưới T2 (Lean); T2 đầy đủ đến T7 viết tay; CG tối ưu khi $k=2$ (trích dẫn)\\
+(b) Tính toán trên dữ liệu & N1–N3, đối chiếu CP-SAT, NetworkX; mô phỏng Monte Carlo\\
+(c) Cần kiểm chứng thêm & lịch khả thi với thời khóa biểu thật; thẻ kỹ năng; xác suất trượt môn\\
 \bottomrule
 \end{tabular}
 \medskip
 
-\normalsize\textbf{Hướng tiếp:} tự chọn theo tín chỉ; đa mục tiêu; mô hình trượt môn ngẫu nhiên. \hfill \textbf{Xin cảm ơn!}
+\normalsize\textbf{Hướng tiếp:} tự chọn theo tín chỉ; biên Pareto đa mục tiêu; ước lượng xác suất trượt. \hfill \textbf{Xin cảm ơn!}
 \end{frame}
 \end{document}

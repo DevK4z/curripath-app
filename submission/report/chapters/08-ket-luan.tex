@@ -1,10 +1,10 @@
 \chapter{Kết luận và hướng phát triển}
 CurriPath đưa bài toán lập lộ trình học về các đối tượng của Toán rời rạc: quan hệ thứ tự, sơ đồ Hasse, đồ thị không chu trình, lập lịch có ràng buộc thứ tự và phủ tập có trọng số. Bốn câu hỏi thực tế đều có thuật toán tự cài đặt đi kèm chứng minh hoặc cận:
 \begin{itemize}
-\item kiểm tra CTĐT và vẽ Hasse: đúng đắn và duy nhất (T1, T7), T1 được máy kiểm chứng;
-\item lập lộ trình: tối ưu có chứng nhận trên cả 12 cấu hình của bốn CTĐT thật và 3.300 đồ thị sinh;
+\item kiểm tra CTĐT và vẽ Hasse: đúng đắn và duy nhất (T1, T7), T1 được máy kiểm chứng bằng Lean 4;
+\item lập lộ trình: tối ưu có chứng nhận trên cả 12 cấu hình của bốn CTĐT thật và 3.300 đồ thị sinh; cận dưới $T^*\ge\ell$ được máy kiểm chứng;
 \item gợi ý tự chọn: nghiệm tối ưu bằng quy hoạch nguyên, tham lam có bảo đảm $H(d)$;
-\item phân tích trượt môn: xếp lại lộ trình và đo số kỳ trễ.
+\item phân tích trượt môn: xếp lại lộ trình và đo số kỳ trễ; phần mở rộng tính kỳ vọng số kỳ bằng MDP hoặc Monte Carlo.
 \end{itemize}
 Trên DAG 5.000 đỉnh, rút gọn Hasse mất 0,0257 s. Sản phẩm chạy được ngay trên trình duyệt.
 
@@ -12,8 +12,8 @@ Trên DAG 5.000 đỉnh, rút gọn Hasse mất 0,0257 s. Sản phẩm chạy đ
 \begin{enumerate}
 \item Đếm nhóm tự chọn theo tín chỉ; hỗ trợ điều kiện ``A hoặc B'' và chọn trọn mô-đun.
 \item Tối ưu đa mục tiêu: số kỳ và độ đều tải (biên Pareto).
-\item Mô hình xác suất trượt môn bằng quá trình quyết định Markov.
+\item Ước lượng xác suất trượt từ dữ liệu thật; bỏ giả thiết độc lập và cho đổi môn tự chọn khi trượt.
 \item Ghép thời khóa biểu thực tế của từng kỳ.
-\item Hình thức hóa thêm T7 và T4 bằng Lean.
-\item Thay hàng đợi sắp xếp lại trong Hu và Coffman–Graham bằng hàng đợi ưu tiên; đưa đo đột biến vào CI.
+\item Hình thức hóa chiều đạt được của T2, rồi T7 và T4 bằng Lean.
+\item Thay hàng đợi sắp xếp lại trong Hu và Coffman–Graham bằng hàng đợi ưu tiên; đo đột biến cho \code{scheduling.py}, \code{mdp.py} và đưa vào CI.
 \end{enumerate}
