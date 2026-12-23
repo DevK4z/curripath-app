@@ -30,6 +30,7 @@ import {
 } from './client';
 import { formatShortDate } from './formatters';
 import { commitLimit, COURSE_LIMIT, CREDIT_LIMIT, parseLimit } from './limitInput';
+import { ParetoPanel } from './ParetoPanel';
 
 export interface PlannerConfig {
   algorithm: ScheduleAlgorithm;
@@ -90,6 +91,7 @@ const STOP_REASONS: Record<string, string> = {
   hu_forest_exact: 'Thuật toán Hu trên rừng',
   hu_intree_optimal: 'Thuật toán Hu trên rừng in-tree',
   hu_outtree_reversed_optimal: 'Thuật toán Hu trên rừng out-tree',
+  pareto_local_search: 'Cân bằng tín chỉ giữa các kỳ (tìm kiếm cục bộ)',
   no_remaining_courses: 'Không còn môn nào cần học',
   root_lb_equals_ub: 'Đạt cận dưới tối ưu',
   global_lb_equals_ub: 'Đạt cận dưới tối ưu',
@@ -757,6 +759,18 @@ export function PlannerTab({
                   );
                 })}
               </div>
+            )}
+
+            {curriculum && schedule.semesters.length > 0 && !isPureUnitAlgo && !hasCycle && (
+              <ParetoPanel
+                curriculum={curriculum}
+                passed={passed}
+                forcedCourses={forcedCourses}
+                config={config}
+                applied={stale ? null : schedule}
+                commitConfig={commitLimits}
+                onApply={onScheduleComputed}
+              />
             )}
           </>
         ) : (

@@ -7,6 +7,7 @@ import {
   type ScheduleResponse,
   type UncertaintyResponse,
 } from './client';
+import { formatDecimal } from './formatters';
 import type { PlannerConfig } from './PlannerTab';
 
 interface UncertaintyPanelProps {
@@ -17,9 +18,7 @@ interface UncertaintyPanelProps {
 }
 
 const MAX_PERCENT = 95;
-const num = (value: number, digits = 2) =>
-  value.toLocaleString('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const percent = (p: number) => (p > 0 && p < 0.001 ? '<0,1%' : `${num(p * 100, 1)}%`);
+const percent = (p: number) => (p > 0 && p < 0.001 ? '<0,1%' : `${formatDecimal(p * 100, 1)}%`);
 
 /** Ô nhập giữ nguyên chuỗi đang gõ; chuỗi không hợp lệ trả về null. */
 function parsePercent(text: string): number | null {
@@ -185,13 +184,13 @@ function UncertaintyResult({ result }: { result: UncertaintyResponse }) {
       <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11.5px] text-[var(--text-secondary)]">
         <div>
           <dt className="font-medium">Kỳ vọng số học kỳ E[H]</dt>
-          <dd className="cp-num text-2xl font-bold text-[var(--text-primary)] mt-0.5">{num(result.expected_semesters)}</dd>
+          <dd className="cp-num text-2xl font-bold text-[var(--text-primary)] mt-0.5">{formatDecimal(result.expected_semesters)}</dd>
           <dd className="cp-num">Không trượt môn nào: {planned} kỳ</dd>
         </div>
         <div>
           <dt className="font-medium">Khoảng tin cậy 95% của E[H]</dt>
           <dd className="cp-num text-2xl font-bold text-[var(--text-primary)] mt-0.5">
-            {num(result.ci_low)} – {num(result.ci_high)}
+            {formatDecimal(result.ci_low)} – {formatDecimal(result.ci_high)}
           </dd>
           <dd className="cp-num">{result.runs.toLocaleString('vi-VN')} kịch bản, seed {result.seed}</dd>
         </div>
@@ -201,7 +200,7 @@ function UncertaintyResult({ result }: { result: UncertaintyResponse }) {
           <dd>
             {result.exact_expected_semesters === null
               ? `${result.course_count} môn: xếp lại bằng heuristic`
-              : `MDP chính xác: E[H*] = ${num(result.exact_expected_semesters)}`}
+              : `MDP chính xác: E[H*] = ${formatDecimal(result.exact_expected_semesters)}`}
           </dd>
         </div>
       </dl>
