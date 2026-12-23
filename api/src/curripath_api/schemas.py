@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -217,6 +217,46 @@ class ImpactResponse(BaseModel):
     affected_courses: list[AffectedCourseOut]
     new_schedule: ScheduleResponse
     warning: str | None = None
+
+
+class UncertaintyRequest(BaseModel):
+    """`courses` is the set to pass (C'); without it the server picks the electives itself."""
+
+    courses: list[str] | None = None
+    fail_probs: dict[str, Annotated[float, Field(ge=0.0, le=0.95)]] = Field(default_factory=dict)
+    default_fail_prob: float = Field(default=0.0, ge=0.0, le=0.95)
+    runs: int = Field(default=1000, ge=100, le=5000)
+    seed: int = 2026
+    max_courses: int | None = Field(default=7, ge=1, le=30)
+    max_credits: int | None = Field(default=22, ge=1, le=60)
+    start_term_parity: Literal["odd", "even"] = "odd"
+    use_parity: bool = True
+    use_coreqs: bool = True
+    forced_courses: list[str] = Field(default_factory=list)
+    passed: list[str] = Field(default_factory=list)
+    custom_csv: str | None = None
+    custom_name: str = "CTĐT tải lên"
+    custom_institution: str = ""
+
+
+class SemesterProbabilityOut(BaseModel):
+    semesters: int
+    probability: float
+
+
+class UncertaintyResponse(BaseModel):
+    expected_semesters: float
+    ci_low: float
+    ci_high: float
+    std_dev: float
+    distribution: list[SemesterProbabilityOut]
+    no_failure_semesters: int
+    exact_expected_semesters: float | None = None
+    policy: Literal["mdp_exact", "list_heuristic"]
+    course_count: int
+    runs: int
+    seed: int
+    runtime_ms: float
 
 
 class PlanExtra(BaseModel):

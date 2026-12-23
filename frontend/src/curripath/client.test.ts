@@ -116,3 +116,21 @@ test('importTranscript sends the file, and the CSV only for a custom curriculum'
   assert.equal(calls[0].form.has('custom_csv'), false);
   assert.equal(await (calls[1].form.get('custom_csv') as File).text(), 'code,name,credits\nA,A,3\n');
 });
+
+test('uncertainty posts failure probabilities to the curriculum endpoint', async () => {
+  const calls: Array<{ url: string; body: unknown }> = [];
+  const fakeFetch: typeof fetch = async (input, init) => {
+    calls.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+    return new Response(JSON.stringify({ expected_semesters: 9.5, distribution: [{ semesters: 9, probability: 0.5 }] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+  const api = new CurriPathApi('http://localhost:8000', fakeFetch);
+  const payload = { courses: ['A', 'B'], fail_probs: { A: 0.3 }, default_fail_prob: 0.05 };
+  const res = await api.uncertainty('vju cse', payload);
+
+  assert.equal(res.expected_semesters, 9.5);
+  assert.equal(calls[0].url, 'http://localhost:8000/api/v1/curricula/vju%20cse/uncertainty');
+  assert.deepEqual(calls[0].body, payload);
+});
