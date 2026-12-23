@@ -146,6 +146,40 @@ class ScheduleResponse(BaseModel):
     official_comparison: OfficialComparisonOut
 
 
+class ParetoRequest(BaseModel):
+    """Same constraints as a schedule; `extra_semesters` is how far past the shortest length to look."""
+
+    max_courses: int | None = Field(default=7, ge=1, le=30)
+    max_credits: int | None = Field(default=22, ge=1, le=60)
+    start_term_parity: Literal["odd", "even"] = "odd"
+    use_parity: bool = True
+    use_coreqs: bool = True
+    forced_courses: list[str] = Field(default_factory=list)
+    passed: list[str] = Field(default_factory=list)
+    extra_semesters: int = Field(default=2, ge=0, le=4)
+    time_limit_s: float = Field(default=5.0, ge=0.2, le=30.0)
+    custom_csv: str | None = None
+    custom_name: str = "CTĐT tải lên"
+    custom_institution: str = ""
+
+
+class ParetoPointOut(BaseModel):
+    schedule: ScheduleResponse
+    term_credits: list[int]
+    std_dev: float
+    credit_range: int
+    std_lower_bound: float
+    balance_proven: bool
+    on_front: bool
+
+
+class ParetoResponse(BaseModel):
+    status: Literal["optimal", "feasible", "infeasible", "timeout"]
+    points: list[ParetoPointOut]
+    stop_reason: str
+    runtime_ms: float
+
+
 class ElectivesRequest(BaseModel):
     target_skills: list[str] = Field(default_factory=list)
     passed: list[str] = Field(default_factory=list)

@@ -25,6 +25,7 @@ from curripath_core import (
     load_curriculum_xlsx,
     load_transcript,
     missing_prerequisites,
+    pareto_semesters_balance,
     recommend_electives_greedy,
     recommend_electives_ilp,
     schedule_branch_and_bound,
@@ -54,6 +55,9 @@ from .schemas import (
     ImpactRequest,
     ImpactResponse,
     OfficialComparisonOut,
+    ParetoPointOut,
+    ParetoRequest,
+    ParetoResponse,
     PdfExportRequest,
     PlanCreateRequest,
     PlanExtra,
@@ -506,6 +510,51 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
                 detail={"message": str(exc)},
             ) from exc
         return _build_schedule_response(cur, res)
+
+    # --- Extension 2: Few semesters against an even credit load (Pareto front) ---
+    @app.post("/api/v1/curricula/{curriculum_id}/pareto", response_model=ParetoResponse)
+    def run_pareto(curriculum_id: str, body: ParetoRequest) -> ParetoResponse:
+        cur = _resolve_curriculum(
+            db, curriculum_id, body.custom_csv, body.custom_name, body.custom_institution
+        )
+        constraints = ScheduleConstraints(
+            max_courses=body.max_courses,
+            max_credits=body.max_credits,
+            start_term_parity=body.start_term_parity,
+            forced_courses=frozenset(body.forced_courses),
+            use_parity=body.use_parity,
+            use_coreqs=body.use_coreqs,
+        )
+        try:
+            res = pareto_semesters_balance(
+                cur,
+                constraints,
+                passed=set(body.passed),
+                extra_semesters=body.extra_semesters,
+                time_limit_s=body.time_limit_s,
+            )
+        except (CycleError, ValueError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"message": str(exc)},
+            ) from exc
+        return ParetoResponse(
+            status=res.status,
+            points=[
+                ParetoPointOut(
+                    schedule=_build_schedule_response(cur, p.schedule),
+                    term_credits=list(p.term_credits),
+                    std_dev=p.std_dev,
+                    credit_range=p.credit_range,
+                    std_lower_bound=p.std_lower_bound,
+                    balance_proven=p.balance_proven,
+                    on_front=p in res.front,
+                )
+                for p in res.points
+            ],
+            stop_reason=res.stop_reason,
+            runtime_ms=round(res.runtime_ms, 3),
+        )
 
     # --- F4: Career Electives Weighted Set Cover ---
     @app.post("/api/v1/curricula/{curriculum_id}/electives", response_model=ElectivesResponse)
