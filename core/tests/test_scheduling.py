@@ -4,6 +4,7 @@ import math
 import random
 from dataclasses import replace
 
+import networkx as nx
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -237,6 +238,28 @@ def test_property_scheduling_optimality_graham_and_cg_m2(case: tuple[int, list[t
         cg = schedule_coffman_graham(cur, max_courses=2)
         _assert_valid_schedule(cur, cg.semesters, constraints)
         assert cg.total_semesters == opt
+
+
+@settings(max_examples=150, deadline=None)
+@given(_small_dag())
+def test_property_unbounded_dp_is_the_longest_path(case: tuple[int, list[tuple[int, int]], int]) -> None:
+    """T2: with k = L = infinity, T* is the longest path and sigma(v) the longest path ending at v."""
+    n, edges, _k = case
+    cur = _make_unit_curriculum(n, edges)
+    graph = nx.DiGraph()
+    graph.add_nodes_from(range(n))
+    graph.add_edges_from(edges)
+
+    result = schedule_unbounded(cur)
+    assert result.status == "optimal"
+    assert result.total_semesters == nx.dag_longest_path_length(graph) + 1
+    assert result.lb == result.ub == result.total_semesters and result.gap == 0.0
+    _assert_valid_schedule(cur, result.semesters, ScheduleConstraints())
+
+    term_of = {code: t for t, sem in enumerate(result.semesters, start=1) for code in sem}
+    for v in range(n):
+        ending_at_v = graph.subgraph(nx.ancestors(graph, v) | {v})
+        assert term_of[f"C{v}"] == nx.dag_longest_path_length(ending_at_v) + 1
 
 
 @st.composite
