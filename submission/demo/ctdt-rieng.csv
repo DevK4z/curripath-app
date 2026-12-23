@@ -1,0 +1,7 @@
+code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,skills,recommended_term
+MATH1,Giải tích,4,,,any,,,Math,1
+PROG1,Lập trình cơ bản,3,,,any,,,Python,1
+MATH2,Toán rời rạc,3,MATH1,,any,,,Math,2
+DSA,Cấu trúc dữ liệu,4,PROG1;MATH2,,any,,,Algorithms,3
+AI1,Học máy,3,DSA,,any,TC,1,ML,4
+WEB1,Lập trình web,3,PROG1,,any,TC,1,Web,4

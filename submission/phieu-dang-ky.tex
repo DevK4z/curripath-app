@@ -1,0 +1,49 @@
+% Phiếu đăng ký đề tài theo Phụ lục B của bộ đề. Biên dịch XeLaTeX / tectonic.
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{fontspec,tabularx,enumitem}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\usepackage[none]{hyphenat}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\newcommand{\trong}[1]{\makebox[#1]{\dotfill}}
+\begin{document}
+\begin{center}
+ĐẠI HỌC QUỐC GIA HÀ NỘI\\
+\textbf{TRƯỜNG ĐẠI HỌC VIỆT NHẬT}\\[14pt]
+{\Large\bfseries PHIẾU ĐĂNG KÝ ĐỀ TÀI}\\
+Học phần Toán rời rạc
+\end{center}
+\bigskip
+Lớp: \trong{6cm}\quad Tên nhóm: \trong{6cm}\\[8pt]
+\textbf{Đề tài số:} 05\qquad \textbf{Tên đề tài:} CurriPath – lập lộ trình học tập theo quan hệ tiên quyết
+\bigskip
+
+{\renewcommand{\arraystretch}{2}
+\begin{tabularx}{\textwidth}{|c|X|p{3.2cm}|p{4.6cm}|}
+\hline
+\textbf{TT} & \textbf{Họ và tên} & \textbf{Mã SV} & \textbf{Vai trò dự kiến}\\\hline
+1 & & & Trưởng nhóm\\\hline
+2 & & & \\\hline
+3 & & & \\\hline
+4 & & & \\\hline
+\end{tabularx}}
+\bigskip
+
+\textbf{Công nghệ dự kiến:} Python (lõi thuật toán tự cài đặt), FastAPI, SQLite; React, Vite, Cytoscape.js; Pyodide; Lean 4; pytest, Hypothesis, mutmut; OR-Tools và NetworkX chỉ để đối chứng; GitHub Actions, Docker.
+\medskip
+
+\textbf{Nguồn dữ liệu dự kiến:} CTĐT công khai của Trường ĐH Việt Nhật (BCSE, MJM), Trường ĐH Công nghệ – ĐHQGHN (Khoa học máy tính) và ĐH Bách khoa Hà Nội (IT1, K70), truy cập ngày 12/12/2026; đồ thị sinh ngẫu nhiên với hạt giống cố định.
+\medskip
+
+\textbf{Hướng mở rộng dự kiến} (không bắt buộc với đề tài này): lập lộ trình dưới bất định bằng mô hình quyết định Markov; lộ trình đa mục tiêu và biên Pareto.
+\bigskip\bigskip
+
+\begin{flushright}
+\begin{minipage}{8cm}\centering
+Hà Nội, ngày \trong{1cm} tháng \trong{1cm} năm 20\trong{1cm}\\[4pt]
+\textbf{Trưởng nhóm}\\
+(ký và ghi rõ họ tên)
+\end{minipage}
+\end{flushright}
+\end{document}
