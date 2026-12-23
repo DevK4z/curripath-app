@@ -1,8 +1,8 @@
 {
   "benchmark": "N1_real_curricula",
   "system": {
-    "python": "3.15.2",
-    "platform": "macOS-15.8.3-arm64-arm-64bit-Mach-O",
+    "python": "3.12.16",
+    "platform": "macOS-27.3-arm64-arm-64bit",
     "machine": "arm64"
   },
   "curricula": [
@@ -10,7 +10,7 @@
       "id": "vju_cse",
       "label": "VJU — BCSE",
       "institution": "Trường ĐH Việt Nhật – ĐHQGHN",
-      "courses": 107,
+      "courses": 111,
       "program_credits": 152,
       "raw_edges": 39,
       "document_edges": 23,
@@ -23,37 +23,37 @@
           "max_courses": 6,
           "max_credits": 18,
           "list_semesters": 10,
-          "list_runtime_ms": 1.293,
-          "bnb_semesters": 10,
+          "list_runtime_ms": 1.23,
+          "bnb_semesters": 9,
           "bnb_status": "optimal",
-          "bnb_lb": 10,
-          "bnb_ub": 10,
+          "bnb_lb": 9,
+          "bnb_ub": 9,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.795
+          "bnb_runtime_ms": 90.058
         },
         {
           "max_courses": 7,
           "max_credits": 22,
           "list_semesters": 8,
-          "list_runtime_ms": 1.287,
+          "list_runtime_ms": 1.169,
           "bnb_semesters": 8,
           "bnb_status": "optimal",
           "bnb_lb": 8,
           "bnb_ub": 8,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.652
+          "bnb_runtime_ms": 1.459
         },
         {
           "max_courses": 8,
           "max_credits": 24,
           "list_semesters": 7,
-          "list_runtime_ms": 1.23,
+          "list_runtime_ms": 1.123,
           "bnb_semesters": 7,
           "bnb_status": "optimal",
           "bnb_lb": 7,
           "bnb_ub": 7,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.857
+          "bnb_runtime_ms": 1.372
         }
       ],
       "schedules_document_only": [
@@ -61,37 +61,37 @@
           "max_courses": 6,
           "max_credits": 18,
           "list_semesters": 10,
-          "list_runtime_ms": 1.325,
-          "bnb_semesters": 10,
+          "list_runtime_ms": 1.155,
+          "bnb_semesters": 9,
           "bnb_status": "optimal",
-          "bnb_lb": 10,
-          "bnb_ub": 10,
+          "bnb_lb": 9,
+          "bnb_ub": 9,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.523
+          "bnb_runtime_ms": 81.609
         },
         {
           "max_courses": 7,
           "max_credits": 22,
-          "list_semesters": 9,
-          "list_runtime_ms": 1.149,
+          "list_semesters": 8,
+          "list_runtime_ms": 1.168,
           "bnb_semesters": 8,
           "bnb_status": "optimal",
           "bnb_lb": 8,
           "bnb_ub": 8,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 96.235
+          "bnb_runtime_ms": 1.402
         },
         {
           "max_courses": 8,
           "max_credits": 24,
-          "list_semesters": 8,
-          "list_runtime_ms": 1.155,
+          "list_semesters": 7,
+          "list_runtime_ms": 1.103,
           "bnb_semesters": 7,
           "bnb_status": "optimal",
           "bnb_lb": 7,
           "bnb_ub": 7,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 101.772
+          "bnb_runtime_ms": 1.443
         }
       ],
       "wsc_skills": [
@@ -117,14 +117,14 @@
         "CSE3047": 0,
         "CSE3045": 0,
         "FLF1108": 0,
-        "VJU1001": 0,
         "AET2015": 0,
         "CSE3048": 0,
         "CSE3049": 0,
         "CSE4001": 0,
         "CSE4002": 0,
+        "INE2004": 0,
+        "VJU1001": 1,
         "VJU2030": 1,
-        "VJU2012": 1,
         "CSE3001": 1,
         "CSE3012": 1,
         "CSE3003": 1,
@@ -141,18 +141,17 @@
         "CSE3053": 1,
         "CSE3054": 1,
         "CSE3055": 1,
-        "CSE3042": 1,
         "PEC1008": 1,
         "PHI1002": 1,
         "HIS1001": 1,
         "POL1001": 1,
         "THL1057": 1,
         "VJU2032": 1,
+        "CSE3042": 1,
         "VJU2001": 1,
+        "VJU2012": 1,
         "CSE3014": 1,
         "CSE4050": 1,
-        "SOC2005": 1,
-        "MNS2006": 1,
         "AET2012": 1,
         "AET2013": 1,
         "CSE3016": 1
@@ -175,37 +174,37 @@
           "max_courses": 6,
           "max_credits": 18,
           "list_semesters": 12,
-          "list_runtime_ms": 1.417,
+          "list_runtime_ms": 1.097,
           "bnb_semesters": 11,
           "bnb_status": "optimal",
           "bnb_lb": 11,
           "bnb_ub": 11,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 73.936
+          "bnb_runtime_ms": 63.003
         },
         {
           "max_courses": 7,
           "max_credits": 22,
           "list_semesters": 10,
-          "list_runtime_ms": 1.276,
+          "list_runtime_ms": 1.089,
           "bnb_semesters": 10,
           "bnb_status": "optimal",
           "bnb_lb": 10,
           "bnb_ub": 10,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.701
+          "bnb_runtime_ms": 1.412
         },
         {
           "max_courses": 8,
           "max_credits": 24,
           "list_semesters": 9,
-          "list_runtime_ms": 1.35,
+          "list_runtime_ms": 0.954,
           "bnb_semesters": 8,
           "bnb_status": "optimal",
           "bnb_lb": 8,
           "bnb_ub": 8,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 72.06
+          "bnb_runtime_ms": 62.235
         }
       ],
       "schedules_document_only": [
@@ -213,37 +212,37 @@
           "max_courses": 6,
           "max_credits": 18,
           "list_semesters": 12,
-          "list_runtime_ms": 1.531,
+          "list_runtime_ms": 1.103,
           "bnb_semesters": 11,
           "bnb_status": "optimal",
           "bnb_lb": 11,
           "bnb_ub": 11,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 75.967
+          "bnb_runtime_ms": 59.348
         },
         {
           "max_courses": 7,
           "max_credits": 22,
           "list_semesters": 10,
-          "list_runtime_ms": 1.248,
+          "list_runtime_ms": 1.056,
           "bnb_semesters": 10,
           "bnb_status": "optimal",
           "bnb_lb": 10,
           "bnb_ub": 10,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.679
+          "bnb_runtime_ms": 1.335
         },
         {
           "max_courses": 8,
           "max_credits": 24,
           "list_semesters": 9,
-          "list_runtime_ms": 1.277,
+          "list_runtime_ms": 0.995,
           "bnb_semesters": 8,
           "bnb_status": "optimal",
           "bnb_lb": 8,
           "bnb_ub": 8,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 69.707
+          "bnb_runtime_ms": 59.938
         }
       ],
       "wsc_skills": [
@@ -337,37 +336,37 @@
           "max_courses": 6,
           "max_credits": 18,
           "list_semesters": 8,
-          "list_runtime_ms": 0.87,
+          "list_runtime_ms": 0.617,
           "bnb_semesters": 8,
           "bnb_status": "optimal",
           "bnb_lb": 8,
           "bnb_ub": 8,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.371
+          "bnb_runtime_ms": 0.92
         },
         {
           "max_courses": 7,
           "max_credits": 22,
           "list_semesters": 7,
-          "list_runtime_ms": 0.805,
+          "list_runtime_ms": 0.618,
           "bnb_semesters": 7,
           "bnb_status": "optimal",
           "bnb_lb": 7,
           "bnb_ub": 7,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.07
+          "bnb_runtime_ms": 0.892
         },
         {
           "max_courses": 8,
           "max_credits": 24,
           "list_semesters": 6,
-          "list_runtime_ms": 0.771,
+          "list_runtime_ms": 0.599,
           "bnb_semesters": 6,
           "bnb_status": "optimal",
           "bnb_lb": 6,
           "bnb_ub": 6,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.041
+          "bnb_runtime_ms": 0.868
         }
       ],
       "schedules_document_only": [
@@ -375,37 +374,37 @@
           "max_courses": 6,
           "max_credits": 18,
           "list_semesters": 8,
-          "list_runtime_ms": 0.808,
+          "list_runtime_ms": 0.626,
           "bnb_semesters": 8,
           "bnb_status": "optimal",
           "bnb_lb": 8,
           "bnb_ub": 8,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.153
+          "bnb_runtime_ms": 0.882
         },
         {
           "max_courses": 7,
           "max_credits": 22,
           "list_semesters": 7,
-          "list_runtime_ms": 0.91,
+          "list_runtime_ms": 0.605,
           "bnb_semesters": 7,
           "bnb_status": "optimal",
           "bnb_lb": 7,
           "bnb_ub": 7,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.018
+          "bnb_runtime_ms": 0.857
         },
         {
           "max_courses": 8,
           "max_credits": 24,
           "list_semesters": 6,
-          "list_runtime_ms": 0.737,
+          "list_runtime_ms": 0.587,
           "bnb_semesters": 6,
           "bnb_status": "optimal",
           "bnb_lb": 6,
           "bnb_ub": 6,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 0.998
+          "bnb_runtime_ms": 1.039
         }
       ],
       "wsc_skills": [
@@ -419,37 +418,36 @@
         "PHI1006": 0,
         "FLF1107": 0,
         "INT1009": 0,
-        "MAT1093": 0,
         "MAT1041": 0,
         "INT1008": 0,
+        "INT2211": 0,
+        "MAT1093": 0,
         "MAT1042": 0,
         "INT2210": 0,
         "MAT1101": 0,
         "INT2215": 0,
-        "INT2212": 0,
         "INT2204": 0,
-        "INT2208": 0,
+        "EPN1095": 0,
+        "INT2212": 0,
+        "INT1050": 0,
         "INT3131": 0,
         "INT3401E": 0,
         "INT3011E": 0,
         "INT3425": 0,
-        "INT3405E": 0,
-        "INT4002": 0,
         "FLF1108": 0,
-        "EPN1095": 0,
-        "INT2211": 0,
-        "INT1050": 0,
-        "PEC1008": 0,
         "ELT2035": 0,
         "INT2214": 0,
         "INT2213": 0,
-        "INT3105": 0,
-        "INT3117": 0,
-        "INT3111": 0,
+        "INT3405E": 0,
+        "INT4002": 0,
+        "INT2208": 0,
+        "INT3231": 0,
+        "INT3230E": 0,
+        "INT3229E": 0,
+        "PEC1008": 0,
         "PHI1002": 0,
         "HIS1001": 0,
-        "INT3120": 0,
-        "INT3121": 0,
+        "INT3105": 0,
         "INT2044E": 0,
         "INT2041": 0,
         "INT3102": 0,
@@ -477,37 +475,37 @@
           "max_courses": 6,
           "max_credits": 18,
           "list_semesters": 9,
-          "list_runtime_ms": 1.066,
+          "list_runtime_ms": 0.853,
           "bnb_semesters": 9,
           "bnb_status": "optimal",
           "bnb_lb": 9,
           "bnb_ub": 9,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.774
+          "bnb_runtime_ms": 1.23
         },
         {
           "max_courses": 7,
           "max_credits": 22,
           "list_semesters": 8,
-          "list_runtime_ms": 1.239,
+          "list_runtime_ms": 0.823,
           "bnb_semesters": 8,
           "bnb_status": "optimal",
           "bnb_lb": 8,
           "bnb_ub": 8,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.662
+          "bnb_runtime_ms": 1.216
         },
         {
           "max_courses": 8,
           "max_credits": 24,
           "list_semesters": 7,
-          "list_runtime_ms": 0.991,
+          "list_runtime_ms": 0.81,
           "bnb_semesters": 7,
           "bnb_status": "optimal",
           "bnb_lb": 7,
           "bnb_ub": 7,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.433
+          "bnb_runtime_ms": 1.174
         }
       ],
       "schedules_document_only": [
@@ -515,37 +513,37 @@
           "max_courses": 6,
           "max_credits": 18,
           "list_semesters": 9,
-          "list_runtime_ms": 1.03,
+          "list_runtime_ms": 0.865,
           "bnb_semesters": 9,
           "bnb_status": "optimal",
           "bnb_lb": 9,
           "bnb_ub": 9,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.662
+          "bnb_runtime_ms": 1.22
         },
         {
           "max_courses": 7,
           "max_credits": 22,
           "list_semesters": 8,
-          "list_runtime_ms": 1.243,
+          "list_runtime_ms": 0.842,
           "bnb_semesters": 8,
           "bnb_status": "optimal",
           "bnb_lb": 8,
           "bnb_ub": 8,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.474
+          "bnb_runtime_ms": 1.322
         },
         {
           "max_courses": 8,
           "max_credits": 24,
           "list_semesters": 7,
-          "list_runtime_ms": 1.186,
+          "list_runtime_ms": 0.811,
           "bnb_semesters": 7,
           "bnb_status": "optimal",
           "bnb_lb": 7,
           "bnb_ub": 7,
           "bnb_gap": 0.0,
-          "bnb_runtime_ms": 1.547
+          "bnb_runtime_ms": 1.179
         }
       ],
       "wsc_skills": [
