@@ -26,7 +26,13 @@ from .io import (
     load_curriculum_xlsx,
     validate_curriculum,
 )
-from .mdp import MAX_EXACT_COURSES, simulate_mdp_monte_carlo, solve_mdp_exact
+from .mdp import (
+    MAX_EXACT_COURSES,
+    distribution_quantile,
+    on_time_probability,
+    simulate_mdp_monte_carlo,
+    solve_mdp_exact,
+)
 from .models import (
     Course,
     Curriculum,
@@ -84,6 +90,7 @@ __all__ = [
     "curriculum_to_csv",
     "dag_closure_bitset",
     "dag_reduction_bitset",
+    "distribution_quantile",
     "find_cycle",
     "find_mixed_cycle",
     "is_intree_forest",
@@ -93,6 +100,7 @@ __all__ = [
     "load_transcript",
     "missing_prerequisites",
     "non_dominated",
+    "on_time_probability",
     "pareto_semesters_balance",
     "recommend_electives_exact",
     "recommend_electives_greedy",

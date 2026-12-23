@@ -146,6 +146,9 @@ class MonteCarloResult:
     seed: int
     policy: Literal["mdp_exact", "list_heuristic"]
     runtime_ms: float
+    p50_semesters: int = 0
+    p90_semesters: int = 0
+    on_time_probability: float = 0.0
 
 
 @dataclass(frozen=True)

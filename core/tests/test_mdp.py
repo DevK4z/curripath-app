@@ -13,7 +13,9 @@ from curripath_core import (
     Curriculum,
     ElectiveGroup,
     ScheduleConstraints,
+    distribution_quantile,
     load_curriculum_csv,
+    on_time_probability,
     schedule_branch_and_bound,
     schedule_list_heuristic,
     simulate_mdp_monte_carlo,
@@ -191,6 +193,29 @@ def test_property_higher_failure_risk_never_shortens_the_expectation(
     assert high >= low - 1e-9
 
 
+@settings(max_examples=60, deadline=None)
+@given(small_problems(), st.data())
+def test_property_passing_more_courses_never_increases_remaining_expectation(
+    problem: tuple[Curriculum, ScheduleConstraints, dict[str, float]], data: st.DataObject
+) -> None:
+    cur, limits, probs = problem
+    all_codes = [c.code for c in cur.courses]
+    # Any prerequisite-closed subset can already be passed; passing a superset cannot worsen V(S).
+    passed = set(data.draw(st.sets(st.sampled_from(all_codes), max_size=len(all_codes))))
+    cmap = cur.course_map()
+    changed = True
+    while changed:
+        changed = False
+        for code in list(passed):
+            for req in cmap[code].prereqs:
+                if req not in passed:
+                    passed.add(req)
+                    changed = True
+    full_exp = solve_mdp_exact(cur, limits, probs).expected_semesters
+    rem_exp = solve_mdp_exact(cur, limits, probs, passed=passed).expected_semesters
+    assert rem_exp <= full_exp + 1e-9
+
+
 # --- Monte Carlo ---
 
 
@@ -225,6 +250,26 @@ def test_monte_carlo_is_reproducible_and_well_formed() -> None:
     assert sum(h * p for h, p in first.distribution) == pytest.approx(first.expected_semesters)
     assert first.ci_low < first.expected_semesters < first.ci_high
     assert min(h for h, _ in first.distribution) >= solve_mdp_exact(cur, limits).expected_semesters
+    assert first.no_failure_semesters <= first.p50_semesters <= first.p90_semesters
+    assert 0.0 <= first.on_time_probability <= 1.0
+    assert first.on_time_probability == pytest.approx(
+        on_time_probability(first.distribution, first.no_failure_semesters)
+    )
+
+
+def test_distribution_quantile_and_on_time_helpers() -> None:
+    dist = ((3, 0.2), (4, 0.5), (5, 0.3))
+    assert distribution_quantile(dist, 0.2) == 3
+    assert distribution_quantile(dist, 0.5) == 4
+    assert distribution_quantile(dist, 0.9) == 5
+    # Unordered input and slight rounding shortfall at q = 1.0 still return the tail term.
+    assert distribution_quantile(((5, 0.29), (3, 0.2), (4, 0.5)), 1.0) == 5
+    assert on_time_probability(dist, 4) == pytest.approx(0.7)
+    with pytest.raises(ValueError, match="rỗng"):
+        distribution_quantile((), 0.5)
+    for bad_q in (0.0, -0.5, 1.01, float("nan")):
+        with pytest.raises(ValueError, match=r"\(0, 1\]"):
+            distribution_quantile(dist, bad_q)
 
 
 @pytest.mark.parametrize("name", ["vju_cse", "hust_it1"])

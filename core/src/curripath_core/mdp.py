@@ -25,7 +25,7 @@ import random
 import time
 from collections import Counter
 from dataclasses import dataclass
-from typing import AbstractSet, Collection, Iterator, Mapping
+from typing import AbstractSet, Collection, Iterator, Mapping, Sequence
 
 from .models import (
     Curriculum,
@@ -194,6 +194,70 @@ def _solve_state(options: dict[TermParity, list[tuple[float, float, int]]]) -> d
         even = best_even if better_even else even
 
 
+def _transitions(problem: _Problem, done: int, action: int) -> tuple[list[tuple[float, int]], float]:
+    """Split outcomes of `action` into strict supersets (P != empty) and Pr(all failed)."""
+    outcomes: list[tuple[float, int]] = [(1.0, done)]
+    for i in _bits(action):
+        p = problem.fail[i]
+        passing = [(pr * (1.0 - p), s | (1 << i)) for pr, s in outcomes]
+        outcomes = passing + ([(pr * p, s) for pr, s in outcomes] if p > 0.0 else [])
+    stay = 0.0
+    moved: list[tuple[float, int]] = []
+    for pr, s in outcomes:
+        if s == done:
+            stay += pr
+        else:
+            moved.append((pr, s))
+    return moved, stay
+
+
+def _collect_reachable(
+    problem: _Problem,
+) -> dict[int, dict[TermParity, list[tuple[int, list[tuple[float, int]], float]]]]:
+    """Iteratively discover reachable states S from empty set and cache action transitions."""
+    parities: tuple[TermParity, ...] = ("odd", "even") if problem.uses_parity else ("odd",)
+    transitions: dict[int, dict[TermParity, list[tuple[int, list[tuple[float, int]], float]]]] = {}
+    stack = [0]
+    seen = {0, problem.full}
+    while stack:
+        done = stack.pop()
+        if done == problem.full:
+            continue
+        by_parity: dict[TermParity, list[tuple[int, list[tuple[float, int]], float]]] = {}
+        for now in parities:
+            entries: list[tuple[int, list[tuple[float, int]], float]] = []
+            for action in _actions(problem, done, now):
+                moved, stay = _transitions(problem, done, action)
+                entries.append((action, moved, stay))
+                for _, nxt in moved:
+                    if nxt not in seen:
+                        seen.add(nxt)
+                        stack.append(nxt)
+            by_parity[now] = entries
+        transitions[done] = by_parity
+    return transitions
+
+
+def distribution_quantile(distribution: Sequence[tuple[int, float]], q: float) -> int:
+    """Smallest semester count H with cumulative probability >= q (0 < q <= 1)."""
+    if not distribution:
+        raise ValueError("Phân bố xác suất rỗng.")
+    if not 0.0 < q <= 1.0:
+        raise ValueError(f"Phân vị q phải nằm trong (0, 1], nhận được {q}.")
+    cumulative = 0.0
+    ordered = sorted(distribution)
+    for semesters, prob in ordered:
+        cumulative += prob
+        if cumulative >= q - 1e-12:
+            return semesters
+    return ordered[-1][0]
+
+
+def on_time_probability(distribution: Sequence[tuple[int, float]], target_semesters: int) -> float:
+    """Probability of graduating in at most `target_semesters` semesters."""
+    return sum(prob for semesters, prob in distribution if semesters <= target_semesters)
+
+
 def solve_mdp_exact(
     curriculum: Curriculum,
     constraints: ScheduleConstraints,
@@ -204,6 +268,7 @@ def solve_mdp_exact(
 ) -> MdpExactResult:
     """Least expected number of semesters E[H*] and an optimal policy, for at most 12 courses.
 
+    Solves the Bellman equations strictly backward by subset size |S| = |C'| - 1 down to 0.
     `courses` is C'. By default it is the set chosen by branch and bound, so electives are those of a
     shortest schedule without failures; a failed elective is retaken, not replaced.
     """
@@ -220,37 +285,34 @@ def solve_mdp_exact(
             "Hãy dùng mô phỏng Monte Carlo."
         )
 
-    solved: dict[int, dict[TermParity, tuple[float, int]]] = {problem.full: {"odd": (0.0, 0), "even": (0.0, 0)}}
+    transitions = _collect_reachable(problem)
+    solved: dict[int, dict[TermParity, tuple[float, int]]] = {
+        problem.full: {"odd": (0.0, 0), "even": (0.0, 0)}
+    }
 
-    def option(done: int, action: int, following: TermParity) -> tuple[float, float, int]:
-        """(1 + sum over nonempty P of Pr(P) V(S | P, following), Pr(everything failed), action)."""
-        outcomes = [(1.0, done)]
-        for i in _bits(action):
-            p = problem.fail[i]
-            passing = [(pr * (1.0 - p), s | 1 << i) for pr, s in outcomes]
-            outcomes = passing + ([(pr * p, s) for pr, s in outcomes] if p > 0.0 else [])
-        cost = 1.0 + sum(pr * solve(s)[following][0] for pr, s in outcomes if s != done)
-        return cost, sum(pr for pr, s in outcomes if s == done), action
-
-    def solve(done: int) -> dict[TermParity, tuple[float, int]]:
-        known = solved.get(done)
-        if known is not None:
-            return known
+    # Backward Bellman DP ordered strictly by descending subset cardinality |S|.
+    for done in sorted(transitions, key=int.bit_count, reverse=True):
+        by_parity = transitions[done]
         if problem.uses_parity:
             # Nothing on offer: wait one semester, i.e. cost 1 and the same S with certainty.
-            solved[done] = _solve_state(
-                {
-                    now: [option(done, a, _OTHER[now]) for a in _actions(problem, done, now)] or [(1.0, 1.0, 0)]
-                    for now in _OTHER
-                }
-            )
+            options_by_parity: dict[TermParity, list[tuple[float, float, int]]] = {
+                now: [
+                    (1.0 + sum(pr * solved[s][following][0] for pr, s in moved), stay, action)
+                    for action, moved, stay in by_parity[now]
+                ]
+                or [(1.0, 1.0, 0)]
+                for now, following in _OTHER.items()
+            }
+            solved[done] = _solve_state(options_by_parity)
         else:
-            choices = [option(done, a, "odd") for a in _actions(problem, done, "odd")]
+            choices = [
+                (1.0 + sum(pr * solved[s]["odd"][0] for pr, s in moved), stay, action)
+                for action, moved, stay in by_parity["odd"]
+            ]
             cost, q, action = min(choices, key=lambda o: o[0] / (1.0 - o[1]))
             solved[done] = {now: (cost / (1.0 - q), action) for now in _OTHER}
-        return solved[done]
 
-    expected = solve(0)[problem.start][0]
+    expected = solved[0][problem.start][0]
     policy = {
         (frozenset(problem.names(done)), now): problem.names(action)
         for done, by_parity in solved.items()
@@ -343,16 +405,21 @@ def simulate_mdp_monte_carlo(
     mean = sum(h * n for h, n in counts.items()) / runs
     std = math.sqrt(sum(n * (h - mean) ** 2 for h, n in counts.items()) / (runs - 1))
     half = _Z95 * std / math.sqrt(runs)
+    distribution = tuple((h, counts[h] / runs) for h in sorted(counts))
+    no_failure = run(None)
     return MonteCarloResult(
         expected_semesters=mean,
         ci_low=mean - half,
         ci_high=mean + half,
         std_dev=std,
-        distribution=tuple((h, counts[h] / runs) for h in sorted(counts)),
-        no_failure_semesters=run(None),
+        distribution=distribution,
+        no_failure_semesters=no_failure,
         courses=problem.codes,
         runs=runs,
         seed=seed,
         policy="mdp_exact" if policy is not None else "list_heuristic",
         runtime_ms=(time.perf_counter() - t0) * 1000.0,
+        p50_semesters=distribution_quantile(distribution, 0.5),
+        p90_semesters=distribution_quantile(distribution, 0.9),
+        on_time_probability=on_time_probability(distribution, no_failure),
     )

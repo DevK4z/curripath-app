@@ -287,6 +287,11 @@ class UncertaintyResponse(BaseModel):
     distribution: list[SemesterProbabilityOut]
     no_failure_semesters: int
     exact_expected_semesters: float | None = None
+    first_action: list[str] | None = None
+    states_explored: int | None = None
+    p50_semesters: int | None = None
+    p90_semesters: int | None = None
+    on_time_probability: float | None = None
     policy: Literal["mdp_exact", "list_heuristic"]
     course_count: int
     runs: int

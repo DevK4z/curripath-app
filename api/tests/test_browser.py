@@ -30,7 +30,8 @@ status, _, out = call("POST", "/api/v1/curricula/vju_cse/schedule", {"algorithm"
 semesters = json.loads(out)["semesters"]
 assert status == 200 and semesters
 status, _, out = call("POST", "/api/v1/curricula/vju_cse/uncertainty", {"default_fail_prob": 0.1, "runs": 100})
-assert status == 200 and json.loads(out)["expected_semesters"] > 8, out
+unc = json.loads(out)
+assert status == 200 and unc["expected_semesters"] > 8 and unc["p90_semesters"] >= unc["p50_semesters"] >= 8, out
 status, _, out = call("POST", "/api/v1/auth/login", {"username": "student", "password": "student123"})
 assert status == 200, out
 token = json.loads(out)["access_token"]

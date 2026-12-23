@@ -335,7 +335,10 @@ def test_uncertainty_monte_carlo_and_exact_mdp(client: TestClient) -> None:
     assert res.status_code == 200, res.text
     data = res.json()
     assert data["policy"] == "list_heuristic" and data["exact_expected_semesters"] is None
+    assert data["first_action"] is None and data["states_explored"] is None
     assert data["no_failure_semesters"] == 8
+    assert data["no_failure_semesters"] <= data["p50_semesters"] <= data["p90_semesters"]
+    assert 0.0 <= data["on_time_probability"] <= 1.0
     assert data["ci_low"] < data["expected_semesters"] < data["ci_high"]
     assert sum(d["probability"] for d in data["distribution"]) == pytest.approx(1)
     again = client.post(url, json=body).json()
@@ -345,6 +348,8 @@ def test_uncertainty_monte_carlo_and_exact_mdp(client: TestClient) -> None:
     small = client.post(url, json={"courses": ["AET2014"], "fail_probs": {"AET2014": 0.5}, "runs": 5000}).json()
     assert small["policy"] == "mdp_exact" and small["course_count"] == 1
     assert small["exact_expected_semesters"] == pytest.approx(2)
+    assert small["first_action"] == ["AET2014"]
+    assert small["states_explored"] == 2
     assert small["expected_semesters"] == pytest.approx(2, abs=0.1)
 
     custom = {"custom_csv": "code,name,credits,prereqs\nA,Môn A,3,\nB,Môn B,3,A\n", "passed": ["A"]}
