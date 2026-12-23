@@ -206,10 +206,12 @@ def test_forced_electives_corequisites_and_the_plan_are_kept() -> None:
 def test_real_curricula(filename: str) -> None:
     cur = load_curriculum_csv((DATA / filename).read_bytes(), name=filename)
     c = ScheduleConstraints(max_courses=7, max_credits=22)
-    res = pareto_semesters_balance(cur, c)
+    # The seed is fixed, but a search cut off by the clock stops at a different point each time. Coverage on
+    # a slow machine takes longer than the default 5 s, so give the search time to finish.
+    res = pareto_semesters_balance(cur, c, time_limit_s=120)
     assert res.status == "optimal"
     for p in res.points:
         _assert_valid_schedule(cur, p.schedule.semesters, c)
     assert res.front[0].std_dev <= res.points[0].std_dev
-    again = pareto_semesters_balance(replace(cur), c)
+    again = pareto_semesters_balance(replace(cur), c, time_limit_s=120)
     assert [p.schedule.semesters for p in again.points] == [p.schedule.semesters for p in res.points]
