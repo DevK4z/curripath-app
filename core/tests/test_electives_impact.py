@@ -11,7 +11,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from ortools.sat.python import cp_model
 
-from curripath_core import electives, ilp
+from curripath_core import electives, ilp, rank_failure_risks
 from curripath_core.electives import (
     _compute_gap,
     _fractional_density_lb,
@@ -193,6 +193,16 @@ def test_failure_impact_elective_substitution_toggle() -> None:
     assert with_swap.new_semesters == 2
     assert with_swap.delay_semesters == 1
     assert "E_EVEN" in with_swap.new_schedule.semesters[1]
+
+    ranking = rank_failure_risks(
+        cur, baseline, constraints, allow_elective_substitution=True,
+        algorithm="branch_and_bound", time_limit_per_course_s=1.0,
+    )
+    elective = next(item for item in ranking.items if item.code == "E_ODD")
+    assert elective.impact.new_schedule.semesters == with_swap.new_schedule.semesters
+    assert elective.earliest_term == 1
+    assert elective.shifted_count == 0
+    assert ranking.max_delay == 1
 
 
 @st.composite
@@ -702,8 +712,6 @@ def test_missing_prerequisites_order_and_shared_ancestors() -> None:
 
 
 def test_rank_failure_risks_orders_courses_and_counts_baseline() -> None:
-    from curripath_core.impact import rank_failure_risks
-
     cur = Curriculum(
         name="RiskChain",
         institution="Test",
@@ -715,9 +723,10 @@ def test_rank_failure_risks_orders_courses_and_counts_baseline() -> None:
     )
     constraints = ScheduleConstraints(max_courses=1, max_credits=3, use_parity=False)
     baseline = schedule_branch_and_bound(cur, constraints)
-    result = rank_failure_risks(cur, baseline, constraints, algorithm="list_heuristic")
+    result = rank_failure_risks(cur, baseline, constraints)
 
-    assert result.total_courses == 3
+    assert result.total_courses == sum(map(len, baseline.semesters)) == 3
+    assert [(i.code, i.shifted_count) for i in result.items] == [("A", 2), ("B", 1), ("C", 0)]
     assert result.delayed_courses == 3
     assert result.max_delay >= 1
     assert {item.code for item in result.items} == {"A", "B", "C"}
@@ -728,8 +737,6 @@ def test_rank_failure_risks_orders_courses_and_counts_baseline() -> None:
 
 
 def test_rank_failure_risks_excludes_passed_courses_and_uses_stable_ties() -> None:
-    from curripath_core.impact import rank_failure_risks
-
     cur = Curriculum(
         name="RiskTie",
         institution="Test",
@@ -744,3 +751,28 @@ def test_rank_failure_risks_excludes_passed_courses_and_uses_stable_ties() -> No
 
     assert result.total_courses == 1
     assert [item.code for item in result.items] == ["A"]
+
+
+def test_rank_failure_risks_descending_ties_and_mixed_delays() -> None:
+    cur = Curriculum(
+        name="Ties",
+        institution="Test",
+        courses=(
+            Course(code="A", name="A", credits=3, parity="odd"),
+            Course(code="B", name="B", credits=3, parity="odd"),
+            Course(code="C", name="C", credits=3),
+            Course(code="D", name="D", credits=3),
+        ),
+    )
+    constraints = ScheduleConstraints(max_courses=4, min_term_for_course={"C": 2})
+    baseline = schedule_branch_and_bound(cur, constraints)
+    ranking = rank_failure_risks(cur, baseline, constraints)
+    assert [(i.code, i.delay_semesters, i.earliest_term) for i in ranking.items] == [
+        ("C", 1, 2), ("B", 1, 1), ("A", 1, 1), ("D", 0, 1),
+    ]
+    assert (ranking.delayed_courses, ranking.total_courses, ranking.max_delay) == (3, 4, 1)
+    assert all(i.impact.new_schedule.algorithm == "list_heuristic" for i in ranking.items)
+
+    empty = rank_failure_risks(cur, baseline, constraints, passed={"A", "B", "C", "D"})
+    assert empty.items == ()
+    assert (empty.total_courses, empty.delayed_courses, empty.max_delay) == (0, 0, 0)

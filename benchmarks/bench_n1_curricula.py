@@ -10,9 +10,9 @@ from pathlib import Path
 from curripath_core import (
     Curriculum,
     ScheduleConstraints,
-    analyze_failure_impact,
     compute_hasse_layers,
     load_curriculum_csv,
+    rank_failure_risks,
     recommend_electives_greedy,
     recommend_electives_ilp,
     schedule_branch_and_bound,
@@ -79,13 +79,10 @@ def main() -> None:
         constraints = ScheduleConstraints(max_courses=7, max_credits=22, start_term_parity="odd")
         baseline = schedule_branch_and_bound(cur, constraints, time_limit_s=TIME_LIMIT_S)
         # F5: fail each course of the shortest plan in turn.
-        delays = {
-            code: analyze_failure_impact(
-                cur, baseline, [code], constraints, algorithm="branch_and_bound", time_limit_s=1.0
-            ).delay_semesters
-            for semester in baseline.semesters
-            for code in semester
-        }
+        ranking = rank_failure_risks(
+            cur, baseline, constraints, algorithm="branch_and_bound", time_limit_per_course_s=1.0
+        )
+        delays = {item.code: item.delay_semesters for item in ranking.items}
         greedy = recommend_electives_greedy(cur, set(skills), electives_only=True)
         exact = recommend_electives_ilp(cur, set(skills), electives_only=True)
 
