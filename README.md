@@ -1,67 +1,150 @@
+<div align="center">
+
 # CurriPath
 
-**Lập lộ trình học theo quan hệ tiên quyết của chương trình đào tạo (CTĐT).**
+**Lập lộ trình học ngắn nhất theo quan hệ tiên quyết của chương trình đào tạo**
 
-Tách ra từ [CodeLens](https://github.com/DevK4z/codelens), giữ nguyên lịch sử commit của các phần CurriPath.
+[![CI](https://github.com/DevK4z/curripath-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DevK4z/curripath-app/actions/workflows/ci.yml)
+[![Deploy](https://github.com/DevK4z/curripath-app/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/DevK4z/curripath-app/actions/workflows/deploy-pages.yml)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
+![Lean 4](https://img.shields.io/badge/Lean-4.14-5C2D91)
 
-[Website](https://devk4z.github.io/curripath-app/) · [Báo lỗi](https://github.com/DevK4z/curripath-app/issues)
+[**Dùng thử**](https://devk4z.github.io/curripath-app/) · [Báo cáo (PDF)](submission/report/main.pdf) · [Chứng minh](docs/chung-minh.md) · [Báo lỗi](https://github.com/DevK4z/curripath-app/issues)
+
+<img src="submission/report/images/tab2-lap-lo-trinh.png" alt="Lộ trình 8 học kỳ của ngành Khoa học và Kỹ thuật máy tính, trạng thái tối ưu" width="860">
+
+</div>
+
+CurriPath trả lời ba câu hỏi của sinh viên: còn ít nhất bao nhiêu học kỳ, nên chọn môn tự chọn nào, và trượt một môn thì tốt nghiệp chậm mấy kỳ. Mỗi lộ trình đi kèm cận dưới và cận trên, nên người dùng biết lộ trình đó **đã được chứng minh là ngắn nhất hay chưa**.
+
+Đây là bài tập lớn học phần Toán rời rạc (Đề tài 05), Trường Đại học Việt Nhật – ĐHQGHN.
 
 ## Tính năng
 
-- **CTĐT & Hasse:** chọn một trong 4 chương trình có sẵn hoặc tải tệp `.csv`/`.xlsx` (có tệp mẫu), đánh dấu môn đã học trên sơ đồ hoặc nhập bảng điểm `.csv`/`.xlsx`, báo chu trình tiên quyết.
-- **Lập lộ trình:** xếp ít học kỳ nhất theo giới hạn môn, tín chỉ, kỳ chẵn/lẻ, song hành và nhóm tự chọn; lưu lộ trình, xuất PDF.
-- **Biên Pareto:** so sánh lộ trình ngắn nhất với các lộ trình chia tín chỉ đều hơn; bấm một điểm trên biểu đồ để dùng.
-- **Gợi ý nghề nghiệp:** chọn kỹ năng, nhận tập môn tự chọn ít tín chỉ nhất phủ các kỹ năng đó.
-- **Phân tích trượt môn:** xem trượt một môn thì tốt nghiệp chậm mấy kỳ và dùng luôn lộ trình mới.
-- **Mô phỏng rủi ro:** đặt xác suất trượt cho từng môn, xem kỳ vọng số kỳ, khoảng tin cậy 95% và phân bố thời điểm tốt nghiệp.
+| Chức năng | Mô tả |
+|---|---|
+| **Chương trình đào tạo** | 4 chương trình có sẵn của VJU, UET và HUST, hoặc tải tệp `.csv`/`.xlsx`. Phát hiện vòng tiên quyết, vẽ sơ đồ Hasse, nhập bảng điểm. |
+| **Lập lộ trình** | Ít học kỳ nhất theo giới hạn số môn, tín chỉ, kỳ chẵn/lẻ, môn song hành và nhóm tự chọn. Lưu lộ trình, xuất PDF. |
+| **Biên Pareto** | So sánh số học kỳ với độ đều của tín chỉ mỗi kỳ; bấm một điểm trên biểu đồ để dùng lộ trình đó. |
+| **Gợi ý nghề nghiệp** | Chọn kỹ năng, nhận tập môn tự chọn ít tín chỉ nhất phủ các kỹ năng đó. |
+| **Phân tích trượt môn** | Tính số kỳ bị chậm và xếp lại lộ trình; mô phỏng rủi ro bằng MDP và Monte Carlo. |
 
-**Không cần máy chủ.** Trang chạy nguyên API Python (`api/` và `core/`) trong trình duyệt bằng [Pyodide](https://pyodide.org) trong một Web Worker (`frontend/src/curripath/engine/`). Lần đầu tải khoảng 10 MB từ jsDelivr và PyPI. Bảng điểm, lộ trình và tài khoản chỉ nằm trong trình duyệt đang dùng.
+<table>
+  <tr>
+    <td width="50%"><img src="submission/report/images/tab1-hasse.png" alt="Sơ đồ Hasse của chương trình đào tạo"></td>
+    <td width="50%"><img src="submission/report/images/tab3-nghe-nghiep.png" alt="Gợi ý môn tự chọn theo kỹ năng"></td>
+  </tr>
+  <tr>
+    <td align="center">Sơ đồ tiên quyết</td>
+    <td align="center">Gợi ý theo kỹ năng</td>
+  </tr>
+  <tr>
+    <td><img src="submission/report/images/tab2-pareto.png" alt="Biên Pareto giữa số học kỳ và độ lệch tín chỉ"></td>
+    <td><img src="submission/report/images/tab4-truot-mon.png" alt="Phân tích tác động khi trượt môn"></td>
+  </tr>
+  <tr>
+    <td align="center">Biên Pareto</td>
+    <td align="center">Phân tích trượt môn</td>
+  </tr>
+</table>
 
-## Cấu trúc
+## Bắt đầu nhanh
 
-| Đường dẫn | Vai trò |
-| --- | --- |
-| [`core/`](core/) | `curripath_core`: đồ thị, Hasse, xếp lịch, biên Pareto, quy hoạch nguyên, tự chọn, phân tích trượt môn |
-| [`api/`](api/) | `curripath_api`: FastAPI, tài khoản, lưu lộ trình, xuất PDF |
-| [`frontend/`](frontend/) | React + Vite; giao diện ở `frontend/src/curripath/` |
-| [`data/`](data/) | 4 CTĐT thật; nguồn: [`data/SOURCES.md`](data/SOURCES.md) |
-| [`lean/`](lean/) | Chứng minh Lean 4: có thứ tự tô-pô ⇔ không chu trình (T1); số kỳ ≥ độ dài đường đi dài nhất (T2, cận dưới) |
-| [`benchmarks/`](benchmarks/) | Thực nghiệm N1–N3, biên Pareto và kết quả |
-| [`docs/`](docs/) | [`math-notes.md`](docs/math-notes.md), [`chung-minh.md`](docs/chung-minh.md) (T1–T7) |
+**Không cần cài đặt:** mở <https://devk4z.github.io/curripath-app/>. Lần đầu trang tải khoảng 10 MB.
 
-## Chạy trên máy
-
-Cần Python ≥ 3.11 và Node.js 22.
-
-```bash
-# Backend (tùy chọn — frontend tự chạy bằng Pyodide nếu không có API)
-python3 -m venv .venv && .venv/bin/pip install -e "./core[dev]" -e "./api[dev]"
-.venv/bin/uvicorn curripath_api.main:app --reload --port 8000   # http://localhost:8000/docs
-
-# Frontend
-cd frontend && npm install && npm run dev                       # http://localhost:5173
-```
-
-Muốn cài đúng phiên bản thư viện Python đã kiểm thử (cần Python 3.12), thay lệnh `pip install` ở trên bằng:
+**Docker:**
 
 ```bash
-.venv/bin/pip install -r requirements.lock && .venv/bin/pip install --no-deps -e ./core -e ./api
+git clone https://github.com/DevK4z/curripath-app.git && cd curripath-app
+docker compose up --build
 ```
 
-Vite chuyển `/curripath-api` sang `http://localhost:8000/api`.
+Giao diện ở <http://localhost:5173>, tài liệu API ở <http://localhost:8000/docs>.
 
-Hoặc dùng Docker: `docker compose up --build` (frontend ở cổng 5173, API ở 8000).
+**Chạy để phát triển** (Python 3.11 trở lên, Node.js 22):
 
-## Triển khai
+```bash
+# API
+python3 -m venv .venv
+.venv/bin/pip install -e "./core[dev]" -e "./api[dev]"
+.venv/bin/uvicorn curripath_api.main:app --reload --port 8000
 
-- **GitHub Pages:** workflow [`deploy-pages.yml`](.github/workflows/deploy-pages.yml) build `frontend/` khi push lên `main`.
-- **API dùng chung (tùy chọn):** triển khai `curripath-api` trong [`render.yaml`](render.yaml), đặt biến repo `VITE_CURRIPATH_API_URL` rồi chạy lại workflow Pages. Gói Render miễn phí xóa dữ liệu SQLite mỗi khi khởi động lại, và tài khoản mẫu `staff`/`staff123` ai cũng đăng nhập được, nên hãy đổi cả hai trước khi dùng thật. Máy chủ không phản hồi thì trang tự chuyển sang chạy trong trình duyệt.
+# Giao diện, ở cửa sổ dòng lệnh khác
+cd frontend && npm install && npm run dev
+```
+
+<details>
+<summary>Cài đúng phiên bản thư viện đã kiểm thử (Python 3.12)</summary>
+
+```bash
+.venv/bin/pip install -r requirements.lock
+.venv/bin/pip install --no-deps -e ./core -e ./api
+```
+
+</details>
+
+## Kiến trúc
+
+```mermaid
+flowchart LR
+    UI["Giao diện<br/>React, Cytoscape.js"]
+    API["API<br/>FastAPI, SQLite"]
+    CORE["curripath_core<br/>Python thuần"]
+    UI -->|"HTTP, hoặc Pyodide trong trình duyệt"| API --> CORE
+```
+
+- Lõi thuật toán không gọi bộ giải hay thư viện đồ thị ngoài; CI kiểm tra điều này.
+- Trên GitHub Pages, chính API và lõi Python chạy trong trình duyệt nhờ [Pyodide](https://pyodide.org). Bảng điểm, lộ trình và tài khoản chỉ nằm trong trình duyệt đó.
+
+| Thư mục | Nội dung |
+|---|---|
+| [`core/`](core/) | Đồ thị, Hasse, xếp lịch, biên Pareto, quy hoạch nguyên, trượt môn, MDP |
+| [`api/`](api/) | FastAPI, tài khoản, lưu lộ trình, xuất PDF |
+| [`frontend/`](frontend/) | Giao diện React và Vite |
+| [`data/`](data/) | 4 chương trình đào tạo, kèm [nguồn và chỗ mô hình khác văn bản](data/SOURCES.md) |
+| [`lean/`](lean/) | Chứng minh bằng Lean 4 |
+| [`benchmarks/`](benchmarks/) | Thực nghiệm và [kết quả](benchmarks/results/) |
+| [`docs/`](docs/) | [Đặc tả toán học](docs/math-notes.md), [chứng minh T1–T7](docs/chung-minh.md) |
+| [`submission/`](submission/) | Báo cáo, slide và hồ sơ nộp |
+
+## Kết quả kiểm chứng
+
+| Hạng mục | Kết quả |
+|---|---|
+| 4 chương trình × 3 mức giới hạn | Chứng minh được số kỳ tối ưu ở cả 12 cấu hình |
+| 3.300 đồ thị sinh ngẫu nhiên | Nhánh cận đúng tối ưu 3.300/3.300 |
+| Rút gọn Hasse, 5.000 đỉnh và 25.000 cạnh | 0,015 giây, nhanh hơn NetworkX 441,6 lần |
+| Độ phủ nhánh của lõi | Khoảng 94% (CI yêu cầu ít nhất 85%) |
+| Lean 4, không `sorry` | Có thứ tự tô pô ⇔ không có chu trình; số kỳ ≥ độ dài đường đi dài nhất |
+
+Thời gian đo trên macOS arm64, Python 3.12. Cách đo và số liệu đầy đủ nằm ở [`benchmarks/results/`](benchmarks/results/).
 
 ## Kiểm thử
 
 ```bash
-.venv/bin/pytest core/tests api/tests
-cd frontend && npm test      # hàm xử lý dữ liệu, rồi luồng giao diện (Vitest)
-cd lean && lake build
-./benchmarks/run_all.sh
+.venv/bin/pytest core/tests api/tests   # lõi và API
+(cd frontend && npm test)               # giao diện
+(cd lean && lake build)                 # chứng minh, cần cài elan
+./benchmarks/run_all.sh                 # chạy lại thực nghiệm
 ```
+
+## Triển khai
+
+- **Trang tĩnh:** [`deploy-pages.yml`](.github/workflows/deploy-pages.yml) tự triển khai lên GitHub Pages khi `main` thay đổi.
+- **API dùng chung (tùy chọn):** triển khai theo [`render.yaml`](render.yaml), đặt biến `VITE_CURRIPATH_API_URL` của kho rồi chạy lại workflow. Khi máy chủ không phản hồi, trang tự chuyển sang chạy trong trình duyệt.
+
+> [!WARNING]
+> Trước khi chạy máy chủ thật, hãy đặt `CURRIPATH_JWT_SECRET` và đổi mật khẩu các tài khoản mẫu, vì mật khẩu của chúng là công khai. Gói Render miễn phí xóa dữ liệu SQLite mỗi khi khởi động lại.
+
+## Giới hạn
+
+- Lộ trình chỉ là gợi ý. Mô hình không xét thời khóa biểu, sĩ số hay quy chế riêng của từng trường.
+- Dữ liệu được chép từ văn bản công khai và có thể sai sót; văn bản của trường là căn cứ chính thức.
+- Thẻ kỹ năng do dự án tự gán, còn xác suất trượt môn do người dùng giả định.
+
+## Đóng góp
+
+Tạo nhánh từ `main`, chạy các kiểm thử ở trên rồi mở pull request. Mỗi pull request cần CI đạt và ít nhất một thành viên khác duyệt.
+
+Kho được tách từ [CodeLens](https://github.com/DevK4z/codelens) và chưa kèm giấy phép mã nguồn mở. Phần việc có dùng công cụ AI được khai báo ở Phụ lục C của [báo cáo](submission/report/main.pdf).
