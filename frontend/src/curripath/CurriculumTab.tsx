@@ -510,6 +510,7 @@ export function CurriculumTab({
                   <input
                     ref={fileRef}
                     type="file"
+                    aria-label="Tệp chương trình đào tạo"
                     accept=".csv,.xlsx"
                     className="hidden"
                     onChange={(e) => void handleFileUpload(e, false)}
@@ -528,6 +529,7 @@ export function CurriculumTab({
                       <input
                         ref={staffFileRef}
                         type="file"
+                        aria-label="Tệp lưu vào danh mục"
                         accept=".csv,.xlsx"
                         className="hidden"
                         disabled={uploading}

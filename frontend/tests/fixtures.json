@@ -1,0 +1,972 @@
+{
+ "logins": {
+  "student": {
+   "access_token": "token-of-student",
+   "token_type": "bearer",
+   "user": {
+    "id": 1,
+    "username": "student",
+    "role": "student"
+   }
+  },
+  "staff": {
+   "access_token": "token-of-staff",
+   "token_type": "bearer",
+   "user": {
+    "id": 2,
+    "username": "staff",
+    "role": "staff"
+   }
+  }
+ },
+ "summaries": [
+  {
+   "id": "mini_a",
+   "name": "Chương trình A",
+   "institution": "Trường thử nghiệm",
+   "course_count": 11,
+   "total_credits": 37,
+   "elective_group_count": 1,
+   "is_builtin": false
+  },
+  {
+   "id": "mini_b",
+   "name": "Chương trình B",
+   "institution": "Trường thử nghiệm",
+   "course_count": 2,
+   "total_credits": 6,
+   "elective_group_count": 0,
+   "is_builtin": false
+  }
+ ],
+ "details": {
+  "mini_a": {
+   "id": "mini_a",
+   "name": "Chương trình A",
+   "institution": "Trường thử nghiệm",
+   "courses": [
+    {
+     "code": "MATH1",
+     "name": "Giải tích",
+     "credits": 4,
+     "prereqs": [],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": null,
+     "skills": [
+      "math"
+     ],
+     "recommended_term": 1
+    },
+    {
+     "code": "PROG1",
+     "name": "Nhập môn lập trình",
+     "credits": 4,
+     "prereqs": [],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": null,
+     "skills": [
+      "programming"
+     ],
+     "recommended_term": 1
+    },
+    {
+     "code": "DISC1",
+     "name": "Toán rời rạc",
+     "credits": 4,
+     "prereqs": [
+      "MATH1"
+     ],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": null,
+     "skills": [
+      "math"
+     ],
+     "recommended_term": 2
+    },
+    {
+     "code": "ALGO1",
+     "name": "Cấu trúc dữ liệu và giải thuật",
+     "credits": 4,
+     "prereqs": [
+      "PROG1"
+     ],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": null,
+     "skills": [
+      "algorithms"
+     ],
+     "recommended_term": 2
+    },
+    {
+     "code": "STAT1",
+     "name": "Xác suất thống kê",
+     "credits": 3,
+     "prereqs": [
+      "MATH1"
+     ],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": null,
+     "skills": [
+      "statistics"
+     ],
+     "recommended_term": 2
+    },
+    {
+     "code": "DBMS1",
+     "name": "Cơ sở dữ liệu",
+     "credits": 3,
+     "prereqs": [
+      "PROG1"
+     ],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": null,
+     "skills": [
+      "sql"
+     ],
+     "recommended_term": 3
+    },
+    {
+     "code": "MLEA1",
+     "name": "Học máy",
+     "credits": 3,
+     "prereqs": [
+      "ALGO1",
+      "STAT1"
+     ],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": "CHON",
+     "skills": [
+      "ml",
+      "deep_learning"
+     ],
+     "recommended_term": 3
+    },
+    {
+     "code": "NLPR1",
+     "name": "Xử lý ngôn ngữ tự nhiên",
+     "credits": 3,
+     "prereqs": [
+      "ALGO1"
+     ],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": "CHON",
+     "skills": [
+      "nlp"
+     ],
+     "recommended_term": 3
+    },
+    {
+     "code": "VISI1",
+     "name": "Thị giác máy tính",
+     "credits": 3,
+     "prereqs": [
+      "ALGO1"
+     ],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": "CHON",
+     "skills": [
+      "computer_vision"
+     ],
+     "recommended_term": 3
+    },
+    {
+     "code": "KYNA1",
+     "name": "Kỹ năng mềm",
+     "credits": 2,
+     "prereqs": [],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": "CHON",
+     "skills": [
+      "communication"
+     ],
+     "recommended_term": 3
+    },
+    {
+     "code": "THES1",
+     "name": "Khóa luận tốt nghiệp",
+     "credits": 10,
+     "prereqs": [
+      "DISC1",
+      "ALGO1"
+     ],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": null,
+     "skills": [
+      "research"
+     ],
+     "recommended_term": 4
+    }
+   ],
+   "elective_groups": [
+    {
+     "group_id": "CHON",
+     "required_count": 0,
+     "required_credits": 5,
+     "name": ""
+    }
+   ],
+   "all_skills": [
+    "algorithms",
+    "communication",
+    "computer_vision",
+    "deep_learning",
+    "math",
+    "ml",
+    "nlp",
+    "programming",
+    "research",
+    "sql",
+    "statistics"
+   ],
+   "csv_content": null
+  },
+  "mini_b": {
+   "id": "mini_b",
+   "name": "Chương trình B",
+   "institution": "Trường thử nghiệm",
+   "courses": [
+    {
+     "code": "CHEM1",
+     "name": "Hóa học đại cương",
+     "credits": 3,
+     "prereqs": [],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": null,
+     "skills": [
+      "chemistry"
+     ],
+     "recommended_term": 1
+    },
+    {
+     "code": "CHEM2",
+     "name": "Hóa học hữu cơ",
+     "credits": 3,
+     "prereqs": [
+      "CHEM1"
+     ],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": null,
+     "skills": [
+      "chemistry"
+     ],
+     "recommended_term": 2
+    }
+   ],
+   "elective_groups": [],
+   "all_skills": [
+    "chemistry"
+   ],
+   "csv_content": null
+  }
+ },
+ "hasse": {
+  "mini_a": {
+   "hasse_edges": [
+    [
+     "MATH1",
+     "DISC1"
+    ],
+    [
+     "MATH1",
+     "STAT1"
+    ],
+    [
+     "PROG1",
+     "ALGO1"
+    ],
+    [
+     "PROG1",
+     "DBMS1"
+    ],
+    [
+     "DISC1",
+     "THES1"
+    ],
+    [
+     "ALGO1",
+     "MLEA1"
+    ],
+    [
+     "ALGO1",
+     "NLPR1"
+    ],
+    [
+     "ALGO1",
+     "VISI1"
+    ],
+    [
+     "ALGO1",
+     "THES1"
+    ],
+    [
+     "STAT1",
+     "MLEA1"
+    ]
+   ],
+   "layers": {
+    "MATH1": 0,
+    "PROG1": 0,
+    "KYNA1": 0,
+    "DISC1": 1,
+    "STAT1": 1,
+    "ALGO1": 1,
+    "DBMS1": 1,
+    "MLEA1": 2,
+    "NLPR1": 2,
+    "VISI1": 2,
+    "THES1": 2
+   },
+   "status": {
+    "MATH1": "eligible",
+    "PROG1": "eligible",
+    "DISC1": "locked",
+    "ALGO1": "locked",
+    "STAT1": "locked",
+    "DBMS1": "locked",
+    "MLEA1": "locked",
+    "NLPR1": "locked",
+    "VISI1": "locked",
+    "KYNA1": "eligible",
+    "THES1": "locked"
+   },
+   "topo_order": [
+    "MATH1",
+    "PROG1",
+    "KYNA1",
+    "DISC1",
+    "STAT1",
+    "ALGO1",
+    "DBMS1",
+    "MLEA1",
+    "NLPR1",
+    "VISI1",
+    "THES1"
+   ]
+  },
+  "mini_b": {
+   "hasse_edges": [
+    [
+     "CHEM1",
+     "CHEM2"
+    ]
+   ],
+   "layers": {
+    "CHEM1": 0,
+    "CHEM2": 1
+   },
+   "status": {
+    "CHEM1": "eligible",
+    "CHEM2": "locked"
+   },
+   "topo_order": [
+    "CHEM1",
+    "CHEM2"
+   ]
+  }
+ },
+ "hasseAfterProg1": {
+  "hasse_edges": [
+   [
+    "MATH1",
+    "DISC1"
+   ],
+   [
+    "MATH1",
+    "STAT1"
+   ],
+   [
+    "PROG1",
+    "ALGO1"
+   ],
+   [
+    "PROG1",
+    "DBMS1"
+   ],
+   [
+    "DISC1",
+    "THES1"
+   ],
+   [
+    "ALGO1",
+    "MLEA1"
+   ],
+   [
+    "ALGO1",
+    "NLPR1"
+   ],
+   [
+    "ALGO1",
+    "VISI1"
+   ],
+   [
+    "ALGO1",
+    "THES1"
+   ],
+   [
+    "STAT1",
+    "MLEA1"
+   ]
+  ],
+  "layers": {
+   "MATH1": 0,
+   "PROG1": 0,
+   "KYNA1": 0,
+   "DISC1": 1,
+   "STAT1": 1,
+   "ALGO1": 1,
+   "DBMS1": 1,
+   "MLEA1": 2,
+   "NLPR1": 2,
+   "VISI1": 2,
+   "THES1": 2
+  },
+  "status": {
+   "MATH1": "eligible",
+   "PROG1": "completed",
+   "DISC1": "locked",
+   "ALGO1": "eligible",
+   "STAT1": "locked",
+   "DBMS1": "eligible",
+   "MLEA1": "locked",
+   "NLPR1": "locked",
+   "VISI1": "locked",
+   "KYNA1": "eligible",
+   "THES1": "locked"
+  },
+  "topo_order": [
+   "MATH1",
+   "PROG1",
+   "KYNA1",
+   "DISC1",
+   "STAT1",
+   "ALGO1",
+   "DBMS1",
+   "MLEA1",
+   "NLPR1",
+   "VISI1",
+   "THES1"
+  ]
+ },
+ "cycleUpload": {
+  "valid": false,
+  "message": "Phát hiện chu trình tiên quyết/song hành: B1 → A1 → B1",
+  "cycle": [
+   "B1",
+   "A1",
+   "B1"
+  ],
+  "curriculum": {
+   "id": "custom",
+   "name": "CTĐT tải lên",
+   "institution": "",
+   "courses": [
+    {
+     "code": "A1",
+     "name": "Môn A",
+     "credits": 3,
+     "prereqs": [
+      "B1"
+     ],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": null,
+     "skills": [],
+     "recommended_term": null
+    },
+    {
+     "code": "B1",
+     "name": "Môn B",
+     "credits": 3,
+     "prereqs": [
+      "A1"
+     ],
+     "coreqs": [],
+     "parity": "any",
+     "elective_group": null,
+     "skills": [],
+     "recommended_term": null
+    }
+   ],
+   "elective_groups": [],
+   "all_skills": [],
+   "csv_content": "code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,elective_credits,skills,recommended_term\nA1,Môn A,3,B1,,any,,,,,\nB1,Môn B,3,A1,,any,,,,,\n"
+  },
+  "hasse": null
+ },
+ "schedule": {
+  "status": "optimal",
+  "semesters": [
+   [
+    "MATH1",
+    "PROG1"
+   ],
+   [
+    "DISC1",
+    "ALGO1",
+    "STAT1",
+    "DBMS1",
+    "KYNA1"
+   ],
+   [
+    "MLEA1",
+    "THES1"
+   ]
+  ],
+  "total_semesters": 3,
+  "lb": 3,
+  "ub": 3,
+  "gap": 0.0,
+  "runtime_ms": 1.0,
+  "algorithm": "list_heuristic",
+  "stop_reason": "longest_path_list_heuristic",
+  "nodes_explored": 0,
+  "warning": null,
+  "official_comparison": {
+   "official_semesters": 4,
+   "optimized_semesters": 3,
+   "saved_semesters": 1,
+   "per_term_credits": [
+    8,
+    16,
+    13
+   ],
+   "total_scheduled_credits": 37
+  }
+ },
+ "pareto": {
+  "status": "optimal",
+  "points": [
+   {
+    "schedule": {
+     "status": "optimal",
+     "semesters": [
+      [
+       "MATH1",
+       "PROG1"
+      ],
+      [
+       "DISC1",
+       "ALGO1",
+       "STAT1",
+       "DBMS1",
+       "KYNA1"
+      ],
+      [
+       "MLEA1",
+       "THES1"
+      ]
+     ],
+     "total_semesters": 3,
+     "lb": 3,
+     "ub": 3,
+     "gap": 0.0,
+     "runtime_ms": 1.0,
+     "algorithm": "branch_and_bound",
+     "stop_reason": "global_lb_equals_ub",
+     "nodes_explored": 1,
+     "warning": null,
+     "official_comparison": {
+      "official_semesters": 4,
+      "optimized_semesters": 3,
+      "saved_semesters": 1,
+      "per_term_credits": [
+       8,
+       16,
+       13
+      ],
+      "total_scheduled_credits": 37
+     }
+    },
+    "term_credits": [
+     8,
+     16,
+     13
+    ],
+    "std_dev": 3.2998316455372216,
+    "credit_range": 8,
+    "std_lower_bound": 0.4714045207910317,
+    "balance_proven": false,
+    "on_front": false
+   },
+   {
+    "schedule": {
+     "status": "optimal",
+     "semesters": [
+      [
+       "MATH1",
+       "PROG1",
+       "KYNA1"
+      ],
+      [
+       "DISC1",
+       "ALGO1",
+       "STAT1",
+       "DBMS1"
+      ],
+      [
+       "MLEA1",
+       "THES1"
+      ]
+     ],
+     "total_semesters": 3,
+     "lb": 3,
+     "ub": 3,
+     "gap": 0.0,
+     "runtime_ms": 1.0,
+     "algorithm": "pareto_balance",
+     "stop_reason": "pareto_local_search",
+     "nodes_explored": 1,
+     "warning": null,
+     "official_comparison": {
+      "official_semesters": 4,
+      "optimized_semesters": 3,
+      "saved_semesters": 1,
+      "per_term_credits": [
+       10,
+       14,
+       13
+      ],
+      "total_scheduled_credits": 37
+     }
+    },
+    "term_credits": [
+     10,
+     14,
+     13
+    ],
+    "std_dev": 1.699673171197595,
+    "credit_range": 4,
+    "std_lower_bound": 0.4714045207910317,
+    "balance_proven": false,
+    "on_front": true
+   },
+   {
+    "schedule": {
+     "status": "feasible",
+     "semesters": [
+      [
+       "MATH1",
+       "PROG1"
+      ],
+      [
+       "ALGO1",
+       "STAT1",
+       "KYNA1"
+      ],
+      [
+       "DISC1",
+       "DBMS1",
+       "MLEA1"
+      ],
+      [
+       "THES1"
+      ]
+     ],
+     "total_semesters": 4,
+     "lb": 3,
+     "ub": 4,
+     "gap": 0.25,
+     "runtime_ms": 1.0,
+     "algorithm": "pareto_balance",
+     "stop_reason": "pareto_local_search",
+     "nodes_explored": 1,
+     "warning": null,
+     "official_comparison": {
+      "official_semesters": 4,
+      "optimized_semesters": 4,
+      "saved_semesters": 0,
+      "per_term_credits": [
+       8,
+       9,
+       10,
+       10
+      ],
+      "total_scheduled_credits": 37
+     }
+    },
+    "term_credits": [
+     8,
+     9,
+     10,
+     10
+    ],
+    "std_dev": 0.82915619758885,
+    "credit_range": 2,
+    "std_lower_bound": 0.4330127018922193,
+    "balance_proven": false,
+    "on_front": true
+   },
+   {
+    "schedule": {
+     "status": "feasible",
+     "semesters": [
+      [
+       "MATH1",
+       "KYNA1"
+      ],
+      [
+       "PROG1",
+       "STAT1"
+      ],
+      [
+       "ALGO1",
+       "DBMS1"
+      ],
+      [
+       "DISC1",
+       "MLEA1"
+      ],
+      [
+       "THES1"
+      ]
+     ],
+     "total_semesters": 5,
+     "lb": 3,
+     "ub": 5,
+     "gap": 0.4,
+     "runtime_ms": 1.0,
+     "algorithm": "pareto_balance",
+     "stop_reason": "pareto_local_search",
+     "nodes_explored": 1,
+     "warning": null,
+     "official_comparison": {
+      "official_semesters": 4,
+      "optimized_semesters": 5,
+      "saved_semesters": -1,
+      "per_term_credits": [
+       6,
+       7,
+       7,
+       7,
+       10
+      ],
+      "total_scheduled_credits": 37
+     }
+    },
+    "term_credits": [
+     6,
+     7,
+     7,
+     7,
+     10
+    ],
+    "std_dev": 1.3564659966250536,
+    "credit_range": 4,
+    "std_lower_bound": 0.4898979485566356,
+    "balance_proven": false,
+    "on_front": false
+   }
+  ],
+  "stop_reason": "global_lb_equals_ub",
+  "runtime_ms": 1.0
+ },
+ "electives": {
+  "greedy": {
+   "status": "optimal",
+   "selected_courses": [
+    "MLEA1",
+    "NLPR1",
+    "VISI1"
+   ],
+   "total_credits": 9,
+   "covered_skills": [
+    "computer_vision",
+    "deep_learning",
+    "ml",
+    "nlp"
+   ],
+   "uncoverable_skills": [],
+   "lb": 9.0,
+   "ub": 9.0,
+   "gap": 0.0,
+   "runtime_ms": 1.0,
+   "algorithm": "chvatal_greedy",
+   "lp_bound": null
+  },
+  "exact": {
+   "status": "optimal",
+   "selected_courses": [
+    "MLEA1",
+    "NLPR1",
+    "VISI1"
+   ],
+   "total_credits": 9,
+   "covered_skills": [
+    "computer_vision",
+    "deep_learning",
+    "ml",
+    "nlp"
+   ],
+   "uncoverable_skills": [],
+   "lb": 9.0,
+   "ub": 9.0,
+   "gap": 0.0,
+   "runtime_ms": 1.0,
+   "algorithm": "ilp",
+   "lp_bound": 9.0
+  },
+  "missing_prerequisites": [
+   "MATH1",
+   "PROG1",
+   "STAT1",
+   "ALGO1"
+  ],
+  "bipartite_edges": [
+   {
+    "course": "MLEA1",
+    "skill": "ml",
+    "selected": true
+   },
+   {
+    "course": "MLEA1",
+    "skill": "deep_learning",
+    "selected": true
+   },
+   {
+    "course": "NLPR1",
+    "skill": "nlp",
+    "selected": true
+   },
+   {
+    "course": "VISI1",
+    "skill": "computer_vision",
+    "selected": true
+   }
+  ],
+  "all_skills": [
+   "algorithms",
+   "communication",
+   "computer_vision",
+   "deep_learning",
+   "math",
+   "ml",
+   "nlp",
+   "programming",
+   "research",
+   "sql",
+   "statistics"
+  ]
+ },
+ "impact": {
+  "failed_courses": [
+   "ALGO1"
+  ],
+  "fail_term": 2,
+  "baseline_semesters": 3,
+  "new_semesters": 4,
+  "delay_semesters": 1,
+  "affected_courses": [
+   {
+    "code": "ALGO1",
+    "old_term": 2,
+    "new_term": 3
+   },
+   {
+    "code": "MLEA1",
+    "old_term": 3,
+    "new_term": 4
+   },
+   {
+    "code": "THES1",
+    "old_term": 3,
+    "new_term": 4
+   }
+  ],
+  "new_schedule": {
+   "status": "optimal",
+   "semesters": [
+    [
+     "MATH1",
+     "PROG1"
+    ],
+    [
+     "DISC1",
+     "STAT1",
+     "DBMS1",
+     "KYNA1"
+    ],
+    [
+     "ALGO1"
+    ],
+    [
+     "MLEA1",
+     "THES1"
+    ]
+   ],
+   "total_semesters": 4,
+   "lb": 4,
+   "ub": 4,
+   "gap": 0.0,
+   "runtime_ms": 1.0,
+   "algorithm": "branch_and_bound",
+   "stop_reason": "global_lb_equals_ub",
+   "nodes_explored": 1,
+   "warning": null,
+   "official_comparison": {
+    "official_semesters": 4,
+    "optimized_semesters": 4,
+    "saved_semesters": 0,
+    "per_term_credits": [
+     8,
+     12,
+     4,
+     13
+    ],
+    "total_scheduled_credits": 37
+   }
+  },
+  "warning": null
+ },
+ "uncertainty": {
+  "expected_semesters": 3.696,
+  "ci_low": 3.6416006936662364,
+  "ci_high": 3.750399306333764,
+  "std_dev": 0.8776983276470078,
+  "distribution": [
+   {
+    "semesters": 3,
+    "probability": 0.511
+   },
+   {
+    "semesters": 4,
+    "probability": 0.338
+   },
+   {
+    "semesters": 5,
+    "probability": 0.11
+   },
+   {
+    "semesters": 6,
+    "probability": 0.027
+   },
+   {
+    "semesters": 7,
+    "probability": 0.013
+   },
+   {
+    "semesters": 8,
+    "probability": 0.001
+   }
+  ],
+  "no_failure_semesters": 3,
+  "exact_expected_semesters": 3.6887466700073333,
+  "policy": "mdp_exact",
+  "course_count": 9,
+  "runs": 1000,
+  "seed": 2026,
+  "runtime_ms": 1.0
+ }
+}
