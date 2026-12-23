@@ -96,7 +96,7 @@ Mọi bộ giải tối ưu (`ScheduleResult`, `SkillCoverResult`) đều trả 
 ## M5. Ranh giới Phạm vi Thực hiện
 
 - **Đã cài đặt:** `F1–F6`, `T1–T7`, `N1–N3`, `M1–M7`, `R1–R9` (`curripath_core` thuần Python không gọi bộ giải ngoài, FastAPI + SQLite + phân quyền + PDF tiếng Việt, giao diện React + Cytoscape.js, Docker Compose, GitHub Actions), và nhập bảng điểm từ CSV/Excel.
-- **Mức kiểm chứng:** T1 có chứng minh máy kiểm bằng Lean 4 không `sorry`. T2–T7 có chứng minh viết tay trong [`chung-minh.md`](chung-minh.md). Cài đặt được đối chiếu với CP-SAT và NetworkX bằng kiểm thử; kiểm thử không thay cho chứng minh chương trình đúng.
+- **Mức kiểm chứng:** T1 và chiều cận dưới của T2 có chứng minh máy kiểm bằng Lean 4 không `sorry`. T2 (đầy đủ) đến T7 có chứng minh viết tay trong [`chung-minh.md`](chung-minh.md). Cài đặt được đối chiếu với CP-SAT và NetworkX bằng kiểm thử; kiểm thử không thay cho chứng minh chương trình đúng.
 - **Giới hạn của mô hình dữ liệu:** mỗi nhóm tự chọn đếm theo **số môn**, không đếm theo tín chỉ; điều kiện "môn A hoặc môn B" và "chọn trọn một mô-đun" chưa biểu diễn trực tiếp được. Cách xử lý ở từng chương trình ghi trong [`SOURCES.md`](../data/SOURCES.md).
 - **Hướng mở rộng 1 (sau v1.0):** lập lộ trình dưới bất định bằng MDP và Monte Carlo, xem [mục riêng](#hướng-mở-rộng-1-lập-lộ-trình-dưới-bất-định-mdp-monte-carlo).
 - **Ngoài phạm vi (hướng mở rộng tương lai):** biên Pareto đa mục tiêu (số kỳ vs độ đồng đều tải tín chỉ).
@@ -105,7 +105,11 @@ Mọi bộ giải tối ưu (`ScheduleResult`, `SkillCoverResult`) đều trả 
 
 ## M6. Kiểm chứng Hình thức bằng Lean 4
 
-Tệp [`lean/CurriPath/TopoAcyclic.lean`](../lean/CurriPath/TopoAcyclic.lean) chứng minh hoàn toàn bằng nhân thuần **Lean 4.14.0** (không tải Mathlib, **0 `sorry`**):
+Hai định lý dưới đây được chứng minh hoàn toàn bằng nhân thuần **Lean 4.14.0** (không tải Mathlib, **0 `sorry`**).
+
+### 1. Có thứ tự tô pô ⇔ không chu trình (T1)
+
+Tệp [`lean/CurriPath/TopoAcyclic.lean`](../lean/CurriPath/TopoAcyclic.lean):
 
 ```lean
 theorem hasTopoOrder_iff_acyclic {n : Nat} (G : Fin n → Fin n → Bool) :
@@ -114,11 +118,36 @@ theorem hasTopoOrder_iff_acyclic {n : Nat} (G : Fin n → Fin n → Bool) :
 
 - **Chiều thuận (`hasTopoOrder_implies_acyclic`):** Quy nạp trên đường đi `Reach G u v` suy ra `pos u < pos v`, nên chu trình `Reach G u u` dẫn đến mâu thuẫn `pos u < pos u`.
 - **Chiều đảo (`acyclic_implies_hasTopoOrder`):** Gán hạng `pos u = |{ w : Fin n | Reach G w u }|` (số lượng tiền bối chặt của `u`). Với mọi cạnh `G u v = true`, tập tiền bối của `u` là **tập con thực sự** của tập tiền bối của `v` (vì `u` là tiền bối của `v` nhưng không phải tiền bối của chính `u` do `Acyclic G`), suy ra `pos u < pos v`.
-- **Kết quả kiểm tra máy (`lake build` & `#print axioms`):**
-  ```
-  Build completed successfully.
-  'CurriPath.hasTopoOrder_iff_acyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
-  ```
+
+### 2. Cận dưới đường đi dài nhất (T2)
+
+Tệp [`lean/CurriPath/LongestPathLowerBound.lean`](../lean/CurriPath/LongestPathLowerBound.lean):
+
+```lean
+theorem longestPath_lower_bound {n : Nat} (G : Fin n → Fin n → Bool) (s : Fin n → Nat)
+    (hs : ∀ u v : Fin n, G u v = true → s u < s v)
+    {L : Nat} {v : Fin n} (hp : PathTo G L v) : s v ≥ L - 1
+
+theorem longestPath_le_length {n : Nat} (G : Fin n → Fin n → Bool) (s : Fin n → Nat) {l T : Nat}
+    (hs : ValidSchedule G s) (h1 : ∀ v : Fin n, 1 ≤ s v) (hT : ∀ v : Fin n, s v ≤ T)
+    (hl : IsLongestPath G l) : l ≤ T
+```
+
+- **Định nghĩa:** `PathTo G L v` nghĩa là có đường đi có hướng gồm đúng `L` đỉnh kết thúc tại `v`, định nghĩa quy nạp: một đỉnh là đường đi có `L = 1`; nối thêm một cạnh thì `L` tăng 1. `IsLongestPath G l` nghĩa là có đường đi `l` đỉnh và không đường đi nào nhiều đỉnh hơn.
+- **Chứng minh:** Nếu mọi kỳ đều có số thứ tự $\ge b$ thì quy nạp trên `PathTo` cho $b+L\le s(v)+1$, vì mỗi cạnh làm $s$ tăng ít nhất 1. Lấy $b=0$ được $s(v)\ge L-1$.
+- **Hệ quả:** Lấy $b=1$ được $s(v)\ge L$, nên mọi lịch hợp lệ dùng các kỳ $1,\dots,T$ đều có $T\ge\ell$.
+- **Phạm vi:** Lean chỉ kiểm chiều cận dưới $T^*\ge\ell$ của Định lý 3 trong [`chung-minh.md`](chung-minh.md). Chiều đạt được ($T^*\le\ell$) vẫn là chứng minh viết tay.
+
+### Kết quả kiểm tra máy (`lake build` và `#print axioms`)
+
+```
+Build completed successfully.
+'CurriPath.hasTopoOrder_iff_acyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CurriPath.longestPath_lower_bound' depends on axioms: [propext]
+'CurriPath.longestPath_le_length' does not depend on any axioms
+```
+
+CI chạy lại các lệnh này và báo lỗi nếu còn `sorry` trong mã hoặc `sorryAx` trong danh sách tiên đề.
 
 ---
 
@@ -201,8 +230,20 @@ Số 1 nằm **trong** tử số, vì kỳ trượt hết cũng tốn một kỳ
 
 ## Kết quả Thực nghiệm & Chất lượng Kiểm thử (N1–N3, R3, R8)
 
-- **Độ phủ nhánh (Branch Coverage — R3):** `pytest core/tests --cov=curripath_core --cov-branch` đạt **92%** (mỗi mô-đun từ 89%; yêu cầu $\ge 85\%$).
-- **Mutation Testing (`mutmut` trên `graph.py`, đo ở bản v1.0 — R3):** **367 / 414** mutants bị phát hiện (**88.6% kill rate**; 364 killed + 3 timeout).
+- **Độ phủ nhánh (Branch Coverage — R3):** `pytest core/tests --cov=curripath_core --cov-branch` đạt **93%** (mỗi mô-đun từ 90%; yêu cầu $\ge 85\%$).
+- **Mutation Testing (`mutmut` 3.10, R3):** kiểm thử phát hiện **1.178 / 1.298** đột biến (**90,8%**). Đo ngày 23/12/2026; CI không đo lại.
+
+  | Mô-đun | Mutant | Killed | Timeout | Survived | Kill rate |
+  |---|---:|---:|---:|---:|---:|
+  | `graph.py` | 414 | 363 | 3 | 48 | **88,4%** |
+  | `electives.py` | 666 | 608 | 5 | 53 | **92,0%** |
+  | `ilp.py` | 218 | 194 | 5 | 19 | **91,3%** |
+  | **Tổng** | **1.298** | **1.165** | **13** | **120** | **90,8%** |
+
+  - Kill rate = (killed + timeout) / tổng số mutant. Chạy lại: `cd core && pip install -e ".[dev,bench]" && mutmut run`.
+  - Trước khi bổ sung test ca biên, `electives.py` và `ilp.py` cộng lại đạt 661 / 884 (74,8%).
+  - `graph.py` ở bản v1.0 đo được 367 / 414 (88,6%). Kiểm thử của mô-đun này có phần sinh ngẫu nhiên nên số đo có thể lệch vài mutant giữa các lần chạy.
+  - Phần lớn mutant còn sống của `electives.py` và `ilp.py` nằm ở luật trội, thứ tự rẽ nhánh và phép cắt nhánh. Chúng làm tìm kiếm chậm hơn hoặc đi theo thứ tự khác, không làm kết quả sai trên các bộ kiểm thử.
 - **N1 (4 chương trình chính thức của 3 trường: VJU BCSE, VJU MJM, UET CS, HUST IT1 K70):** nhánh cận chứng minh được tối ưu ở cả 12 cấu hình đo. Bảng đầy đủ: [`n1_curricula.md`](../benchmarks/results/n1_curricula.md).
 
   | CTĐT | Kỳ chuẩn | 6 môn / 18 TC | 7 môn / 22 TC | 8 môn / 24 TC |
