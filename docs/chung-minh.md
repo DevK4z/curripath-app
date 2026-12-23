@@ -109,7 +109,18 @@ $$T^*\ \ge\ r+\left\lceil \frac{\max\left(0,\ n-\sum_{b\in B}\mathrm{occ}(b)\rig
 
 *Chứng minh.* Các môn của $B$ nằm ở $r$ kỳ khác nhau. Kỳ chứa $b$ có nhiều nhất $\mathrm{occ}(b)$ môn, nên $r$ kỳ đó chứa nhiều nhất $\sum\mathrm{occ}(b)$ môn. Các môn còn lại nằm ở những kỳ khác, mỗi kỳ nhiều nhất $k$ môn. ∎
 
-Số $\mathrm{occ}(b)$ tính được bằng cách lấy lần lượt các môn ít tín chỉ nhất: nếu $m$ môn nào đó vừa với $L-\mathrm{tc}(b)$ thì $m$ môn ít tín chỉ nhất cũng vừa. Khi chưa chọn môn tự chọn, chương trình thay $m_j$ môn của mỗi nhóm bằng $m_j$ môn ít tín chỉ nhất của nhóm; từng tín chỉ chỉ giảm, nên $\mathrm{occ}$ chỉ tăng và cận vẫn đúng. Ví dụ BCSE với $k=6$, $L=18$: có 54 môn và khóa luận 10 tín chỉ, $\mathrm{occ}=5$, nên $T^*\ge 1+\lceil 49/6\rceil=10$, trong khi $\lceil 54/6\rceil=9$.
+Số $\mathrm{occ}(b)$ tính được bằng cách lấy lần lượt các môn ít tín chỉ nhất: nếu $m$ môn nào đó vừa với $L-\mathrm{tc}(b)$ thì $m$ môn ít tín chỉ nhất cũng vừa. Khi chưa chọn môn tự chọn, chương trình thay $m_j$ môn của mỗi nhóm bằng $m_j$ môn ít tín chỉ nhất của nhóm; từng tín chỉ chỉ giảm, nên $\mathrm{occ}$ chỉ tăng và cận vẫn đúng. Ví dụ BCSE với $k=6$, $L=17$: có 53 môn, 152 tín chỉ và khóa luận 10 tín chỉ, $\mathrm{occ}=4$, nên $T^*\ge 1+\lceil 49/6\rceil=10$, trong khi $\lceil 53/6\rceil=\lceil 152/17\rceil=9$.
+
+**Nhóm tự chọn định mức theo tín chỉ.** Nhóm $G_j$ có thể yêu cầu ít nhất $R_j$ tín chỉ thay cho đúng $m_j$ môn. Gọi một cách chọn $S$ là *tối tiểu* nếu không bỏ được tập con khác rỗng nào của các môn tự chọn không bị bắt buộc trong $S$ mà phần còn lại vẫn đóng theo tiên quyết, song hành và vẫn đủ mọi định mức.
+
+**Mệnh đề 4″.** Có lịch tối ưu mà cách chọn là tối tiểu.
+
+*Chứng minh.* Trong các lịch tối ưu, lấy lịch có ít môn nhất. Nếu $S$ không tối tiểu, bỏ tập con đó khỏi lịch. Môn còn lại vẫn có đủ môn tiên quyết và song hành ở đúng các kỳ cũ, còn số môn và số tín chỉ mỗi kỳ không tăng. Lịch mới hợp lệ, không dài hơn và ít môn hơn, mâu thuẫn. ∎
+
+Vì vậy chương trình chỉ duyệt các cách chọn tối tiểu. Khi chưa chọn, cận dưới dùng hai số cho mỗi nhóm:
+
+- *Số môn:* nhóm cần ít nhất $p_j$ môn, với $p_j$ nhỏ nhất sao cho $p_j$ môn nhiều tín chỉ nhất đạt $R_j$. Chỉ giữ lại $p_j$ môn bất kỳ của mỗi nhóm trong lịch rồi áp dụng Mệnh đề 4′, với tín chỉ của chúng thay bằng $p_j$ môn ít tín chỉ nhất, thì được một cận đúng.
+- *Số tín chỉ:* nhóm tốn ít nhất tổng tín chỉ nhỏ nhất $\ge R_j$ mà một tập con của nhóm tạo được, tính bằng quy hoạch động.
 
 **Nhận xét (môn tự chọn hoán đổi được).** Nếu hai môn tự chọn cùng nhóm, cùng số tín chỉ, cùng tính chẵn/lẻ, cùng tập tiên quyết và song hành chưa học, cùng kỳ sớm nhất, và không môn nào phụ thuộc vào chúng, thì đổi chỗ hai môn trong một lịch hợp lệ cho một lịch hợp lệ cùng độ dài. Vì vậy chỉ cần xét một tập đại diện cho mỗi cách chọn số môn từ từng loại mà vẫn giữ giá trị tối ưu.
 
