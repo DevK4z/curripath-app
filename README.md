@@ -40,6 +40,12 @@ python3 -m venv .venv && .venv/bin/pip install -e "./core[dev]" -e "./api[dev]"
 cd frontend && npm install && npm run dev                       # http://localhost:5173
 ```
 
+Muốn cài đúng phiên bản thư viện Python đã kiểm thử (cần Python 3.12), thay lệnh `pip install` ở trên bằng:
+
+```bash
+.venv/bin/pip install -r requirements.lock && .venv/bin/pip install --no-deps -e ./core -e ./api
+```
+
 Vite chuyển `/curripath-api` sang `http://localhost:8000/api`.
 
 Hoặc dùng Docker: `docker compose up --build` (frontend ở cổng 5173, API ở 8000).
