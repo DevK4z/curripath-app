@@ -40,6 +40,8 @@ vi.mock('cytoscape', () => {
   });
   return { default: (options: unknown) => { graph(options); return chain; } };
 });
+// jsdom cũng không có ResizeObserver; ở đó mọi khung rộng 0 nên sơ đồ luôn đợi được hiện ra.
+vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 
 type CurriculumId = keyof typeof fixtures.details;
 
@@ -77,13 +79,13 @@ const openTab = (name: string) =>
 async function openPlannerWithSchedule() {
   await openTab('Lập lộ trình');
   await user.click(button('Tối ưu lộ trình'));
-  await screen.findByText('Chi tiết lộ trình theo học kỳ');
+  await screen.findByRole('heading', { name: 'Tốt nghiệp sau 3 kỳ' });
 }
 
 test('CTĐT & Hasse: đổi chương trình, lọc môn, đánh dấu đã học', async () => {
   await waitFor(() => expect(graph).toHaveBeenCalled()); // sơ đồ được vẽ sau khi danh sách môn hiện ra
 
-  await user.type(screen.getByPlaceholderText('Tìm mã hoặc tên môn...'), 'học máy');
+  await user.type(screen.getByLabelText('Tìm mã hoặc tên môn'), 'học máy');
   expect(screen.getByText('MLEA1')).toBeTruthy();
   expect(screen.queryByText('MATH1')).toBeNull();
   await user.click(button('Xóa từ khóa'));
@@ -92,7 +94,7 @@ test('CTĐT & Hasse: đổi chương trình, lọc môn, đánh dấu đã học
   await user.click(screen.getByRole('checkbox', { name: /PROG1/ }));
   await waitFor(() => expect(button('Đã học (1)')).toBeTruthy());
   expect(api.hasse).toHaveBeenLastCalledWith('mini_a', expect.objectContaining({ passed: ['PROG1'] }));
-  await user.click(button(/^Đủ ĐK/));
+  await user.click(button(/^Học được/));
   expect(screen.getByText('ALGO1')).toBeTruthy(); // PROG1 đã học nên ALGO1 mở khóa
   expect(screen.queryByText('THES1')).toBeNull();
 
@@ -100,6 +102,20 @@ test('CTĐT & Hasse: đổi chương trình, lọc môn, đánh dấu đã học
   expect(await screen.findByText('CHEM1')).toBeTruthy();
   expect(screen.queryByText('MATH1')).toBeNull();
   expect(button('Đã học (0)')).toBeTruthy(); // bảng điểm riêng của từng chương trình
+});
+
+test('CTĐT & Hasse: môn rời chỉ được vẽ khi bật lên', async () => {
+  const drawn = () => {
+    const { elements } = graph.mock.lastCall![0] as { elements: Array<{ data: { id: string; source?: string }; classes?: string }> };
+    return elements.filter((e) => !e.data.source && !e.classes).map((e) => e.data.id);
+  };
+  await waitFor(() => expect(graph).toHaveBeenCalled());
+  const linked = new Set(fixtures.hasse.mini_a.hasse_edges.flat());
+  const all = fixtures.details.mini_a.courses.map((c) => c.code);
+  expect(new Set(drawn())).toEqual(linked);
+
+  await user.click(button(`Cả ${all.length - linked.size} môn không ràng buộc`));
+  expect(new Set(drawn())).toEqual(new Set(all));
 });
 
 test('CTĐT & Hasse: tệp CSV có chu trình báo lỗi mà trang vẫn dùng được', async () => {
@@ -129,7 +145,7 @@ test('Lập lộ trình: xóa trống ô "Tối đa môn" rồi gõ 6 thì chạ
 
   expect((button('Xuất PDF') as HTMLButtonElement).disabled).toBe(true);
   await user.click(button('Tối ưu lộ trình'));
-  await screen.findByText('Chi tiết lộ trình theo học kỳ');
+  await screen.findByRole('heading', { name: 'Tốt nghiệp sau 3 kỳ' });
   expect(api.schedule).toHaveBeenCalledWith('mini_a', expect.objectContaining({ max_courses: 6, max_credits: 22 }));
   expect((button('Xuất PDF') as HTMLButtonElement).disabled).toBe(false);
 
@@ -164,9 +180,8 @@ test('Lập lộ trình: bấm một điểm trên biên Pareto thì dùng lộ 
   ]);
   expect(within(chart).getAllByRole('img', { name: /^Bị trội/ })).toHaveLength(2);
 
-  expect(screen.queryByText('HK 4')).toBeNull();
   await user.click(front[1]);
-  expect(await screen.findByText('HK 4')).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Tốt nghiệp sau 4 kỳ' })).toBeTruthy();
   expect(front[1].getAttribute('aria-pressed')).toBe('true');
   expect(screen.queryByText(/là bản tính trước đó/)).toBeNull();
 
@@ -230,7 +245,7 @@ test('Phân tích trượt môn: tác động dây chuyền và mô phỏng MDP'
     expect.objectContaining({ fail_probs: { ALGO1: 0.3 }, default_fail_prob: 0.05, runs: 2000, seed: 2026 }),
   );
   expect(screen.getByText('MDP chính xác: E[H*] = 3,69')).toBeTruthy();
-  expect(screen.getByText('Không trượt: 3 kỳ · P90: 5 kỳ')).toBeTruthy();
+  expect(screen.getByText('Không trượt: 3 kỳ. P90: 5 kỳ.')).toBeTruthy();
 });
 
 test.each([
@@ -256,7 +271,7 @@ test('Đăng nhập sai: lỗi hiện trong hộp thoại, hộp thoại không 
   const dialog = screen.getByRole('dialog');
   await user.type(within(dialog).getByLabelText('Tên đăng nhập'), 'student');
   await user.type(within(dialog).getByPlaceholderText('Tối thiểu 6 ký tự'), 'khong-dung');
-  await user.click(within(dialog).getAllByRole('button', { name: 'Đăng nhập' })[1]);
+  await user.click(within(dialog).getByRole('button', { name: 'Đăng nhập' }));
   expect(await within(dialog).findByText('Sai tên đăng nhập hoặc mật khẩu.')).toBeTruthy();
   expect(api.token).toBeNull();
 });

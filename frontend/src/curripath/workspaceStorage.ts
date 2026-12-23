@@ -94,6 +94,30 @@ export function coursesThroughTerm(courses: CourseItem[], groups: ElectiveGroupI
     .map(c => c.code);
 }
 
+/**
+ * Số tín chỉ đã tích lũy trên số tín chỉ cần để tốt nghiệp. Môn tự chọn chỉ được tính tới định mức của nhóm;
+ * nhóm tính theo số môn thì mỗi môn được tính như môn nhẹ nhất, giống `_credits_to_graduate` ở API.
+ */
+export function degreeProgress(courses: CourseItem[], groups: ElectiveGroupItem[], passed: ReadonlySet<string>): { earned: number; required: number } {
+  const sum = (credits: number[]) => credits.reduce((a, b) => a + b, 0);
+  const mandatory = courses.filter(c => !c.elective_group);
+  let required = sum(mandatory.map(c => c.credits));
+  let earned = sum(mandatory.filter(c => passed.has(c.code)).map(c => c.credits));
+  for (const group of groups) {
+    const options = courses.filter(c => c.elective_group === group.group_id);
+    const done = options.filter(c => passed.has(c.code));
+    if (group.required_credits != null) {
+      required += group.required_credits;
+      earned += Math.min(group.required_credits, sum(done.map(c => c.credits)));
+    } else {
+      const lightest = options.map(c => c.credits).sort((a, b) => a - b).slice(0, group.required_count);
+      required += sum(lightest);
+      earned += sum(lightest.slice(0, done.length));
+    }
+  }
+  return { earned, required };
+}
+
 const csvCell = (text: string) => (/[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
 
 /** Bảng điểm trống của một CTĐT: điền điểm rồi nhập lại. Ô để trống là môn chưa có điểm. */

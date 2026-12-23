@@ -1,21 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import {
-  AlertCircle,
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  Circle,
-  Crosshair,
-  Download,
-  FileSpreadsheet,
-  Lock,
-  Network,
-  RotateCcw,
-  Search,
-  Trash2,
-  Upload,
-  X,
-} from 'lucide-react';
+import { ArrowRight, Crosshair, Lock, RotateCcw, Search, X } from 'lucide-react';
+import { Note, Tick } from '../components/Note';
 import {
   apiClient,
   formatApiError,
@@ -25,8 +10,9 @@ import {
   type TranscriptResponse,
   type UserInfo,
 } from './client';
+import { groupLabel } from './formatters';
 import { HasseView } from './HasseView';
-import { coursesThroughTerm, SAMPLE_CSV, standardPlanTerms, transcriptTemplate } from './workspaceStorage';
+import { coursesThroughTerm, degreeProgress, SAMPLE_CSV, standardPlanTerms, transcriptTemplate } from './workspaceStorage';
 
 type StatusFilter = 'all' | 'completed' | 'eligible' | 'locked';
 
@@ -37,7 +23,6 @@ interface CurriculumTabProps {
   passed: string[];
   theme: 'dark' | 'light';
   user: UserInfo | null;
-  onSelectCurriculum: (id: string) => void;
   onCustomValidated: (cur: CurriculumDetail, hasse: HasseResponse | null, cycle: string[] | null) => void;
   onCatalogChanged: (selectId?: string) => void;
   onTogglePassed: (code: string) => void;
@@ -53,7 +38,6 @@ export function CurriculumTab({
   passed,
   theme,
   user,
-  onSelectCurriculum,
   onCustomValidated,
   onCatalogChanged,
   onTogglePassed,
@@ -91,39 +75,14 @@ export function CurriculumTab({
   const passedSet = useMemo(() => new Set(passed), [passed]);
   const courses = activeCurriculum?.courses ?? [];
 
-  const stats = useMemo(() => {
-    let totalCredits = 0;
-    let passedCredits = 0;
-    let eligibleCredits = 0;
-    let completedCount = 0;
-    let eligibleCount = 0;
-    let lockedCount = 0;
-    for (const c of courses) {
-      totalCredits += c.credits;
-      const st = hasse?.status[c.code] ?? (passedSet.has(c.code) ? 'completed' : 'locked');
-      if (st === 'completed') {
-        completedCount += 1;
-        passedCredits += c.credits;
-      } else if (st === 'eligible') {
-        eligibleCount += 1;
-        eligibleCredits += c.credits;
-      } else {
-        lockedCount += 1;
-      }
-    }
-    const pct = totalCredits > 0 ? Math.round((passedCredits / totalCredits) * 100) : 0;
-    const eligiblePct = totalCredits > 0 ? Math.round((eligibleCredits / totalCredits) * 100) : 0;
-    return {
-      totalCredits,
-      passedCredits,
-      completedCount,
-      eligibleCount,
-      lockedCount,
-      remainingCount: courses.length - completedCount,
-      pct,
-      eligiblePct,
-    };
-  }, [courses, hasse?.status, passedSet]);
+  const statusOf = (code: string) => hasse?.status[code] ?? (passedSet.has(code) ? 'completed' : 'locked');
+  const countOf = (status: StatusFilter) => courses.filter((c) => statusOf(c.code) === status).length;
+  const progress = useMemo(
+    () => degreeProgress(activeCurriculum?.courses ?? [], activeCurriculum?.elective_groups ?? [], passedSet),
+    [activeCurriculum, passedSet],
+  );
+  const percent = progress.required > 0 ? Math.round((progress.earned / progress.required) * 100) : 0;
+  const creditsLeft = progress.required - progress.earned;
 
   async function handleTranscript(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -220,183 +179,68 @@ export function CurriculumTab({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col p-3 gap-2.5 overflow-hidden">
-      {/* Mobile switcher */}
-      <div className="lg:hidden flex justify-center shrink-0">
-        <div className="cp-segment w-full grid grid-cols-2">
-          <button
-            type="button"
-            aria-pressed={mobilePane === 'list'}
-            onClick={() => setMobilePane('list')}
-          >
-            <BookOpen size={14} />
-            <span>Học phần ({courses.length})</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={mobilePane === 'graph'}
-            onClick={() => setMobilePane('graph')}
-          >
-            <Network size={14} />
-            <span>Biểu đồ Hasse</span>
-          </button>
-        </div>
+    <>
+      <div className="pane-switch">
+        <button type="button" aria-pressed={mobilePane === 'list'} onClick={() => setMobilePane('list')}>
+          Danh sách môn
+        </button>
+        <button type="button" aria-pressed={mobilePane === 'graph'} onClick={() => setMobilePane('graph')}>
+          Sơ đồ Hasse
+        </button>
       </div>
 
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[400px_1fr] gap-3 overflow-hidden">
-        {/* Left panel: Catalog, Progress, Import tools & Course checklist */}
-        <aside
-          className={`cp-pane ${mobilePane === 'graph' ? 'hidden lg:flex' : 'flex'}`}
-        >
-          {/* Curriculum selector + progress */}
-          <div className="p-3.5 border-b border-[var(--border)] flex flex-col gap-3 shrink-0">
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="cp-curriculum-select"
-                  className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5"
-                >
-                  <BookOpen size={14} className="text-[var(--accent)]" />
-                  <span>Chương trình đào tạo</span>
-                </label>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-[var(--text-secondary)] cp-num">
-                    {curricula.length} CTĐT
-                  </span>
-                  {activeSummary && !activeSummary.is_builtin && user?.role === 'staff' && (
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteCurriculum(activeSummary.id)}
-                      className="w-6 h-6 rounded-md grid place-items-center text-red-600 dark:text-red-400 hover:bg-red-500/10"
-                      title="Xóa CTĐT tùy chỉnh này"
-                      aria-label="Xóa CTĐT tùy chỉnh"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  )}
-                </div>
-              </div>
-              <select
-                id="cp-curriculum-select"
-                value={activeCurriculum?.id === 'custom' ? '' : (activeCurriculum?.id ?? '')}
-                onChange={(e) => e.target.value && onSelectCurriculum(e.target.value)}
-                className="cp-select w-full font-medium text-xs"
-              >
-                {activeCurriculum?.id === 'custom' && (
-                  <option value="">[Tạm thời] {activeCurriculum.name}</option>
-                )}
-                {curricula.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} — {item.institution} ({item.course_count} môn)
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Progress Card */}
+      <div className="split" data-pane={mobilePane === 'list' ? 'side' : 'main'}>
+        <aside className="split-side">
+          <div className="px-5 pt-4 pb-3 flex flex-col gap-3 shrink-0">
             {activeCurriculum ? (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)]/55 p-3 flex flex-col gap-2">
-                <div className="flex items-baseline justify-between gap-2">
-                  <div>
-                    <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-                      Tiến độ bảng điểm
-                    </span>
-                    <div className="cp-num text-xs font-semibold text-[var(--text-primary)] mt-0.5">
-                      {stats.passedCredits} / {stats.totalCredits} tín chỉ
-                      <span className="font-normal text-[var(--text-secondary)]">
-                        {' '}· {stats.completedCount}/{courses.length} môn
-                      </span>
-                    </div>
-                  </div>
-                  <span className="cp-num text-lg font-bold text-emerald-600 dark:text-emerald-400">
-                    {stats.pct}%
+              <div className="flex flex-col gap-2">
+                <p className="flex items-baseline justify-between gap-3 num">
+                  <span>
+                    <b className="headline">{progress.earned}</b>
+                    <span className="muted"> trên {progress.required} tín chỉ để tốt nghiệp</span>
                   </span>
-                </div>
-                <div className="cp-progress-track" aria-hidden="true">
-                  <div
-                    className="cp-progress-fill bg-emerald-500"
-                    style={{ width: `${stats.pct}%` }}
-                  />
-                  <div
-                    className="cp-progress-fill bg-blue-500/45"
-                    style={{ width: `${Math.min(100 - stats.pct, stats.eligiblePct)}%` }}
-                  />
-                </div>
-                {/* Status filter chips */}
-                <div className="grid grid-cols-4 gap-1 pt-0.5">
-                  {(
-                    [
-                      { id: 'all', label: 'Tất cả', count: courses.length, activeCls: 'bg-[var(--bg-panel)] text-[var(--text-primary)] border-[var(--cp-accent-border)] shadow-xs' },
-                      { id: 'completed', label: 'Đã học', count: stats.completedCount, activeCls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40' },
-                      { id: 'eligible', label: 'Đủ ĐK', count: stats.eligibleCount, activeCls: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/40' },
-                      { id: 'locked', label: 'Khóa', count: stats.lockedCount, activeCls: 'bg-[var(--bg-panel)] text-[var(--text-primary)] border-slate-400/50' },
-                    ] as const
-                  ).map((chip) => {
-                    const isActive = statusFilter === chip.id;
-                    return (
-                      <button
-                        key={chip.id}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => setStatusFilter(chip.id)}
-                        className={`cp-num py-1 px-1 rounded-lg text-[10.5px] font-medium border transition-colors text-center truncate ${
-                          isActive
-                            ? chip.activeCls
-                            : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-panel)]/70'
-                        }`}
-                      >
-                        {chip.label} ({chip.count})
-                      </button>
-                    );
-                  })}
-                </div>
+                  <span className="font-semibold">{percent}%</span>
+                </p>
+                <div className="bar" aria-hidden="true"><i style={{ width: `${percent}%` }} /></div>
               </div>
             ) : (
-              <div className="flex flex-col gap-2">
-                <div className="cp-skeleton h-16 w-full" />
-              </div>
+              <div className="skeleton h-12" />
             )}
 
-            {/* Compact collapsible import actions */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 aria-expanded={openTool === 'transcript'}
                 onClick={() => setOpenTool((t) => (t === 'transcript' ? 'none' : 'transcript'))}
-                className="cp-btn-secondary h-8 text-[11.5px]"
+                className="btn btn-small"
               >
-                <FileSpreadsheet size={13} />
-                <span>Nhập bảng điểm</span>
+                Nhập bảng điểm
               </button>
               <button
                 type="button"
                 aria-expanded={openTool === 'upload'}
                 onClick={() => setOpenTool((t) => (t === 'upload' ? 'none' : 'upload'))}
-                className="cp-btn-secondary h-8 text-[11.5px]"
+                className="btn btn-small"
               >
-                <Upload size={13} />
-                <span>Tải CTĐT riêng</span>
+                Tải CTĐT riêng
               </button>
+              {activeSummary && !activeSummary.is_builtin && user?.role === 'staff' && (
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteCurriculum(activeSummary.id)}
+                  className="link text-[var(--red)]"
+                >
+                  Xóa CTĐT này
+                </button>
+              )}
             </div>
 
-            {/* Expandable Transcript Panel */}
             {openTool === 'transcript' && (
-              <div className="cp-slide-up rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)]/55 p-3 flex flex-col gap-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[var(--text-primary)]">Nhập từ tệp bảng điểm</span>
-                  <button
-                    type="button"
-                    onClick={() => setOpenTool('none')}
-                    className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    aria-label="Đóng"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-                <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                  Tải tệp <code>.csv</code> hoặc <code>.xlsx</code> để tự động đánh dấu các môn đã đạt (thay thế lựa chọn hiện tại).
+              <div className="flex flex-col gap-3 rounded-[5px] bg-[var(--desk)] p-3">
+                <p className="small muted">
+                  Tệp .csv hoặc .xlsx có mã môn và điểm. Các môn đã đạt sẽ thay cho những môn đang đánh dấu.
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-3">
                   <input
                     ref={transcriptRef}
                     type="file"
@@ -409,10 +253,9 @@ export function CurriculumTab({
                     type="button"
                     disabled={readingTranscript || !activeCurriculum || !!cycle}
                     onClick={() => transcriptRef.current?.click()}
-                    className="cp-btn-primary flex-1 h-8 text-[11.5px]"
+                    className="btn btn-main btn-small"
                   >
-                    <FileSpreadsheet size={13} />
-                    <span>{readingTranscript ? 'Đang đọc…' : 'Chọn tệp bảng điểm'}</span>
+                    {readingTranscript ? 'Đang đọc…' : 'Chọn tệp bảng điểm'}
                   </button>
                   <button
                     type="button"
@@ -421,40 +264,24 @@ export function CurriculumTab({
                       activeCurriculum &&
                       downloadCsv(transcriptTemplate(activeCurriculum.courses), 'bang-diem-mau.csv')
                     }
-                    className="cp-btn-secondary h-8 text-[11.5px]"
+                    className="link"
                     title="Tệp có sẵn mã và tên môn, chỉ cần điền điểm"
                   >
-                    <Download size={12} /> Mẫu
+                    Tải tệp mẫu
                   </button>
                 </div>
-                {transcriptError && (
-                  <div
-                    role="alert"
-                    className="rounded-lg px-2.5 py-2 text-[11px] bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/30"
-                  >
-                    {transcriptError}
-                  </div>
-                )}
+                {transcriptError && <Note kind="error">{transcriptError}</Note>}
                 {transcript && (
-                  <div
-                    role="status"
-                    className="rounded-lg px-2.5 py-2 text-[11px] border border-emerald-500/30 bg-emerald-500/10 text-[var(--text-primary)] flex flex-col gap-0.5"
-                  >
-                    <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                      {transcript.file}: đã đạt {transcript.result.passed.length} môn
-                    </span>
+                  <div role="status" className="small flex flex-col gap-0.5">
+                    <b>{transcript.file}: đã đạt {transcript.result.passed.length} môn</b>
                     {!transcript.result.has_grades && (
-                      <span className="text-[var(--text-secondary)]">
-                        Không thấy cột điểm nên mọi môn trong tệp được tính là đã học xong.
-                      </span>
+                      <span className="muted">Không thấy cột điểm nên mọi môn trong tệp được tính là đã học xong.</span>
                     )}
                     {transcript.result.failed.length > 0 && (
-                      <span className="text-red-700 dark:text-red-300">
-                        Chưa đạt: {transcript.result.failed.join(', ')}
-                      </span>
+                      <span className="text-[var(--red)]">Chưa đạt: {transcript.result.failed.join(', ')}</span>
                     )}
                     {transcript.result.pending.length > 0 && (
-                      <span className="text-[var(--text-secondary)]">
+                      <span className="muted">
                         Chưa có điểm:{' '}
                         {transcript.result.pending.length > 8
                           ? `${transcript.result.pending.length} môn`
@@ -462,51 +289,37 @@ export function CurriculumTab({
                       </span>
                     )}
                     {transcript.result.unknown_codes.length > 0 && (
-                      <span className="text-[var(--text-secondary)]">
-                        Bỏ qua (không thuộc CTĐT): {transcript.result.unknown_codes.join(', ')}
-                      </span>
+                      <span className="muted">Bỏ qua (không thuộc CTĐT): {transcript.result.unknown_codes.join(', ')}</span>
                     )}
                     {transcript.result.issues.map((i) => (
-                      <span key={`${i.row}-${i.message}`} className="text-red-700 dark:text-red-300">
-                        Dòng {i.row}: {i.message}
-                      </span>
+                      <span key={`${i.row}-${i.message}`} className="text-[var(--red)]">Dòng {i.row}: {i.message}</span>
                     ))}
                   </div>
                 )}
               </div>
             )}
 
-            {/* Expandable Upload Curriculum Panel */}
             {openTool === 'upload' && (
-              <div className="cp-slide-up rounded-xl border border-dashed border-[var(--cp-accent-border)] bg-[var(--bg-secondary)]/55 p-3 flex flex-col gap-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[var(--text-primary)]">Tải lên CTĐT (.csv / .xlsx)</span>
-                  <button
-                    type="button"
-                    onClick={() => setOpenTool('none')}
-                    className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    aria-label="Đóng"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
+              <div className="flex flex-col gap-3 rounded-[5px] bg-[var(--desk)] p-3">
+                <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={uploadName}
                     onChange={(e) => setUploadName(e.target.value)}
-                    placeholder="Tên CTĐT (tùy chọn)"
-                    className="cp-input h-8 text-xs"
+                    placeholder="Tên CTĐT"
+                    aria-label="Tên chương trình (không bắt buộc)"
+                    className="field"
                   />
                   <input
                     type="text"
                     value={uploadInstitution}
                     onChange={(e) => setUploadInstitution(e.target.value)}
                     placeholder="Tên trường"
-                    className="cp-input h-8 text-xs"
+                    aria-label="Tên trường (không bắt buộc)"
+                    className="field"
                   />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <input
                     ref={fileRef}
                     type="file"
@@ -519,10 +332,9 @@ export function CurriculumTab({
                     type="button"
                     disabled={uploading}
                     onClick={() => fileRef.current?.click()}
-                    className="cp-btn-primary flex-1 h-8 text-[11.5px]"
+                    className="btn btn-main btn-small"
                   >
-                    <Upload size={13} />
-                    <span>{uploading ? 'Đang kiểm tra...' : 'Kiểm tra & xem thử'}</span>
+                    {uploading ? 'Đang kiểm tra…' : 'Chọn tệp để xem thử'}
                   </button>
                   {user?.role === 'staff' && (
                     <>
@@ -539,227 +351,163 @@ export function CurriculumTab({
                         type="button"
                         disabled={uploading}
                         onClick={() => staffFileRef.current?.click()}
-                        className="cp-btn-secondary h-8 text-[11.5px]"
+                        className="btn btn-small"
                       >
                         Lưu danh mục
                       </button>
                     </>
                   )}
                 </div>
-                <details className="text-[11px] text-[var(--text-secondary)]">
-                  <summary className="cursor-pointer font-medium hover:text-[var(--text-primary)]">
-                    Xem định dạng cột &amp; tải tệp mẫu
-                  </summary>
-                  <ul className="list-disc pl-4 mt-1.5 flex flex-col gap-0.5 leading-relaxed">
-                    <li>Bắt buộc: <code>code</code>, <code>name</code>, <code>credits</code>.</li>
-                    <li><code>prereqs</code>, <code>coreqs</code>, <code>skills</code>: cách nhau bằng dấu <code>;</code></li>
-                    <li><code>parity</code>: <code>odd</code> (kỳ lẻ), <code>even</code> (kỳ chẵn), hoặc <code>any</code>.</li>
-                    <li><code>elective_group</code>: nhóm tự chọn, kèm <code>elective_required</code> (số môn cần học) hoặc <code>elective_credits</code> (số tín chỉ cần đạt).</li>
-                    <li><code>recommended_term</code>: học kỳ theo kế hoạch chuẩn.</li>
+                <details className="small muted">
+                  <summary className="hover:text-[var(--ink)]">Các cột cần có trong tệp</summary>
+                  <ul className="list-disc pl-5 mt-2 flex flex-col gap-1">
+                    <li>Bắt buộc: <b>code</b>, <b>name</b>, <b>credits</b>.</li>
+                    <li><b>prereqs</b>, <b>coreqs</b>, <b>skills</b>: cách nhau bằng dấu chấm phẩy.</li>
+                    <li><b>parity</b>: odd (kỳ lẻ), even (kỳ chẵn) hoặc any.</li>
+                    <li>
+                      <b>elective_group</b>: nhóm tự chọn, kèm <b>elective_required</b> (số môn cần học) hoặc{' '}
+                      <b>elective_credits</b> (số tín chỉ cần đạt).
+                    </li>
+                    <li><b>recommended_term</b>: học kỳ theo kế hoạch chuẩn.</li>
                   </ul>
-                  <button
-                    type="button"
-                    onClick={() => downloadCsv(SAMPLE_CSV, 'ctdt-mau.csv')}
-                    className="cp-btn-secondary h-7 mt-2 text-[11px]"
-                  >
-                    <Download size={12} /> Tải tệp mẫu (.csv)
+                  <button type="button" onClick={() => downloadCsv(SAMPLE_CSV, 'ctdt-mau.csv')} className="link mt-2">
+                    Tải tệp mẫu
                   </button>
                 </details>
-                {uploadMsg && (
-                  <div
-                    className={`text-[11px] rounded-lg px-2.5 py-2 flex items-start gap-1.5 border ${
-                      uploadMsg.kind === 'ok'
-                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                        : 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30'
-                    }`}
-                  >
-                    {uploadMsg.kind === 'ok' ? (
-                      <CheckCircle2 size={13} className="shrink-0 mt-0.5" />
-                    ) : (
-                      <AlertCircle size={13} className="shrink-0 mt-0.5" />
-                    )}
-                    <span>{uploadMsg.text}</span>
-                  </div>
-                )}
+                {uploadMsg && <Note kind={uploadMsg.kind === 'ok' ? 'info' : 'error'}>{uploadMsg.text}</Note>}
               </div>
             )}
 
             {cycle && (
-              <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-2.5 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
-                <AlertCircle size={15} className="shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <strong className="block mb-0.5">Phát hiện chu trình tiên quyết</strong>
-                  <code className="text-[11px] break-all">{cycle.join(' → ')}</code>
-                </div>
-              </div>
+              <Note kind="error">
+                <strong className="block">Phát hiện chu trình tiên quyết</strong>
+                <span className="code break-words">{cycle.join(' → ')}</span>
+              </Note>
             )}
           </div>
 
-          {/* Search & quick mark bar */}
-          <div className="px-3 py-2 border-b border-[var(--border)] bg-[var(--bg-secondary)]/30 flex items-center gap-1.5 shrink-0">
-            <div className="relative flex-1 min-w-0">
-              <Search
-                size={13}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none"
-              />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm mã hoặc tên môn..."
-                className="cp-input w-full h-8 pl-8 pr-7 text-xs"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded grid place-items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  aria-label="Xóa từ khóa"
-                >
-                  <X size={12} />
-                </button>
-              )}
-            </div>
-            <select
-              value=""
-              aria-label="Đánh dấu đã học theo kế hoạch chuẩn"
-              title={
-                activeCurriculum && maxTerm === 0
-                  ? 'Chương trình này không công bố kế hoạch học từng kỳ'
-                  : 'Đánh dấu nhanh mọi môn đã học tới hết học kỳ được chọn'
-              }
-              disabled={!activeCurriculum || maxTerm === 0}
-              onChange={(e) =>
-                activeCurriculum &&
-                e.target.value &&
-                onSetPassed(
-                  coursesThroughTerm(
-                    activeCurriculum.courses,
-                    activeCurriculum.elective_groups,
-                    Number(e.target.value),
-                  ),
-                )
-              }
-              className="cp-select h-8 px-2 text-[11px] max-w-[116px]"
-            >
-              <option value="">Học hết kỳ…</option>
-              {Array.from({ length: maxTerm }, (_, i) => (
-                <option key={i} value={i + 1}>
-                  Hết Kỳ {i + 1}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              disabled={passed.length === 0}
-              onClick={() => onSetPassed([])}
-              className="cp-btn-secondary h-8 w-8 p-0 shrink-0"
-              title={`Bỏ chọn tất cả (${passed.length} môn đã học)`}
-              aria-label="Bỏ chọn tất cả môn đã học"
-            >
-              <RotateCcw size={13} />
-            </button>
-          </div>
-
-          {/* Course checklist */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-2 flex flex-col gap-1">
-            {!activeCurriculum ? (
-              <div className="p-2 flex flex-col gap-2">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <div key={i} className="cp-skeleton h-12 w-full" />
-                ))}
-              </div>
-            ) : filteredCourses.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center p-6 gap-2 text-xs text-[var(--text-secondary)]">
-                <Search size={22} className="opacity-40" />
-                <p className="font-medium text-[var(--text-primary)]">Không tìm thấy học phần nào</p>
-                <p className="text-[11px]">Thử đổi từ khóa hoặc xóa bộ lọc trạng thái.</p>
-                {(search || statusFilter !== 'all') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearch('');
-                      setStatusFilter('all');
-                    }}
-                    className="cp-btn-secondary h-7 mt-1 text-[11px]"
-                  >
-                    Xóa bộ lọc
+          <div className="px-5 flex flex-col gap-1 shrink-0">
+            <div className="flex items-center gap-2">
+              <div className="search flex-1 min-w-0">
+                <Search size={15} aria-hidden="true" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Tìm môn"
+                  aria-label="Tìm mã hoặc tên môn"
+                  className="field"
+                />
+                {search && (
+                  <button type="button" onClick={() => setSearch('')} className="icon-btn" aria-label="Xóa từ khóa">
+                    <X size={15} />
                   </button>
                 )}
               </div>
+              {maxTerm > 0 && activeCurriculum && (
+                <select
+                  value=""
+                  aria-label="Đánh dấu đã học theo kế hoạch chuẩn"
+                  title="Đánh dấu nhanh mọi môn đã học tới hết học kỳ được chọn"
+                  onChange={(e) =>
+                    e.target.value &&
+                    onSetPassed(
+                      coursesThroughTerm(
+                        activeCurriculum.courses,
+                        activeCurriculum.elective_groups,
+                        Number(e.target.value),
+                      ),
+                    )
+                  }
+                  className="field w-[8.6em]"
+                >
+                  <option value="">Đã xong kỳ…</option>
+                  {Array.from({ length: maxTerm }, (_, i) => (
+                    <option key={i} value={i + 1}>Hết kỳ {i + 1}</option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                disabled={passed.length === 0}
+                onClick={() => onSetPassed([])}
+                className="icon-btn"
+                title={`Bỏ đánh dấu cả ${passed.length} môn đã học`}
+                aria-label="Bỏ chọn tất cả môn đã học"
+              >
+                <RotateCcw size={16} />
+              </button>
+            </div>
+          </div>
+          <div className="filters px-5 shrink-0" role="group" aria-label="Lọc theo trạng thái">
+            {(
+              [
+                ['all', 'Tất cả'],
+                ['completed', `Đã học (${countOf('completed')})`],
+                ['eligible', `Học được (${countOf('eligible')})`],
+                ['locked', `Còn khóa (${countOf('locked')})`],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            {!activeCurriculum ? (
+              <div className="p-5 flex flex-col gap-3">
+                {Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton h-9" />)}
+              </div>
+            ) : filteredCourses.length === 0 ? (
+              <div className="px-5 py-8">
+                <p className="title">Không có môn nào khớp</p>
+                <p className="muted small mb-3">Thử từ khóa khác hoặc bỏ bộ lọc.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setStatusFilter('all');
+                  }}
+                  className="btn btn-small"
+                >
+                  Hiện mọi môn
+                </button>
+              </div>
             ) : (
               filteredCourses.map((c) => {
-                const isPassed = passedSet.has(c.code);
-                const st = hasse?.status[c.code] ?? (isPassed ? 'completed' : 'locked');
+                const status = statusOf(c.code);
                 return (
-                  <div
-                    key={c.code}
-                    className={`group flex items-center gap-1.5 rounded-xl border px-2 py-1.5 transition-colors ${
-                      isPassed
-                        ? 'border-emerald-500/30 bg-emerald-500/8'
-                        : st === 'eligible'
-                          ? 'border-transparent hover:border-blue-500/25 hover:bg-blue-500/5'
-                          : 'border-transparent hover:bg-[var(--bg-secondary)]/70'
-                    }`}
-                  >
-                    <label className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+                  <div key={c.code} className={`course-row is-${status}`}>
+                    <label title={status === 'locked' ? 'Chưa học đủ môn tiên quyết' : undefined}>
                       <input
                         type="checkbox"
-                        checked={isPassed}
+                        checked={passedSet.has(c.code)}
                         onChange={() => onTogglePassed(c.code)}
                         className="sr-only"
                       />
-                      <span className="shrink-0">
-                        {st === 'completed' ? (
-                          <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" />
-                        ) : st === 'eligible' ? (
-                          <Circle size={16} className="text-blue-600 dark:text-blue-400" />
-                        ) : (
-                          <Lock size={14} className="text-[var(--text-secondary)] opacity-60 mx-px" />
-                        )}
+                      <Tick on={passedSet.has(c.code)} open={status === 'eligible'} />
+                      <span className="min-w-0 flex-1 leading-snug">
+                        <span className="name block">{c.name}</span>
+                        <span className="small muted">
+                          <span className="code">{c.code}</span>
+                          {c.recommended_term != null && `, kỳ ${c.recommended_term}`}
+                          {c.elective_group && `, tự chọn ${groupLabel(c.elective_group)}`}
+                        </span>
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono font-semibold text-[11.5px] text-[var(--text-primary)]">
-                            {c.code}
-                          </span>
-                          {c.recommended_term != null && (
-                            <span className="cp-num text-[10px] px-1.5 py-px rounded bg-[var(--bg-secondary)] text-[var(--text-secondary)]">
-                              HK{c.recommended_term}
-                            </span>
-                          )}
-                          {c.elective_group && (
-                            <span
-                              className="text-[10px] px-1.5 py-px rounded border border-dashed border-[var(--cp-accent-border)] text-[var(--accent)] truncate max-w-[78px]"
-                              title={`Nhóm tự chọn: ${c.elective_group}`}
-                            >
-                              {c.elective_group}
-                            </span>
-                          )}
-                          <span className="cp-num ml-auto text-[11px] font-medium text-[var(--text-secondary)] shrink-0">
-                            {c.credits} TC
-                          </span>
-                        </div>
-                        <p
-                          className={`truncate text-[11.5px] leading-snug ${
-                            isPassed
-                              ? 'text-emerald-800/80 dark:text-emerald-200/80'
-                              : 'text-[var(--text-secondary)]'
-                          }`}
-                          title={c.name}
-                        >
-                          {c.name}
-                        </p>
-                      </div>
+                      <span className="small muted num whitespace-nowrap flex items-center gap-1.5 self-start pt-px">
+                        {status === 'locked' && <Lock size={12} aria-label="Còn khóa" />}
+                        {c.credits} TC
+                      </span>
                     </label>
                     <button
                       type="button"
                       onClick={() => locateInGraph(c.code)}
-                      className="w-7 h-7 rounded-lg grid place-items-center text-[var(--text-secondary)] opacity-60 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100 hover:bg-[var(--bg-panel)] hover:text-[var(--accent)] transition-opacity shrink-0"
-                      title={`Xem ${c.code} trên biểu đồ Hasse`}
-                      aria-label={`Xem ${c.code} trên biểu đồ`}
+                      className="icon-btn"
+                      title="Xem trên sơ đồ"
+                      aria-label={`Xem ${c.code} trên sơ đồ`}
                     >
-                      <Crosshair size={13} />
+                      <Crosshair size={15} />
                     </button>
                   </div>
                 );
@@ -767,29 +515,17 @@ export function CurriculumTab({
             )}
           </div>
 
-          {/* Sticky footer CTA */}
           {onGoToPlanner && activeCurriculum && !cycle && (
-            <div className="p-2.5 border-t border-[var(--border)] bg-[var(--bg-panel)] shrink-0">
-              <button
-                type="button"
-                onClick={onGoToPlanner}
-                className="cp-btn-primary w-full h-9 text-xs"
-              >
-                <span>
-                  {stats.remainingCount > 0
-                    ? `Lập lộ trình (${stats.remainingCount} môn còn lại)`
-                    : 'Xem lộ trình học tập'}
-                </span>
-                <ArrowRight size={14} />
+            <div className="px-5 py-3 border-t border-[var(--rule)] shrink-0">
+              <button type="button" onClick={onGoToPlanner} className="btn btn-main w-full h-10">
+                {creditsLeft > 0 ? `Xếp lịch cho ${creditsLeft} tín chỉ còn lại` : 'Xem lộ trình học tập'}
+                <ArrowRight size={16} />
               </button>
             </div>
           )}
         </aside>
 
-        {/* Right panel: Layered Hasse Diagram */}
-        <section
-          className={`cp-pane ${mobilePane === 'list' ? 'hidden lg:flex' : 'flex'}`}
-        >
+        <section className="split-main" aria-label="Sơ đồ Hasse">
           {activeCurriculum ? (
             <HasseView
               courses={activeCurriculum.courses}
@@ -801,14 +537,10 @@ export function CurriculumTab({
               focusedSeq={focused.seq}
             />
           ) : (
-            <div className="empty-workspace">
-              <div className="cp-skeleton w-16 h-16 rounded-2xl" />
-              <div className="cp-skeleton h-5 w-52" />
-              <div className="cp-skeleton h-3.5 w-72" />
-            </div>
+            <div className="sheet flex-1" />
           )}
         </section>
       </div>
-    </div>
+    </>
   );
 }

@@ -6,15 +6,10 @@ interface ThemeToggleProps {
 }
 
 export function ThemeToggle({ theme, toggleTheme }: ThemeToggleProps) {
+  const label = theme === 'dark' ? 'Chế độ sáng' : 'Chế độ tối';
   return (
-    <button
-      onClick={toggleTheme}
-      className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[var(--bg-secondary)] border border-[var(--border)] transition-colors"
-      title={theme === 'dark' ? 'Chế độ sáng' : 'Chế độ tối'}
-      aria-label={theme === 'dark' ? 'Chế độ sáng' : 'Chế độ tối'}
-    >
+    <button type="button" onClick={toggleTheme} className="band-btn" title={label} aria-label={label}>
       {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
     </button>
   );
 }
-

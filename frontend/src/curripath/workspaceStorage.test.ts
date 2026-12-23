@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { CurriculumDetail, ScheduleResponse } from './client.ts';
 import {
-  coursesThroughTerm, DEFAULT_CONFIG, emptyDraft, emptyWorkspace, fitDraft, readWorkspace, SAMPLE_CSV, scheduleKey, standardPlanTerms, transcriptTemplate, WORKSPACE_KEY, writeWorkspace,
+  coursesThroughTerm, DEFAULT_CONFIG, degreeProgress, emptyDraft, emptyWorkspace, fitDraft, readWorkspace, SAMPLE_CSV, scheduleKey, standardPlanTerms, transcriptTemplate, WORKSPACE_KEY, writeWorkspace,
 } from './workspaceStorage.ts';
 
 const course = (code: string, term: number | null, group: string | null = null) => ({
@@ -80,4 +80,14 @@ test('the transcript template quotes names that contain commas', () => {
     transcriptTemplate([named, course('B', 2)]),
     'Mã học phần,Tên học phần,Điểm hệ 10,Điểm chữ\nA,"Thực phẩm, nước và ""sức khỏe""",,\nB,B,,\n',
   );
+});
+
+test('degree progress counts electives only up to the quota of their group', () => {
+  const byCredits = [{ group_id: 'G', required_count: 0, required_credits: 4, name: '' }];
+  const byCount = [{ group_id: 'G', required_count: 1, required_credits: null, name: '' }];
+  const courses = [course('A', 1), course('E1', null, 'G'), { ...course('E2', null, 'G'), credits: 2 }];
+  assert.deepEqual(degreeProgress(courses, byCredits, new Set()), { earned: 0, required: 7 });
+  assert.deepEqual(degreeProgress(courses, byCredits, new Set(['A', 'E1', 'E2'])), { earned: 7, required: 7 });
+  assert.deepEqual(degreeProgress(courses, byCount, new Set(['E1'])), { earned: 2, required: 5 });
+  assert.deepEqual(degreeProgress(courses, byCount, new Set(['A', 'E1', 'E2'])), { earned: 5, required: 5 });
 });

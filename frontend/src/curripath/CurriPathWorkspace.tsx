@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Info, Loader2, WifiOff, X } from 'lucide-react';
-import './curripath.css';
+import { Note } from '../components/Note';
 import {
   apiClient,
   formatApiError,
@@ -309,81 +308,59 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
   const scheduleIsStale = !!schedule && scheduledFor !== scheduleKey(plannerConfig, passed, forcedCourses);
 
   return (
-    <div className="app-shell cp-root">
+    <div className="shell">
       <Header
         activeTab={activeTab}
         onSelectTab={setActiveTab}
+        curricula={curricula}
+        activeCurriculum={activeCurriculum}
+        onSelectCurriculum={(id) => void selectCurriculum(id)}
         theme={theme}
         toggleTheme={toggleTheme}
-        backendOnline={backendOnline}
         inBrowser={inBrowser}
         user={user}
         onOpenAuth={() => setAuthOpen(true)}
         onLogout={handleLogout}
         onBackToCodeLens={onClose}
         forcedCount={forcedCourses.length}
-        hasSchedule={!!schedule && schedule.semesters.length > 0}
-        scheduleStale={scheduleIsStale}
       />
 
       {engineStatus && (
-        <div role="status" className="shrink-0 bg-[var(--bg-panel)] border-b border-[var(--border)]">
-          <div className="cp-loading-line" aria-hidden="true" />
-          <div className="px-4 py-2 text-xs flex items-center gap-2 text-[var(--text-secondary)]">
-            <Loader2 size={13} className="animate-spin text-[var(--accent)] shrink-0" aria-hidden="true" />
-            <span>{engineStatus}</span>
-          </div>
+        <div role="status" className="shrink-0 bg-[var(--paper)]">
+          <div className="loading-line" aria-hidden="true" />
+          <p className="px-5 py-2 small muted">{engineStatus}</p>
         </div>
       )}
 
-      {notice && (
-        <div
-          role="status"
-          className="cp-fade-in shrink-0 px-4 py-2 text-xs flex items-center gap-2.5 border-b border-blue-500/25 bg-blue-500/10 text-blue-800 dark:text-blue-200"
-        >
-          <Info size={14} className="shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-          <span className="flex-1 leading-snug">{notice}</span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            className="w-6 h-6 rounded-md grid place-items-center hover:bg-blue-500/15 transition-colors"
-            aria-label="Đóng thông báo"
-          >
-            <X size={13} />
-          </button>
-        </div>
-      )}
+      {notice && <Note bar onClose={() => setNotice(null)}>{notice}</Note>}
 
       {!backendOnline && (
-        <div
-          role="alert"
-          className="cp-fade-in notice-amber shrink-0 px-4 py-2.5 text-xs flex flex-wrap items-center gap-2.5 border-x-0 border-t-0"
-        >
-          <WifiOff size={15} className="shrink-0" aria-hidden="true" />
-          <span className="flex-1 min-w-[220px] leading-snug">
-            <b>Chưa mở được CurriPath.</b> {loadError} Hãy kiểm tra mạng rồi thử lại, hoặc nhập địa chỉ máy chủ riêng (nếu có):
-          </span>
-          <div className="flex items-center gap-2 flex-wrap">
-            <input
-              type="url"
-              value={apiUrlInput}
-              onChange={(e) => setApiUrlInput(e.target.value)}
-              placeholder="Để trống để chạy trong trình duyệt"
-              aria-label="Địa chỉ máy chủ CurriPath"
-              className="h-8 px-2.5 rounded-lg border border-amber-500/50 bg-[var(--bg-panel)] text-[var(--text-primary)] text-xs min-w-[230px]"
-            />
-            <button
-              type="button"
-              onClick={() => {
+        <Note
+          bar
+          kind="error"
+          action={
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
                 apiClient.setBaseUrl(apiUrlInput);
                 void connect();
               }}
-              className="notice-action h-8 px-3.5 rounded-lg text-xs font-semibold"
             >
-              Thử lại
-            </button>
-          </div>
-        </div>
+              <input
+                type="url"
+                value={apiUrlInput}
+                onChange={(e) => setApiUrlInput(e.target.value)}
+                placeholder="Để trống để chạy trong trình duyệt"
+                aria-label="Địa chỉ máy chủ CurriPath"
+                className="field w-72"
+              />
+              <button type="submit" className="btn btn-main">Thử lại</button>
+            </form>
+          }
+        >
+          <b>Chưa mở được CurriPath.</b> {loadError} Hãy kiểm tra mạng rồi thử lại, hoặc nhập địa chỉ máy chủ riêng (nếu có).
+        </Note>
       )}
 
       {activeTab === 'curriculum' && (
@@ -394,7 +371,6 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
           passed={passed}
           theme={theme}
           user={user}
-          onSelectCurriculum={(id) => void selectCurriculum(id)}
           onCustomValidated={(cur, h, cyc) => {
             showCurriculum(cur, h, cyc, emptyDraft());
           }}

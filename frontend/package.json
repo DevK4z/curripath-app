@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/encode-sans": "^5.3.1",
     "cytoscape": "^3.30.4",
     "dejavu-fonts-ttf": "^2.37.3",
     "lucide-react": "^1.47.0",

@@ -1,20 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import cytoscape, { type Core } from 'cytoscape';
-import {
-  CheckCircle2,
-  Circle,
-  Eye,
-  EyeOff,
-  Lock,
-  Maximize2,
-  AlertOctagon,
-  X,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
+import cytoscape, { type Core, type NodeSingular } from 'cytoscape';
+import { X } from 'lucide-react';
+import { fitWhenShown, GraphTools } from '../components/GraphTools';
+import { Toggle } from '../components/Note';
 import type { CourseItem, HasseResponse } from './client';
-import { formatSkill, parityLabel, truncateLabel } from './formatters';
-import { hasseLayout } from './hasseLayout';
+import { formatSkill, groupLabel, parityLabel, truncateLabel } from './formatters';
+import { GRAPH_COLORS, GRAPH_FONT } from './graphTheme';
+import { hasseLayout, NODE_HEIGHT, NODE_WIDTH } from './hasseLayout';
 
 interface HasseViewProps {
   courses: CourseItem[];
@@ -24,6 +16,20 @@ interface HasseViewProps {
   onTogglePassed: (code: string) => void;
   focusedCode?: string | null;
   focusedSeq?: number;
+}
+
+/** Làm nổi một môn cùng mọi môn trước và sau nó; môn rời thì để nguyên sơ đồ. */
+function highlight(cy: Core, node: NodeSingular) {
+  const preds = node.predecessors();
+  const succs = node.successors();
+  cy.batch(() => {
+    cy.elements().removeClass('faded hl-pre hl-post hl-self');
+    node.addClass('hl-self');
+    if (preds.empty() && succs.empty()) return;
+    cy.elements().not('.layer').not(node).not(preds).not(succs).addClass('faded');
+    preds.addClass('hl-pre');
+    succs.addClass('hl-post');
+  });
 }
 
 export function HasseView({
@@ -42,6 +48,9 @@ export function HasseView({
 
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [dimCompleted, setDimCompleted] = useState(false);
+  const [showLoose, setShowLoose] = useState(false);
+  const pendingFocus = useRef<string | null>(null);
+  const stopFit = useRef(() => {});
 
   const courseMap = useMemo(() => {
     const m = new Map<string, CourseItem>();
@@ -53,6 +62,15 @@ export function HasseView({
     () => courses.reduce((acc, c) => acc + c.prereqs.length, 0),
     [courses],
   );
+
+  const edges = useMemo(
+    () => hasse?.hasse_edges ?? courses.flatMap((c) => c.prereqs.map((p): [string, string] => [p, c.code])),
+    [courses, hasse?.hasse_edges],
+  );
+  const connected = useMemo(() => new Set(edges.flat()), [edges]);
+  const looseCount = courses.filter((c) => !connected.has(c.code)).length;
+  // Môn rời không có cạnh nào nên chỉ làm sơ đồ nhỏ lại; danh sách bên trái vẫn có đủ.
+  const hideLoose = !showLoose && looseCount < courses.length;
 
   const cycleEdgeSet = useMemo(() => {
     const set = new Set<string>();
@@ -91,15 +109,16 @@ export function HasseView({
     const cy = cyRef.current;
     if (!cy) return;
     const node = cy.getElementById(code);
-    if (!node || node.empty()) return;
+    if (node.empty()) {
+      // Môn rời đang ẩn: hiện ra, rồi tìm lại khi sơ đồ dựng xong.
+      pendingFocus.current = code;
+      setShowLoose(true);
+      return;
+    }
     setSelectedCode(code);
-    cy.elements().removeClass('faded hl-pre hl-post hl-self');
-    const preds = node.predecessors();
-    const succs = node.successors();
-    cy.elements().not(node).not(preds).not(succs).addClass('faded');
-    preds.addClass('hl-pre');
-    succs.addClass('hl-post');
-    node.addClass('hl-self');
+    highlight(cy, node);
+    cy.resize();
+    stopFit.current();
     cy.animate({
       center: { eles: node },
       zoom: Math.max(cy.zoom(), 0.95),
@@ -118,27 +137,26 @@ export function HasseView({
     const el = containerRef.current;
     if (!el) return;
 
-    const isDark = theme === 'dark';
-    const edgesToRender: Array<[string, string]> = hasse
-      ? hasse.hasse_edges
-      : courses.flatMap((c) => c.prereqs.map((p): [string, string] => [p, c.code]));
+    const color = GRAPH_COLORS[theme];
+    const shown = hideLoose ? courses.filter((c) => connected.has(c.code)) : courses;
     const positions = hasseLayout(
-      courses.map((c) => c.code),
+      shown.map((c) => c.code),
       (code) => hasse?.layers[code] ?? Math.max(0, (courseMap.get(code)?.recommended_term ?? 1) - 1),
-      edgesToRender,
+      edges,
+      Math.min(2.2, Math.max(0.6, el.clientWidth / Math.max(1, el.clientHeight))),
     );
 
-    const elements: cytoscape.ElementDefinition[] = courses.map((c) => ({
+    const elements: cytoscape.ElementDefinition[] = shown.map((c) => ({
       data: {
         id: c.code,
-        label: `${c.code} · ${c.credits} TC\n${truncateLabel(c.name, 18)}`,
+        label: truncateLabel(c.name, 30),
         status: cycleNodeSet.has(c.code) ? 'cycle' : (hasse?.status[c.code] ?? 'locked'),
         elective: c.elective_group ? 'yes' : 'no',
       },
       position: positions.get(c.code),
     }));
 
-    edgesToRender.forEach(([u, v], idx) => {
+    edges.forEach(([u, v], idx) => {
       if (!courseMap.has(u) || !courseMap.has(v)) return;
       const inCycle = cycleEdgeSet.has(`${u}->${v}`);
       elements.push({
@@ -151,10 +169,33 @@ export function HasseView({
       });
     });
 
+    // Tên tầng đứng trên các cột của tầng đó.
+    const columns = new Map<string, { layer: number; xs: number[] }>();
+    for (const c of shown) {
+      const layer = hasse?.layers[c.code] ?? 0;
+      const name = connected.has(c.code) ? `Tầng ${layer + 1}` : 'Không ràng buộc';
+      const column = columns.get(name) ?? { layer, xs: [] };
+      column.xs.push(positions.get(c.code)!.x);
+      columns.set(name, column);
+    }
+    const topY = Math.min(0, ...[...positions.values()].map((p) => p.y));
+    if (hasse && !cycle) {
+      for (const [name, { xs }] of columns) {
+        elements.push({
+          data: { id: `layer:${name}`, label: name },
+          classes: 'layer',
+          position: { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: topY - 38 },
+          selectable: false,
+          grabbable: false,
+        });
+      }
+    }
+
     const cy = cytoscape({
       container: el,
       elements,
-      layout: { name: 'preset', fit: true, padding: 36 },
+      autoungrabify: true,
+      layout: { name: 'preset', fit: false },
       minZoom: 0.22,
       maxZoom: 2.5,
       wheelSensitivity: 0.25,
@@ -163,143 +204,101 @@ export function HasseView({
           selector: 'node',
           style: {
             shape: 'round-rectangle',
-            width: 134,
-            height: 48,
+            'corner-radius': '4',
+            width: NODE_WIDTH,
+            height: NODE_HEIGHT,
             label: 'data(label)',
-            'text-wrap': 'wrap',
-            'text-max-width': '122px',
             'text-valign': 'center',
             'text-halign': 'center',
-            'font-family': '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-            'font-size': 10,
-            'font-weight': 600,
-            'line-height': 1.32,
-            'border-width': 1.8,
-            color: isDark ? '#edf1fc' : '#1a1a2e',
-            'transition-property': 'opacity, border-color, border-width, background-color',
-            'transition-duration': 140,
+            'font-family': GRAPH_FONT,
+            'font-size': 12.5,
+            'font-weight': 500,
+            'border-width': 1.5,
+            'background-color': color.paper,
+            'border-color': color.faint,
+            color: color.soft,
+            'transition-property': 'opacity, border-color, background-color',
+            'transition-duration': 120,
           },
         },
         {
           selector: 'node[status = "completed"]',
-          style: {
-            'background-color': isDark ? '#0f3d24' : '#dcfce7',
-            'border-color': isDark ? '#22c55e' : '#16a34a',
-            color: isDark ? '#bbf7d0' : '#14532d',
-          },
+          style: { 'background-color': color.done, 'border-color': color.done, color: color.onDone },
         },
         {
           selector: 'node[status = "eligible"]',
-          style: {
-            'background-color': isDark ? '#172554' : '#dbeafe',
-            'border-color': isDark ? '#60a5fa' : '#2563eb',
-            color: isDark ? '#dbeafe' : '#1e3a8a',
-          },
-        },
-        {
-          selector: 'node[status = "locked"]',
-          style: {
-            'background-color': isDark ? '#162036' : '#ffffff',
-            'border-color': isDark ? '#334155' : '#cbd5e1',
-            color: isDark ? '#94a3b8' : '#475569',
-          },
-        },
-        {
-          selector: 'node[status = "cycle"]',
-          style: {
-            'background-color': isDark ? '#7f1d1d' : '#fee2e2',
-            'border-color': '#ef4444',
-            color: isDark ? '#fecaca' : '#991b1b',
-            'border-width': 2.8,
-          },
+          style: { 'border-color': color.open, color: color.ink },
         },
         {
           selector: 'node[elective = "yes"]',
+          style: { 'border-style': 'dashed' },
+        },
+        {
+          selector: 'node[status = "cycle"]',
+          style: { 'background-color': color.redTint, 'border-color': color.red, color: color.ink, 'border-width': 2.5 },
+        },
+        {
+          selector: 'node.layer',
           style: {
-            'border-style': 'dashed',
+            width: 1,
+            height: 1,
+            'background-opacity': 0,
+            'border-width': 0,
+            'font-size': 14,
+            'font-weight': 700,
+            color: color.ink,
+            events: 'no',
           },
         },
         {
           selector: 'edge',
           style: {
-            width: 1.5,
-            'curve-style': 'bezier',
+            width: 1.3,
+            // Sơ đồ có chu trình thì cạnh có thể đi ngược, nên để Cytoscape tự chọn đầu cạnh.
+            ...(cycle
+              ? { 'curve-style': 'bezier' as const }
+              : { 'curve-style': 'straight' as const, 'source-endpoint': '50% 0', 'target-endpoint': '-50% 0' }),
             'target-arrow-shape': 'triangle',
-            'arrow-scale': 0.8,
-            'line-color': isDark ? '#3f4f6b' : '#94a3b8',
-            'target-arrow-color': isDark ? '#3f4f6b' : '#94a3b8',
-            opacity: 0.78,
-            'transition-property': 'opacity, line-color, target-arrow-color, width',
-            'transition-duration': 140,
+            'arrow-scale': 0.75,
+            'line-color': color.line,
+            'target-arrow-color': color.line,
+            'transition-property': 'opacity, line-color, target-arrow-color',
+            'transition-duration': 120,
           },
         },
         {
           selector: 'edge[edgeKind = "cycle"]',
-          style: {
-            width: 2.8,
-            'line-color': '#ef4444',
-            'target-arrow-color': '#ef4444',
-            opacity: 1,
-          },
+          style: { width: 2.8, 'line-color': color.red, 'target-arrow-color': color.red },
         },
-        {
-          selector: '.dim-done',
-          style: {
-            opacity: 0.24,
-          },
-        },
-        {
-          selector: '.faded',
-          style: {
-            opacity: 0.16,
-          },
-        },
+        { selector: '.dim-done', style: { opacity: 0.22 } },
+        { selector: '.faded', style: { opacity: 0.2 } },
         {
           selector: 'node.hl-pre',
-          style: {
-            'border-color': isDark ? '#fbbf24' : '#d97706',
-            'border-width': 2.4,
-            opacity: 1,
-          },
+          style: { 'background-color': color.preTint, 'border-color': color.pre, 'border-width': 2, color: color.ink, opacity: 1 },
         },
         {
           selector: 'edge.hl-pre',
-          style: {
-            'line-color': isDark ? '#fbbf24' : '#d97706',
-            'target-arrow-color': isDark ? '#fbbf24' : '#d97706',
-            width: 2.4,
-            opacity: 1,
-            'z-index': 10,
-          },
+          style: { 'line-color': color.pre, 'target-arrow-color': color.pre, width: 2.2, opacity: 1, 'z-index': 10 },
         },
         {
           selector: 'node.hl-post',
-          style: {
-            'border-color': isDark ? '#a398ff' : '#6557d9',
-            'border-width': 2.4,
-            opacity: 1,
-          },
+          style: { 'background-color': color.postTint, 'border-color': color.post, 'border-width': 2, color: color.ink, opacity: 1 },
         },
         {
           selector: 'edge.hl-post',
-          style: {
-            'line-color': isDark ? '#a398ff' : '#6557d9',
-            'target-arrow-color': isDark ? '#a398ff' : '#6557d9',
-            width: 2.4,
-            opacity: 1,
-            'z-index': 10,
-          },
+          style: { 'line-color': color.post, 'target-arrow-color': color.post, width: 2.2, opacity: 1, 'z-index': 10 },
         },
         {
           selector: 'node.hl-self',
-          style: {
-            'border-width': 3.2,
-            'border-color': isDark ? '#c4b5fd' : '#4f46e5',
-            opacity: 1,
-            'z-index': 20,
-          },
+          style: { 'border-width': 3.5, 'border-color': color.ink, 'border-style': 'solid', opacity: 1, 'z-index': 20 },
         },
       ],
+    });
+    stopFit.current = fitWhenShown(cy, el);
+    // Canvas không tự vẽ lại khi phông chữ tải xong.
+    let disposed = false;
+    void document.fonts?.load(`500 12px ${GRAPH_FONT}`, 'Tiếng Việt').then(() => {
+      if (!disposed) cy.style().update();
     });
 
     const clearHighlight = () => {
@@ -323,17 +322,8 @@ export function HasseView({
 
     cy.on('mouseover', 'node', (evt) => {
       el.style.cursor = 'pointer';
-      const node = evt.target;
-      setSelectedCode(String(node.id()));
-      const preds = node.predecessors();
-      const succs = node.successors();
-      cy.batch(() => {
-        clearHighlight();
-        cy.elements().not(node).not(preds).not(succs).addClass('faded');
-        preds.addClass('hl-pre');
-        succs.addClass('hl-post');
-        node.addClass('hl-self');
-      });
+      setSelectedCode(String(evt.target.id()));
+      highlight(cy, evt.target);
     });
 
     cy.on('mouseout', 'node', () => {
@@ -342,20 +332,26 @@ export function HasseView({
     });
 
     cyRef.current = cy;
+    if (pendingFocus.current) {
+      focusNode(pendingFocus.current);
+      pendingFocus.current = null;
+    }
     return () => {
+      disposed = true;
+      stopFit.current();
       cy.destroy();
       cyRef.current = null;
     };
     // Intentionally rebuild Cytoscape only on topology or theme changes to preserve pan/zoom on status clicks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topologyKey, theme]);
+  }, [topologyKey, theme, hideLoose]);
 
   // Patch node completed/eligible/locked states and dimCompleted in-place without resetting pan & zoom.
   useEffect(() => {
     const cy = cyRef.current;
     if (!cy) return;
     cy.batch(() => {
-      cy.nodes().forEach((node) => {
+      cy.nodes().not('.layer').forEach((node) => {
         const id = String(node.id());
         const nextStatus = cycleNodeSet.has(id) ? 'cycle' : (hasse?.status[id] ?? 'locked');
         if (node.data('status') !== nextStatus) {
@@ -380,240 +376,109 @@ export function HasseView({
 
   const layerCount = hasse ? Math.max(0, ...Object.values(hasse.layers)) + 1 : 0;
 
+  const removedCount = hasse ? rawPrereqCount - hasse.hasse_edges.length : 0;
+  const courseButton = (code: string, known: boolean) => (
+    <button
+      key={code}
+      type="button"
+      onClick={() => focusNode(code)}
+      disabled={!known}
+      title={courseMap.get(code)?.name}
+      className="link code text-[var(--ink)]"
+    >
+      {code}
+      {hasse?.status[code] === 'completed' && ' (đã học)'}
+    </button>
+  );
+
   return (
-    <div className="flex flex-col h-full min-h-0 relative">
-      {/* Top toolbar */}
-      <div className="px-3.5 py-2.5 border-b border-[var(--border)] bg-[var(--bg-panel)] flex items-center justify-between gap-2 flex-wrap shrink-0">
-        <div className="flex items-center gap-2.5 text-xs flex-wrap">
-          <span className="font-semibold text-[var(--text-primary)] text-[13px]">
-            Biểu đồ tiên quyết (Hasse)
-          </span>
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2 border-b border-[var(--rule)]">
+        <h2 className="title">
+          Sơ đồ Hasse{' '}
           {hasse && (
-            <span className="cp-num inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--cp-accent-soft)] text-[var(--accent)]">
-              {hasse.hasse_edges.length}/{rawPrereqCount} cạnh · {layerCount} tầng
+            <span className="small muted font-normal num">
+              {hasse.hasse_edges.length} quan hệ tiên quyết, {layerCount} tầng
+              {removedCount > 0 && `, đã lược ${removedCount} quan hệ bắc cầu`}
             </span>
           )}
-        </div>
-
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-2.5 text-[11px] text-[var(--text-secondary)]">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> Đã học
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-blue-500 inline-block" /> Đủ ĐK
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm border border-slate-400 bg-slate-200 dark:bg-slate-700 inline-block" /> Khóa
-            </span>
-            <span className="hidden xl:inline-flex items-center gap-1.5">
-              <span className="w-3 h-2.5 rounded-sm border border-dashed border-slate-400 inline-block" /> Tự chọn
-            </span>
-          </div>
-
-          <button
-            type="button"
-            aria-pressed={dimCompleted}
-            onClick={() => setDimCompleted((v) => !v)}
-            className="cp-btn-secondary h-7 px-2.5 text-[11px]"
-            title="Làm mờ các môn đã hoàn thành để tập trung vào môn còn lại"
-          >
-            {dimCompleted ? <Eye size={13} /> : <EyeOff size={13} />}
-            <span>{dimCompleted ? 'Hiện rõ đã học' : 'Làm mờ đã học'}</span>
-          </button>
+        </h2>
+        <div className="legend">
+          <span><i className="key key-done" /> Đã học</span>
+          <span><i className="key key-open" /> Học được</span>
+          <span><i className="key" /> Còn khóa</span>
+          <span><i className="key key-elective" /> Tự chọn</span>
+          {looseCount > 0 && looseCount < courses.length && (
+            <Toggle pressed={showLoose} onToggle={() => setShowLoose((v) => !v)}>
+              Cả {looseCount} môn không ràng buộc
+            </Toggle>
+          )}
+          <Toggle pressed={dimCompleted} onToggle={() => setDimCompleted((v) => !v)}>Làm mờ môn đã học</Toggle>
         </div>
       </div>
 
-      {/* Graph Canvas */}
-      <div className="relative flex-1 min-h-[380px] w-full overflow-hidden">
-        <div ref={containerRef} className="cp-canvas h-full w-full" />
-
-        {/* Subtle interactive hint when inspector is closed */}
-        {!selectedCourse && (
-          <div className="pointer-events-none absolute left-3 bottom-3 cp-float-bar rounded-full px-3 py-1.5 text-[11px] text-[var(--text-secondary)] hidden sm:flex items-center gap-2">
-            <span>Di chuột lên môn để xem chuỗi tiên quyết</span>
-            <span className="opacity-40">·</span>
-            <span>Bấm để đánh dấu đã học</span>
-          </div>
-        )}
-
-        {/* Floating Zoom Controls */}
-        <div className="absolute right-3 bottom-3 cp-float-bar rounded-xl p-1 flex items-center gap-0.5 z-10">
-          <button
-            type="button"
-            className="w-7 h-7 rounded-lg grid place-items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
-            onClick={() => cyRef.current?.zoom({ level: cyRef.current.zoom() * 1.22, renderedPosition: { x: (containerRef.current?.clientWidth ?? 0) / 2, y: (containerRef.current?.clientHeight ?? 0) / 2 } })}
-            title="Phóng to"
-            aria-label="Phóng to"
-          >
-            <ZoomIn size={14} />
-          </button>
-          <button
-            type="button"
-            className="w-7 h-7 rounded-lg grid place-items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
-            onClick={() => cyRef.current?.zoom({ level: cyRef.current.zoom() * 0.82, renderedPosition: { x: (containerRef.current?.clientWidth ?? 0) / 2, y: (containerRef.current?.clientHeight ?? 0) / 2 } })}
-            title="Thu nhỏ"
-            aria-label="Thu nhỏ"
-          >
-            <ZoomOut size={14} />
-          </button>
-          <span className="w-px h-4 bg-[var(--border)] mx-0.5" aria-hidden="true" />
-          <button
-            type="button"
-            className="h-7 px-2 rounded-lg inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
-            onClick={() => {
-              cyRef.current?.elements().removeClass('faded hl-pre hl-post hl-self');
-              cyRef.current?.animate({ fit: { eles: cyRef.current.elements(), padding: 36 }, duration: 220 });
-            }}
-            title="Vừa khung nhìn"
-          >
-            <Maximize2 size={12} />
-            <span>Vừa khung</span>
-          </button>
-        </div>
+      <div className="relative flex-1 min-h-0 overflow-hidden">
+        <div ref={containerRef} className="sheet h-full w-full" />
+        <GraphTools cyRef={cyRef} onReset={() => cyRef.current?.elements().removeClass('faded hl-pre hl-post hl-self')} />
       </div>
 
-      {/* Course Inspector Dock */}
-      {selectedCourse && (
-        <div className="cp-slide-up border-t border-[var(--border)] bg-[var(--bg-panel)] px-4 py-3 text-xs shrink-0">
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div className="min-w-0 flex-1 flex flex-col gap-1.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                {selectedStatus === 'completed' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                    <CheckCircle2 size={11} /> Đã học
-                  </span>
-                )}
-                {selectedStatus === 'eligible' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
-                    <Circle size={11} /> Đủ điều kiện
-                  </span>
-                )}
-                {selectedStatus === 'locked' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[var(--bg-secondary)] text-[var(--text-secondary)] border border-[var(--border)]">
-                    <Lock size={11} /> Chưa đủ điều kiện
-                  </span>
-                )}
-                {selectedStatus === 'cycle' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/35">
-                    <AlertOctagon size={11} /> Nằm trong chu trình
-                  </span>
-                )}
-                <span className="font-mono font-bold text-[var(--accent)]">{selectedCourse.code}</span>
-                <span className="font-semibold text-[var(--text-primary)]">{selectedCourse.name}</span>
-                <span className="cp-num text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-secondary)] text-[var(--text-secondary)]">
-                  {selectedCourse.credits} TC
-                </span>
-                {selectedCourse.recommended_term != null && (
-                  <span className="cp-num text-[11px] text-[var(--text-secondary)]">
-                    · Gợi ý HK {selectedCourse.recommended_term}
-                  </span>
-                )}
-                <span className="text-[11px] text-[var(--text-secondary)]">
-                  · {parityLabel(selectedCourse.parity)}
-                </span>
-                {selectedCourse.elective_group && (
-                  <span className="text-[10.5px] px-1.5 py-0.5 rounded border border-dashed border-[var(--cp-accent-border)] text-[var(--accent)] bg-[var(--cp-accent-soft)]">
-                    Tự chọn: {selectedCourse.elective_group}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-x-4 gap-y-1.5 flex-wrap text-[11.5px]">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[var(--text-secondary)] font-medium">Tiên quyết:</span>
-                  {selectedCourse.prereqs.length === 0 ? (
-                    <span className="text-[var(--text-secondary)]">Không có</span>
-                  ) : (
-                    selectedCourse.prereqs.map((p) => {
-                      const done = hasse?.status[p] === 'completed';
-                      return (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => focusNode(p)}
-                          title={`Xem ${p} trên biểu đồ${done ? ' (đã học)' : ''}`}
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[10.5px] border transition-colors ${
-                            done
-                              ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-amber-500/10 border-amber-500/35 text-amber-800 dark:text-amber-300 hover:border-amber-500'
-                          }`}
-                        >
-                          {done && <CheckCircle2 size={10} />}
-                          {p}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-
-                {selectedCourse.coreqs.length > 0 && (
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[var(--text-secondary)] font-medium">Song hành:</span>
-                    {selectedCourse.coreqs.map((q) => (
-                      <button
-                        key={q}
-                        type="button"
-                        onClick={() => focusNode(q)}
-                        className="px-1.5 py-0.5 rounded font-mono text-[10.5px] border border-[var(--border)] bg-[var(--bg-secondary)] hover:border-[var(--accent)]"
-                      >
-                        {q}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {selectedCourse.skills.length > 0 && (
-                  <div className="flex items-center gap-1 flex-wrap">
-                    <span className="text-[var(--text-secondary)] font-medium">Kỹ năng:</span>
-                    {selectedCourse.skills.slice(0, 5).map((sk) => (
-                      <span
-                        key={sk}
-                        className="px-1.5 py-0.5 rounded text-[10.5px] bg-[var(--bg-secondary)] text-[var(--text-secondary)]"
-                      >
-                        {formatSkill(sk)}
-                      </span>
-                    ))}
-                    {selectedCourse.skills.length > 5 && (
-                      <span className="text-[10.5px] text-[var(--text-secondary)]">
-                        +{selectedCourse.skills.length - 5}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
+      {/* Chiều cao cố định, để sơ đồ không bị xô khi rê qua các môn. */}
+      <div className="shrink-0 min-h-[88px] px-4 py-3 border-t border-[var(--rule)] flex items-center gap-4">
+        {!selectedCourse ? (
+          <p className="legend">
+            <span className="max-lg:hidden">
+              Rê chuột vào một môn để thấy <i className="key key-pre" /> môn phải học trước và{' '}
+              <i className="key key-post" /> môn nó mở ra.
+            </span>
+            {!cycle && <span>Bấm vào môn để đánh dấu đã học.</span>}
+          </p>
+        ) : (
+          <>
+            <div className="flex-1 min-w-0">
+              <p className="flex flex-wrap items-baseline gap-x-3">
+                <span className="title">{selectedCourse.name}</span>
+                <span className="code">{selectedCourse.code}</span>
+                {selectedStatus === 'cycle' && <span className="small text-[var(--red)] font-semibold">Nằm trong chu trình</span>}
+              </p>
+              <p className="small muted">
+                {[
+                  `${selectedCourse.credits} tín chỉ`,
+                  parityLabel(selectedCourse.parity).toLowerCase(),
+                  selectedCourse.recommended_term != null && `kế hoạch chuẩn xếp ở kỳ ${selectedCourse.recommended_term}`,
+                  selectedCourse.elective_group && `tự chọn ${groupLabel(selectedCourse.elective_group)}`,
+                  selectedCourse.skills.length > 0 && `kỹ năng: ${selectedCourse.skills.slice(0, 4).map(formatSkill).join(', ')}`,
+                ].filter(Boolean).join('; ')}
+              </p>
+              <p className="small flex flex-wrap gap-x-3">
+                <span className="muted">{selectedCourse.prereqs.length > 0 ? 'Phải học trước:' : 'Không cần học trước môn nào'}</span>
+                {selectedCourse.prereqs.map((p) => courseButton(p, courseMap.has(p)))}
+                {selectedCourse.coreqs.length > 0 && <span className="muted">Song hành:</span>}
+                {selectedCourse.coreqs.map((q) => courseButton(q, courseMap.has(q)))}
+              </p>
             </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {!cycle && (
-                <button
-                  type="button"
-                  onClick={() => onTogglePassed(selectedCourse.code)}
-                  className={
-                    selectedStatus === 'completed'
-                      ? 'cp-btn-secondary h-8 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 bg-emerald-500/10'
-                      : 'cp-btn-primary h-8'
-                  }
-                >
-                  <CheckCircle2 size={14} />
-                  <span>{selectedStatus === 'completed' ? 'Bỏ đánh dấu đã học' : 'Đánh dấu đã học'}</span>
-                </button>
-              )}
+            {!cycle && (
               <button
                 type="button"
-                onClick={() => {
-                  cyRef.current?.elements().removeClass('faded hl-pre hl-post hl-self');
-                  setSelectedCode(null);
-                }}
-                className="cp-btn-secondary w-8 h-8 p-0"
-                aria-label="Đóng chi tiết học phần"
+                onClick={() => onTogglePassed(selectedCourse.code)}
+                className={`btn max-sm:hidden ${selectedStatus === 'completed' ? '' : 'btn-main'}`}
               >
-                <X size={14} />
+                {selectedStatus === 'completed' ? 'Bỏ đánh dấu' : 'Đánh dấu đã học'}
               </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                cyRef.current?.elements().removeClass('faded hl-pre hl-post hl-self');
+                setSelectedCode(null);
+              }}
+              className="icon-btn"
+              aria-label="Đóng chi tiết học phần"
+            >
+              <X size={17} />
+            </button>
+          </>
+        )}
+      </div>
+    </>
   );
 }
