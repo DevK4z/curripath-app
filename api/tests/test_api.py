@@ -363,3 +363,72 @@ def test_uncertainty_rejects_bad_input(client: TestClient) -> None:
     cycle = {"custom_csv": "code,name,credits,prereqs\nA,Môn A,3,B\nB,Môn B,3,A\n"}
     assert client.post(url, json=cycle).status_code == 422
     assert client.post("/api/v1/curricula/nope/uncertainty", json={}).status_code == 404
+
+
+def test_pareto_frontier_endpoint_and_errors(client: TestClient) -> None:
+    url = "/api/v1/curricula/vju_cse/pareto"
+    body = {
+        "max_courses": 7,
+        "max_credits": 22,
+        "start_term_parity": "odd",
+        "use_parity": True,
+        "use_coreqs": True,
+        "preferences": {"CSE3034": 5, "AET2014": 3},
+        "balance_metric": "std",
+        "extra_terms": 3,
+    }
+    res = client.post(url, json=body)
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data["balance_metric"] == "std"
+    assert data["candidates_evaluated"] >= len(data["frontier"]) >= 1
+    assert data["warning"] is None
+    for pt in data["frontier"]:
+        assert pt["total_semesters"] == len(pt["semesters"])
+        assert pt["total_semesters"] == len(pt["per_term_credits"])
+        assert pt["total_scheduled_credits"] == sum(pt["per_term_credits"])
+        assert pt["credit_imbalance"] == pytest.approx(pt["credit_std"])
+
+    # Range balance metric
+    rng = client.post(url, json={**body, "balance_metric": "range"})
+    assert rng.status_code == 200
+    assert rng.json()["balance_metric"] == "range"
+    for pt in rng.json()["frontier"]:
+        assert pt["credit_imbalance"] == pt["credit_range"]
+
+    # Non-dominance check across returned API frontier
+    frontier = data["frontier"]
+    for i, a in enumerate(frontier):
+        for j, b in enumerate(frontier):
+            if i == j:
+                continue
+            no_worse = (
+                a["total_semesters"] <= b["total_semesters"]
+                and a["credit_imbalance"] <= b["credit_imbalance"]
+                and a["preference_score"] >= b["preference_score"]
+            )
+            strict = (
+                a["total_semesters"] < b["total_semesters"]
+                or a["credit_imbalance"] < b["credit_imbalance"]
+                or a["preference_score"] > b["preference_score"]
+            )
+            assert not (no_worse and strict)
+
+    # Custom curriculum works cleanly
+    custom = client.post(
+        "/api/v1/curricula/custom/pareto",
+        json={
+            "custom_csv": "code,name,credits,prereqs\nA,Môn A,4,\nB,Môn B,2,A\nC,Môn C,3,\n",
+            "max_courses": 2,
+            "max_credits": 6,
+            "preferences": {"C": 5},
+        },
+    )
+    assert custom.status_code == 200
+    assert len(custom.json()["frontier"]) >= 1
+
+    # Invalid inputs -> 422 / 404
+    assert client.post(url, json={"preferences": {"NONEXISTENT": 2}}).status_code == 422
+    cycle = {"custom_csv": "code,name,credits,prereqs\nA,Môn A,3,B\nB,Môn B,3,A\n"}
+    assert client.post("/api/v1/curricula/custom/pareto", json=cycle).status_code == 422
+    assert client.post("/api/v1/curricula/nope/pareto", json={}).status_code == 404

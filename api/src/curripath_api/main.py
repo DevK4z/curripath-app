@@ -19,6 +19,7 @@ from curripath_core import (
     ScheduleResult,
     analyze_failure_impact,
     compute_hasse_layers,
+    compute_pareto_frontier,
     curriculum_to_csv,
     find_mixed_cycle,
     load_curriculum_csv,
@@ -54,6 +55,9 @@ from .schemas import (
     ImpactRequest,
     ImpactResponse,
     OfficialComparisonOut,
+    ParetoPointOut,
+    ParetoRequest,
+    ParetoResponse,
     PdfExportRequest,
     PlanCreateRequest,
     PlanExtra,
@@ -709,6 +713,59 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
             runs=sim.runs,
             seed=sim.seed,
             runtime_ms=round(sim.runtime_ms + (exact.runtime_ms if exact else 0.0), 3),
+        )
+
+    # --- Extension 2: Multi-Objective Pareto Frontier Scheduling ---
+    @app.post("/api/v1/curricula/{curriculum_id}/pareto", response_model=ParetoResponse)
+    def run_pareto(curriculum_id: str, body: ParetoRequest) -> ParetoResponse:
+        cur = _resolve_curriculum(
+            db, curriculum_id, body.custom_csv, body.custom_name, body.custom_institution
+        )
+        constraints = ScheduleConstraints(
+            max_courses=body.max_courses,
+            max_credits=body.max_credits,
+            start_term_parity=body.start_term_parity,
+            forced_courses=frozenset(body.forced_courses),
+            use_parity=body.use_parity,
+            use_coreqs=body.use_coreqs,
+        )
+        try:
+            res = compute_pareto_frontier(
+                cur,
+                constraints,
+                passed=set(body.passed),
+                preferences=body.preferences,
+                balance_metric=body.balance_metric,
+                extra_terms=body.extra_terms,
+                max_frontier=body.max_frontier,
+                seed=body.seed,
+                time_limit_s=body.time_limit_s,
+            )
+        except (CycleError, ValueError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"message": str(exc)},
+            ) from exc
+
+        return ParetoResponse(
+            frontier=[
+                ParetoPointOut(
+                    semesters=[list(sem) for sem in pt.semesters],
+                    total_semesters=pt.total_semesters,
+                    credit_imbalance=pt.credit_imbalance,
+                    credit_std=pt.credit_std,
+                    credit_range=pt.credit_range,
+                    preference_score=pt.preference_score,
+                    per_term_credits=list(pt.per_term_credits),
+                    total_scheduled_credits=sum(pt.per_term_credits),
+                    strategy=pt.strategy,
+                )
+                for pt in res.frontier
+            ],
+            candidates_evaluated=res.candidates_evaluated,
+            balance_metric=res.balance_metric,
+            runtime_ms=round(res.runtime_ms, 3),
+            warning=res.warning,
         )
 
     # --- F6: Personal Plans & Vietnamese PDF Export ---

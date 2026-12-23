@@ -259,6 +259,45 @@ class UncertaintyResponse(BaseModel):
     runtime_ms: float
 
 
+class ParetoRequest(BaseModel):
+    max_courses: int | None = Field(default=7, ge=1, le=30)
+    max_credits: int | None = Field(default=22, ge=1, le=60)
+    start_term_parity: Literal["odd", "even"] = "odd"
+    use_parity: bool = True
+    use_coreqs: bool = True
+    forced_courses: list[str] = Field(default_factory=list)
+    passed: list[str] = Field(default_factory=list)
+    preferences: dict[str, float] = Field(default_factory=dict)
+    balance_metric: Literal["std", "range"] = "std"
+    extra_terms: int = Field(default=3, ge=0, le=6)
+    max_frontier: int = Field(default=30, ge=1, le=100)
+    seed: int = 2026
+    time_limit_s: float = Field(default=3.0, ge=0.2, le=15.0)
+    custom_csv: str | None = None
+    custom_name: str = "CTĐT tải lên"
+    custom_institution: str = ""
+
+
+class ParetoPointOut(BaseModel):
+    semesters: list[list[str]]
+    total_semesters: int
+    credit_imbalance: float
+    credit_std: float
+    credit_range: int
+    preference_score: float
+    per_term_credits: list[int]
+    total_scheduled_credits: int
+    strategy: str
+
+
+class ParetoResponse(BaseModel):
+    frontier: list[ParetoPointOut]
+    candidates_evaluated: int
+    balance_metric: Literal["std", "range"]
+    runtime_ms: float
+    warning: str | None = None
+
+
 class PlanExtra(BaseModel):
     """What is needed to reopen a plan exactly: its settings, and the file it was made from."""
 
