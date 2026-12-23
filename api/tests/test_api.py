@@ -428,17 +428,48 @@ def test_rank_all_failure_impacts_endpoint(client: TestClient) -> None:
     )
     assert response.status_code == 200, response.text
     data = response.json()
-    assert data["total_courses"] > 0
+    assert data["total_courses"] == sum(map(len, baseline_response.json()["semesters"]))
     assert len(data["items"]) == data["total_courses"]
-    assert data["delayed_courses"] <= data["total_courses"]
-    assert data["max_delay"] >= 0
+    assert data["delayed_courses"] == sum(i["delay_semesters"] > 0 for i in data["items"])
+    assert data["max_delay"] == max(i["delay_semesters"] for i in data["items"])
     assert data["items"] == sorted(
         data["items"],
         key=lambda item: (
-            -item["delay_semesters"],
-            -item["shifted_count"],
-            item["earliest_term"],
-            item["code"],
+            item["delay_semesters"], item["shifted_count"], item["earliest_term"], item["code"],
         ),
+        reverse=True,
     )
-    assert all(item["impact"]["failed_courses"] == [item["code"]] for item in data["items"])
+    for item in data["items"]:
+        impact = item["impact"]
+        assert impact["failed_courses"] == [item["code"]]
+        assert impact["fail_term"] == item["earliest_term"]
+        assert impact["new_schedule"]["algorithm"] == "list_heuristic"
+
+
+def test_rank_failure_risks_exact_with_substitution(client: TestClient) -> None:
+    path = "/api/v1/curricula/custom/impact/rank"
+    body = {
+        "custom_csv": (
+            "code,name,credits,parity,elective_group,elective_required\n"
+            "ODD,Odd,3,odd,G1,1\nEVEN,Even,3,even,G1,1\n"
+        ),
+        "baseline_semesters": [["ODD"]],
+        "algorithm": "branch_and_bound",
+        "time_limit_per_course_s": 5,
+    }
+    retake = client.post(path, json=body)
+    assert retake.status_code == 200, retake.text
+    assert retake.json()["max_delay"] == 2
+    swap = client.post(path, json={**body, "allow_elective_substitution": True})
+    assert swap.status_code == 200, swap.text
+    item, = swap.json()["items"]
+    assert item["delay_semesters"] == 1
+    assert item["shifted_count"] == 0
+    assert item["impact"]["new_schedule"]["algorithm"] == "branch_and_bound"
+    assert item["impact"]["new_schedule"]["semesters"] == [[], ["EVEN"]]
+
+    for invalid in (
+        {"algorithm": "unknown"}, {"time_limit_per_course_s": 0},
+        {"time_limit_per_course_s": 6}, {"baseline_semesters": [["X"]]},
+    ):
+        assert client.post(path, json={**body, **invalid}).status_code == 422

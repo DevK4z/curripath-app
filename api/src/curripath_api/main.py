@@ -15,6 +15,7 @@ from curripath_core import (
     Curriculum,
     CurriculumValidationError,
     CycleError,
+    ImpactResult,
     ScheduleConstraints,
     ScheduleResult,
     analyze_failure_impact,
@@ -53,6 +54,7 @@ from .schemas import (
     HasseRequest,
     HasseResponse,
     HealthResponse,
+    ImpactOptions,
     ImpactRequest,
     ImpactResponse,
     FailureRiskItemOut,
@@ -250,6 +252,44 @@ def _build_schedule_response(cur: Curriculum, res: ScheduleResult) -> ScheduleRe
             per_term_credits=per_term_credits,
             total_scheduled_credits=sum(per_term_credits),
         ),
+    )
+
+
+def _impact_inputs(body: ImpactOptions) -> tuple[ScheduleResult, ScheduleConstraints]:
+    baseline = ScheduleResult(
+        status="feasible",
+        semesters=tuple(tuple(s) for s in body.baseline_semesters),
+        total_semesters=len(body.baseline_semesters),
+        lb=len(body.baseline_semesters),
+        ub=len(body.baseline_semesters),
+        gap=0.0,
+        runtime_ms=0.0,
+        algorithm="baseline",
+    )
+    constraints = ScheduleConstraints(
+        max_courses=body.max_courses,
+        max_credits=body.max_credits,
+        start_term_parity=body.start_term_parity,
+        forced_courses=frozenset(body.forced_courses),
+        use_parity=body.use_parity,
+        use_coreqs=body.use_coreqs,
+    )
+    return baseline, constraints
+
+
+def _impact_response(cur: Curriculum, imp: ImpactResult) -> ImpactResponse:
+    return ImpactResponse(
+        failed_courses=list(imp.failed_courses),
+        fail_term=imp.fail_term,
+        baseline_semesters=imp.baseline_semesters,
+        new_semesters=imp.new_semesters,
+        delay_semesters=imp.delay_semesters,
+        affected_courses=[
+            AffectedCourseOut(code=c, old_term=o, new_term=n)
+            for c, o, n in imp.affected_courses
+        ],
+        new_schedule=_build_schedule_response(cur, imp.new_schedule),
+        warning=imp.warning,
     )
 
 
@@ -657,24 +697,7 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
         cur = _resolve_curriculum(
             db, curriculum_id, body.custom_csv, body.custom_name, body.custom_institution
         )
-        baseline = ScheduleResult(
-            status="feasible",
-            semesters=tuple(tuple(s) for s in body.baseline_semesters),
-            total_semesters=len(body.baseline_semesters),
-            lb=len(body.baseline_semesters),
-            ub=len(body.baseline_semesters),
-            gap=0.0,
-            runtime_ms=0.0,
-            algorithm="baseline",
-        )
-        constraints = ScheduleConstraints(
-            max_courses=body.max_courses,
-            max_credits=body.max_credits,
-            start_term_parity=body.start_term_parity,
-            forced_courses=frozenset(body.forced_courses),
-            use_parity=body.use_parity,
-            use_coreqs=body.use_coreqs,
-        )
+        baseline, constraints = _impact_inputs(body)
         try:
             imp = analyze_failure_impact(
                 cur,
@@ -692,20 +715,7 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
                 detail={"message": str(exc)},
             ) from exc
 
-        return ImpactResponse(
-            failed_courses=list(imp.failed_courses),
-            fail_term=imp.fail_term,
-            baseline_semesters=imp.baseline_semesters,
-            new_semesters=imp.new_semesters,
-            delay_semesters=imp.delay_semesters,
-            affected_courses=[
-                AffectedCourseOut(code=c, old_term=o, new_term=n)
-                for c, o, n in imp.affected_courses
-            ],
-            new_schedule=_build_schedule_response(cur, imp.new_schedule),
-            warning=imp.warning,
-        )
-
+        return _impact_response(cur, imp)
 
     @app.post(
         "/api/v1/curricula/{curriculum_id}/impact/rank",
@@ -715,64 +725,33 @@ def create_app(db_path: Path | None = None, data_dir: Path | None = None) -> Fas
         cur = _resolve_curriculum(
             db, curriculum_id, body.custom_csv, body.custom_name, body.custom_institution
         )
-        constraints = ScheduleConstraints(
-            max_courses=body.max_courses,
-            max_credits=body.max_credits,
-            start_term_parity=body.start_term_parity,
-            forced_courses=frozenset(body.forced_courses),
-            use_parity=body.use_parity,
-            use_coreqs=body.use_coreqs,
-        )
-        baseline = ScheduleResult(
-            status="feasible",
-            semesters=tuple(tuple(semester) for semester in body.baseline_semesters),
-            total_semesters=len(body.baseline_semesters),
-            lb=len(body.baseline_semesters),
-            ub=len(body.baseline_semesters),
-            gap=0.0,
-            runtime_ms=0.0,
-            algorithm="baseline",
-        )
+        baseline, constraints = _impact_inputs(body)
         try:
             ranking = rank_failure_risks(
                 cur,
                 baseline,
                 constraints,
                 passed=set(body.passed),
-                algorithm="list_heuristic",
-                time_limit_s=min(body.time_limit_s, 1.0),
+                allow_elective_substitution=body.allow_elective_substitution,
+                algorithm=body.algorithm,
+                time_limit_per_course_s=body.time_limit_per_course_s,
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
-        items: list[FailureRiskItemOut] = []
-        for item in ranking.items:
-            imp = item.impact
-            items.append(
+        return FailureRiskRankingResponse(
+            total_courses=ranking.total_courses,
+            delayed_courses=ranking.delayed_courses,
+            max_delay=ranking.max_delay,
+            items=[
                 FailureRiskItemOut(
                     code=item.code,
                     delay_semesters=item.delay_semesters,
                     shifted_count=item.shifted_count,
                     earliest_term=item.earliest_term,
-                    impact=ImpactResponse(
-                        failed_courses=list(imp.failed_courses),
-                        fail_term=imp.fail_term,
-                        baseline_semesters=imp.baseline_semesters,
-                        new_semesters=imp.new_semesters,
-                        delay_semesters=imp.delay_semesters,
-                        affected_courses=[
-                            AffectedCourseOut(code=c, old_term=o, new_term=n)
-                            for c, o, n in imp.affected_courses
-                        ],
-                        new_schedule=_build_schedule_response(cur, imp.new_schedule),
-                        warning=imp.warning,
-                    ),
+                    impact=_impact_response(cur, item.impact),
                 )
-            )
-        return FailureRiskRankingResponse(
-            total_courses=ranking.total_courses,
-            delayed_courses=ranking.delayed_courses,
-            max_delay=ranking.max_delay,
-            items=items,
+                for item in ranking.items
+            ],
         )
 
     # --- Extension 1: Planning Under Uncertainty (MDP / Monte Carlo) ---

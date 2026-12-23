@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 
 class HealthResponse(BaseModel):
@@ -219,9 +219,8 @@ class ElectivesResponse(BaseModel):
     all_skills: list[str]
 
 
-class ImpactRequest(BaseModel):
+class ImpactOptions(BaseModel):
     baseline_semesters: list[list[str]]
-    failed_courses: list[str] = Field(min_length=1)
     max_courses: int | None = Field(default=7, ge=1, le=30)
     max_credits: int | None = Field(default=22, ge=1, le=60)
     start_term_parity: Literal["odd", "even"] = "odd"
@@ -230,11 +229,15 @@ class ImpactRequest(BaseModel):
     forced_courses: list[str] = Field(default_factory=list)
     passed: list[str] = Field(default_factory=list)
     allow_elective_substitution: bool = False
-    algorithm: Literal["branch_and_bound", "list_heuristic"] = "branch_and_bound"
-    time_limit_s: float = Field(default=5.0, ge=0.2, le=30.0)
     custom_csv: str | None = None
     custom_name: str = "CTĐT tải lên"
     custom_institution: str = ""
+
+
+class ImpactRequest(ImpactOptions):
+    failed_courses: list[str] = Field(min_length=1)
+    algorithm: Literal["branch_and_bound", "list_heuristic"] = "branch_and_bound"
+    time_limit_s: float = Field(default=5.0, ge=0.2, le=30.0)
 
 
 class AffectedCourseOut(BaseModel):
@@ -254,19 +257,12 @@ class ImpactResponse(BaseModel):
     warning: str | None = None
 
 
-class FailureRiskRankingRequest(BaseModel):
-    baseline_semesters: list[list[str]]
-    max_courses: int | None = Field(default=7, ge=1, le=30)
-    max_credits: int | None = Field(default=22, ge=1, le=60)
-    start_term_parity: Literal["odd", "even"] = "odd"
-    use_parity: bool = True
-    use_coreqs: bool = True
-    forced_courses: list[str] = Field(default_factory=list)
-    passed: list[str] = Field(default_factory=list)
-    time_limit_s: float = Field(default=1.0, ge=0.2, le=1.0)
-    custom_csv: str | None = None
-    custom_name: str = "CTĐT tải lên"
-    custom_institution: str = ""
+class FailureRiskRankingRequest(ImpactOptions):
+    algorithm: Literal["branch_and_bound", "list_heuristic"] = "list_heuristic"
+    time_limit_per_course_s: float = Field(
+        default=0.5, gt=0, le=5.0,
+        validation_alias=AliasChoices("time_limit_per_course_s", "time_limit_s"),
+    )
 
 
 class FailureRiskItemOut(BaseModel):
