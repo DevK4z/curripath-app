@@ -12,7 +12,7 @@
 
 [**Dùng thử**](https://devk4z.github.io/curripath-app/) · [Báo cáo (PDF)](submission/report/main.pdf) · [Chứng minh](docs/chung-minh.md) · [Báo lỗi](https://github.com/DevK4z/curripath-app/issues)
 
-<img src="submission/report/images/tab2-lap-lo-trinh.png" alt="Lộ trình 8 học kỳ của ngành Khoa học và Kỹ thuật máy tính, trạng thái tối ưu" width="860">
+<img src="docs/screenshots/lo-trinh.png" alt="Lộ trình 8 học kỳ của ngành Khoa học và Kỹ thuật máy tính, trạng thái tối ưu" width="860">
 
 </div>
 
@@ -32,16 +32,16 @@ CurriPath trả lời ba câu hỏi của sinh viên: còn ít nhất bao nhiêu
 
 <table>
   <tr>
-    <td width="50%"><img src="submission/report/images/tab1-hasse.png" alt="Sơ đồ Hasse của chương trình đào tạo"></td>
-    <td width="50%"><img src="submission/report/images/tab3-nghe-nghiep.png" alt="Gợi ý môn tự chọn theo kỹ năng"></td>
+    <td width="50%"><img src="docs/screenshots/hasse.png" alt="Sơ đồ Hasse của chương trình đào tạo"></td>
+    <td width="50%"><img src="docs/screenshots/nghe-nghiep.png" alt="Gợi ý môn tự chọn theo kỹ năng"></td>
   </tr>
   <tr>
     <td align="center">Sơ đồ tiên quyết</td>
     <td align="center">Gợi ý theo kỹ năng</td>
   </tr>
   <tr>
-    <td><img src="submission/report/images/tab2-pareto.png" alt="Biên Pareto giữa số học kỳ và độ lệch tín chỉ"></td>
-    <td><img src="submission/report/images/tab4-truot-mon.png" alt="Phân tích tác động khi trượt môn"></td>
+    <td><img src="docs/screenshots/pareto.png" alt="Biên Pareto giữa số học kỳ và độ lệch tín chỉ"></td>
+    <td><img src="docs/screenshots/truot-mon.png" alt="Phân tích tác động khi trượt môn"></td>
   </tr>
   <tr>
     <td align="center">Biên Pareto</td>
