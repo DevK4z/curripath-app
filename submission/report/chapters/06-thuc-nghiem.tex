@@ -18,32 +18,34 @@ Kiểm thử gồm bốn tầng: kiểm thử đơn vị cho từng hàm; kiểm
 \bottomrule
 \end{tabularx}
 \end{table}
-Ngoài ra có một kiểm thử tính chất cho T5: Hu bằng CP-SAT trên rừng in-tree và out-tree ngẫu nhiên (30 ví dụ). T2 (đường đi dài nhất) chỉ có kiểm thử đơn vị; chiều cận dưới của nó được máy kiểm bằng Lean.
+Ngoài ra có một kiểm thử tính chất cho T5: Hu bằng CP-SAT trên rừng in-tree và out-tree ngẫu nhiên (30 ví dụ). Với T2, \code{schedule_unbounded} phải cho đúng số đỉnh của đường đi dài nhất do NetworkX tính, và mỗi môn $v$ phải nằm đúng kỳ $\sigma(v)$ (150 ví dụ); chiều cận dưới của T2 còn được máy kiểm bằng Lean. Với định mức theo tín chỉ, tập các cách chọn sinh ra phải trùng tập các cách chọn tối tiểu tìm bằng duyệt mọi tập con (250 ví dụ). Với biên Pareto, mọi lịch phải hợp lệ, biên không có điểm bị trội, và không lịch nào đều hơn kết quả duyệt vét cạn (120 và 60 ví dụ).
 
 \begin{table}[H]\centering\small
-\caption{Kết quả lần chạy CI trên nhánh chính (commit edc9279, 23/12/2026)}\label{tab:ci}
+\caption{Kết quả kiểm thử của bản v1.1 (23/12/2026)}\label{tab:ci}
 \begin{tabular}{lr}
 \toprule
 Hạng mục & Kết quả\\\midrule
-Kiểm thử lõi & 125 đạt\\
-Kiểm thử tích hợp API & 12 đạt\\
-Kiểm thử giao diện & 15 đạt\\
-Độ phủ nhánh của \code{curripath_core} & 93\% (93,24\%; ngưỡng CI 85\%)\\
-\code{mypy --strict} (lõi, API) & không lỗi (10 và 7 tệp)\\
+Kiểm thử lõi & 149 đạt\\
+Kiểm thử tích hợp API & 14 đạt\\
+Kiểm thử giao diện (hàm; luồng) & 19 và 11 đạt\\
+Độ phủ nhánh của \code{curripath_core} & 94\% (94,23\%; ngưỡng CI 85\%)\\
+\code{mypy --strict} (lõi, API) & không lỗi (11 và 7 tệp)\\
 Lean 4 (T1, cận dưới T2) & \code{lake build} thành công, không \code{sorry}\\
 \bottomrule
 \end{tabular}
 \end{table}
 \begin{table}[H]\centering\small
 \caption{Độ phủ nhánh theo mô-đun (\%)}\label{tab:phu}
-\begin{tabular}{ccccccccc}
+\begin{tabular}{cccccccccc}
 \toprule
-electives & graph & ilp & impact & io & mdp & models & scheduling & transcript\\\midrule
-98 & 97 & 99 & 93 & 92 & 99 & 99 & 90 & 100\\
+electives & graph & ilp & impact & io & mdp & models & pareto & scheduling & transcript\\\midrule
+98 & 97 & 99 & 93 & 94 & 99 & 99 & 99 & 91 & 100\\
 \bottomrule
 \end{tabular}
 \end{table}
-\textbf{Kiểm thử đột biến.} Độ phủ chỉ cho biết dòng nào đã chạy, không cho biết kiểm thử có bắt được lỗi không. \code{mutmut} sửa nhỏ mã nguồn (đột biến) rồi chạy lại kiểm thử. Đo bằng \code{mutmut} 3.10 ngày 23/12/2026 trên ba mô-đun, kiểm thử phát hiện \textbf{1.178/1.298} đột biến (\textbf{90,8\%}, Bảng~\ref{tab:mutmut}). CI không đo lại số này; các mô-đun khác, kể cả \code{scheduling.py} và \code{mdp.py}, chưa được đo.
+\textbf{Kiểm thử giao diện.} 19 kiểm thử cho các hàm xử lý dữ liệu và 11 kiểm thử chạy cả ứng dụng React (Vitest, Testing Library, jsdom) qua bốn thẻ và đăng nhập nhanh, với câu trả lời ghi lại từ API thật. Một kiểm thử gõ lại lỗi đã gặp: xóa trống ô ``Tối đa môn'' rồi gõ 6 từng thành 16. Kiểm thử này không đạt trên mã cũ và đạt trên mã mới. jsdom không vẽ sơ đồ và không chạy Pyodide, nên hai phần đó mới được xem bằng trình duyệt.
+
+\textbf{Kiểm thử đột biến.} Độ phủ chỉ cho biết dòng nào đã chạy, không cho biết kiểm thử có bắt được lỗi không. \code{mutmut} sửa nhỏ mã nguồn (đột biến) rồi chạy lại kiểm thử. Đo bằng \code{mutmut} 3.10 ngày 23/12/2026 trên ba mô-đun, kiểm thử phát hiện \textbf{1.178/1.298} đột biến (\textbf{90,8\%}, Bảng~\ref{tab:mutmut}). CI không đo lại số này; các mô-đun khác, kể cả \code{scheduling.py}, \code{mdp.py} và \code{pareto.py}, chưa được đo.
 \begin{table}[H]\centering\small
 \caption{Kiểm thử đột biến; tỉ lệ phát hiện = (bị diệt + quá thời gian) / tổng}\label{tab:mutmut}
 \begin{tabular}{lrrrrr}
@@ -74,8 +76,9 @@ Trước khi bổ sung kiểm thử ca biên, \code{electives.py} và \code{ilp.
 \item[N1] Trên CTĐT thật, số kỳ tối thiểu là bao nhiêu, có chứng nhận được tối ưu không, và heuristic cách tối ưu bao xa?
 \item[N2] Trên đồ thị ngẫu nhiên, nhánh cận và hai heuristic đúng tối ưu bao nhiêu lần; cận $2-1/k$ có bị vượt không; phủ kỹ năng tham lam lệch bao nhiêu?
 \item[N3] Bao đóng và Hasse trên DAG 5.000 đỉnh, 25.000 cạnh mất bao lâu so với NetworkX và so với cài đặt trước tối ưu?
+\item[Pareto] San đều tín chỉ được bao nhiêu mà không thêm kỳ, và thêm kỳ có đáng không?
 \end{description}
-\textbf{Cấu hình máy:} macOS 15.8.3, arm64, 8 CPU, Python 3.15.2. \textbf{Hạt giống:} \code{20261212}. \textbf{Chỉ số:} số kỳ, $\LB$, $\UB$, $\gap$, tỉ lệ trên tối ưu, trung vị và khoảng tứ phân vị (IQR) của thời gian chạy. Kết quả gốc nằm trong \code{benchmarks/results/}; chạy lại bằng \code{./benchmarks/run_all.sh}. Thời gian chạy phụ thuộc máy; số kỳ và số đếm thì không đổi khi giữ hạt giống.
+\textbf{Cấu hình máy:} macOS 27.3, arm64, 11 CPU, Python 3.12.16. \textbf{Hạt giống:} \code{20261212}. \textbf{Chỉ số:} số kỳ, $\LB$, $\UB$, $\gap$, tỉ lệ trên tối ưu, trung vị và khoảng tứ phân vị (IQR) của thời gian chạy. Kết quả gốc nằm trong \code{benchmarks/results/}; chạy lại bằng \code{./benchmarks/run_all.sh}. Thời gian chạy phụ thuộc máy; số kỳ và số đếm thì không đổi khi giữ hạt giống.
 
 \section{Chuẩn siêu dữ liệu tối ưu (M4)}
 Mọi bộ giải trả về $\mathit{status}$, cận dưới $\LB$, cận trên $\UB$, khoảng cách tương đối, thời gian chạy, lý do dừng và số nút đã duyệt. Đây là các bài toán cực tiểu, nên $\LB\le\OPT\le\UB$ và
@@ -121,7 +124,7 @@ CTĐT & Kỳ chuẩn & $\infty$ & 6 môn / 18 TC & 7 môn / 22 TC & 8 môn / 24 
  symbolic x coords={BCSE,MJM,UET,HUST},xtick=data,enlarge x limits=0.18,
  nodes near coords,nodes near coords style={font=\scriptsize},legend style={font=\footnotesize,at={(0.5,1.02)},anchor=south,legend columns=4}]
 \addplot coordinates {(BCSE,8) (MJM,9) (UET,8) (HUST,8)};
-\addplot coordinates {(BCSE,10) (MJM,11) (UET,8) (HUST,9)};
+\addplot coordinates {(BCSE,9) (MJM,11) (UET,8) (HUST,9)};
 \addplot coordinates {(BCSE,8) (MJM,10) (UET,7) (HUST,8)};
 \addplot coordinates {(BCSE,7) (MJM,8) (UET,6) (HUST,7)};
 \legend{Chuẩn,6/18,7/22,8/24}
@@ -142,7 +145,8 @@ CTĐT & Môn/TC & $\LB$ & $\UB$ & $\gap$ & status & Đầy đủ & Tài liệu\\
 \textbf{Nhận xét.}
 \begin{itemize}
 \item Nhánh cận chứng nhận tối ưu ở cả 12 cấu hình đầy đủ, và 12 cấu hình chỉ dùng tài liệu cũng cho đúng các số kỳ đó. Kết luận về số kỳ không phụ thuộc vào phần dữ liệu dự án suy ra.
-\item Heuristic danh sách dài hơn tối ưu 1 kỳ ở một số cấu hình (MJM 6/18 và 8/24 với dữ liệu đầy đủ; thêm BCSE 7/22, 8/24 khi chỉ dùng tài liệu).
+\item Heuristic danh sách dài hơn tối ưu 1 kỳ ở ba cấu hình: BCSE 6/18, MJM 6/18 và MJM 8/24, ở cả hai chế độ dữ liệu.
+\item BCSE 6/18 cần 9 kỳ, không phải 10 như bản trước v1.1. Bản trước đếm khối tự chọn theo số môn nên buộc học 54 môn; đếm đúng theo tín chỉ thì 53 môn là đủ.
 \item Trần 6 môn / 18 TC làm BCSE, MJM, HUST vượt thời gian chuẩn; 8 môn / 24 TC cho phép rút ngắn. Đây là kết quả trên mô hình, chưa xét thời khóa biểu và quy chế tín chỉ tối đa của từng trường.
 \end{itemize}
 
@@ -194,7 +198,7 @@ $k$ & Heuristic & Đã thử & Tìm được / tối ưu & Tỉ lệ & $2-1/k$\\
 \caption{N2: trường hợp xấu tìm được so với cận lý thuyết}\label{fig:n2}
 \end{figure}
 
-\textbf{Thuật toán Hu} trên 200 rừng in-tree và out-tree: đúng tối ưu 200/200, trung vị 0,1172 ms.
+\textbf{Thuật toán Hu} trên 200 rừng in-tree và out-tree: đúng tối ưu 200/200, trung vị 0,0825 ms.
 
 \begin{table}[H]\centering\small
 \caption{Phủ kỹ năng có trọng số trên 200 bộ}\label{tab:n2wsc}
@@ -222,9 +226,9 @@ DAG 5.000 đỉnh, 25.000 cạnh; sơ đồ Hasse còn 19.312 cạnh, khớp 19.
 \begin{tabular}{lrrlr}
 \toprule
 Cài đặt & Trung vị (s) & Độ phân tán (s) & Số lần đo & So với bitset\\\midrule
-CurriPath bitset (\code{dag_reduction_bitset}) & 0,0257 & 0,0018 & 5 & 1,00$\times$\\
-Cơ sở: Python \code{set} (trước R8) & 0,6395 & – & 1 & 24,9$\times$ chậm hơn\\
-NetworkX (closure + reduction) & 12,5296 & 0,4669 & 3 & 488,4$\times$ chậm hơn\\
+CurriPath bitset (\code{dag_reduction_bitset}) & 0,0150 & 0,0038 & 5 & 1,00$\times$\\
+Cơ sở: Python \code{set} (trước R8) & 0,5425 & 0,3351 & 5 & 36,1$\times$ chậm hơn\\
+NetworkX (closure + reduction) & 6,6409 & 0,2907 & 3 & 441,6$\times$ chậm hơn\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -232,16 +236,33 @@ NetworkX (closure + reduction) & 12,5296 & 0,4669 & 3 & 488,4$\times$ chậm hơ
 \begin{tikzpicture}
 \begin{axis}[xbar,xmode=log,width=0.8\textwidth,height=4.4cm,xlabel={Giây (thang logarit)},xmin=0.01,xmax=100,
  symbolic y coords={NetworkX,Python set,Bitset},ytick=data,enlarge y limits=0.25,bar width=10pt,log origin=infty]
-\addplot coordinates {(12.5296,NetworkX) (0.6395,Python set) (0.0257,Bitset)};
+\addplot coordinates {(6.6409,NetworkX) (0.5425,Python set) (0.0150,Bitset)};
 \end{axis}
 \end{tikzpicture}
 \caption{N3: thời gian chạy}\label{fig:n3}
 \end{figure}
-Đạt cả hai ngưỡng của đề: dưới 60 giây, và nhanh hơn NetworkX ít nhất 10 lần. \emph{Lưu ý khi đọc:} với NetworkX chỉ đo 3 lần, ``độ phân tán'' 0,4669 là hiệu lớn nhất trừ nhỏ nhất; cài đặt \code{set} chỉ đo một lần. NetworkX dựng cả đồ thị bao đóng thành đối tượng, nên khoảng cách 488,4$\times$ phản ánh khác biệt biểu diễn dữ liệu nhiều hơn là khác biệt độ phức tạp.
+Đạt cả hai ngưỡng của đề: dưới 60 giây, và nhanh hơn NetworkX ít nhất 10 lần. \emph{Lưu ý khi đọc:} với NetworkX chỉ đo 3 lần, ``độ phân tán'' 0,2907 là hiệu lớn nhất trừ nhỏ nhất. Hai cài đặt kia đo 5 lần và ghi IQR; IQR của cài đặt \code{set} lớn (0,3351) vì hai trong năm lần đo mất trên 0,8 s. NetworkX dựng cả đồ thị bao đóng thành đối tượng, nên khoảng cách 441,6$\times$ phản ánh khác biệt biểu diễn dữ liệu nhiều hơn là khác biệt độ phức tạp.
+
+\section{Biên Pareto trên bốn CTĐT (hướng mở rộng 2)}
+\begin{table}[H]\centering\small
+\caption{Số kỳ và độ lệch chuẩn tín chỉ $(H;\sigma)$, dữ liệu đầy đủ}\label{tab:pareto}
+\resizebox{\textwidth}{!}{\begin{tabular}{llllll}
+\toprule
+CTĐT & Môn / TC & Lịch ngắn nhất & Biên Pareto & Bị trội & Giây\\\midrule
+\dong{pareto}
+\bottomrule
+\end{tabular}}
+\end{table}
+Không có dấu: $\sigma$ chạm cận của Mệnh đề~\ref{md:deu}. Dấu *: không chạm cận, nhưng CP-SAT chứng minh đó là giá trị nhỏ nhất. Mọi giá trị đều tính trên tập môn của lịch ngắn nhất.
+\begin{itemize}
+\item San đều mà không thêm kỳ đã giảm phần lớn độ lệch, ví dụ BCSE 7/22 từ 3,317 xuống 0.
+\item Thêm một kỳ giảm rõ ở hai cấu hình: MJM 8/24 từ 1,299 xuống 0,497, HUST 7/22 từ 1,323 xuống 0,314. Ở các dòng còn lại, mức giảm thêm nhỏ hơn 0,5 tín chỉ.
+\item Trên 200 bài ngẫu nhiên (8–14 môn), 196 bài đạt $\sigma$ nhỏ nhất theo CP-SAT; 4 bài còn lại vượt nhiều nhất 0,541. Tìm kiếm cục bộ vì vậy không phải lúc nào cũng tối ưu.
+\end{itemize}
 
 \section{Tối ưu hiệu năng (R8): trước và sau}
-\textbf{Điểm nghẽn.} \code{cProfile} cho thấy cài đặt cơ sở dùng \code{set} của Python tốn 0,696 s, gần như toàn bộ trong một hàm (\code{_naive_set_dag_reduction}): mỗi đỉnh phải hợp nhiều tập lớn, mỗi phần tử là một lần băm.
+\textbf{Điểm nghẽn.} \code{cProfile} cho thấy cài đặt cơ sở dùng \code{set} của Python tốn 0,498 s, gần như toàn bộ trong một hàm (\code{_naive_set_dag_reduction}): mỗi đỉnh phải hợp nhiều tập lớn, mỗi phần tử là một lần băm.
 
 \textbf{Thay đổi.} Biểu diễn mỗi tập hậu duệ bằng một số nguyên, hợp tập thành phép OR; duyệt theo thứ tự tô pô ngược (Thuật toán~\ref{alg:bitset}).
 
-\textbf{Kết quả.} Lần chạy dưới \code{cProfile} còn 0,037 s, trong đó thời gian riêng của \code{dag_reduction_bitset} là 0,023 s. Đo không kèm profiler: từ 0,6395 s xuống 0,0257 s, \textbf{nhanh hơn 24,9 lần}. (Con số 488,4 lần ở Bảng~\ref{tab:n3} là so với NetworkX, không phải hiệu quả trước/sau tối ưu.)
+\textbf{Kết quả.} Lần chạy dưới \code{cProfile} còn 0,021 s, trong đó thời gian riêng của \code{dag_reduction_bitset} là 0,012 s. Đo không kèm profiler, lấy trung vị 5 lần: từ 0,5425 s xuống 0,0150 s, \textbf{nhanh hơn 36,1 lần}. (Con số 441,6 lần ở Bảng~\ref{tab:n3} là so với NetworkX, không phải hiệu quả trước/sau tối ưu.)
