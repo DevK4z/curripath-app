@@ -185,6 +185,14 @@ export interface ImpactResponse {
   warning: string | null;
 }
 
+export type ImpactAlgorithm = 'branch_and_bound' | 'list_heuristic';
+
+export interface ImpactOptions extends Omit<ScheduleRequestPayload, 'algorithm' | 'time_limit_s'> {
+  baseline_semesters: string[][];
+  allow_elective_substitution?: boolean;
+  algorithm?: ImpactAlgorithm;
+}
+
 export interface FailureRiskItem {
   code: string;
   delay_semesters: number;
@@ -571,22 +579,7 @@ export class CurriPathApi {
 
   async impact(
     curriculumId: string,
-    payload: {
-      baseline_semesters: string[][];
-      failed_courses: string[];
-      max_courses: number | null;
-      max_credits: number | null;
-      start_term_parity: TermParity;
-      use_parity: boolean;
-      use_coreqs: boolean;
-      forced_courses: string[];
-      passed: string[];
-      allow_elective_substitution: boolean;
-      algorithm: 'branch_and_bound' | 'list_heuristic';
-      custom_csv?: string | null;
-      custom_name?: string;
-      custom_institution?: string;
-    },
+    payload: ImpactOptions & { failed_courses: string[]; time_limit_s?: number },
   ): Promise<ImpactResponse> {
     return this.requestJson(`/api/v1/curricula/${encodeURIComponent(curriculumId)}/impact`, {
       method: 'POST',
@@ -595,10 +588,9 @@ export class CurriPathApi {
     });
   }
 
-
   async rankFailureRisks(
     curriculumId: string,
-    payload: Omit<ScheduleRequestPayload, 'algorithm'> & { baseline_semesters: string[][] },
+    payload: ImpactOptions & { time_limit_per_course_s?: number },
   ): Promise<FailureRiskRankingResponse> {
     return this.requestJson(`/api/v1/curricula/${encodeURIComponent(curriculumId)}/impact/rank`, {
       method: 'POST',

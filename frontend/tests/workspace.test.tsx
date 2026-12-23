@@ -21,6 +21,7 @@ const { api, graph } = vi.hoisted(() => ({
     pareto: vi.fn(),
     electives: vi.fn(),
     impact: vi.fn(),
+    rankFailureRisks: vi.fn(),
     uncertainty: vi.fn(),
     exportPdf: vi.fn(),
     login: vi.fn(),
@@ -217,6 +218,44 @@ test('Gợi ý nghề nghiệp: chọn hướng, tìm tập môn, đưa sang l�
     'mini_a',
     expect.objectContaining({ forced_courses: ['MLEA1', 'NLPR1'] }),
   );
+});
+
+test('F5 quét theo tùy chọn và mở kết quả từ cả dòng mà không mô phỏng lại', async () => {
+  api.rankFailureRisks.mockResolvedValue({
+    total_courses: 1, delayed_courses: 1, max_delay: 1,
+    items: [{ code: 'ALGO1', earliest_term: 2, delay_semesters: 1, shifted_count: 2, impact: fixtures.impact }],
+  });
+  await openPlannerWithSchedule();
+  await openTab('Phân tích trượt môn');
+  const scan = button('Quét toàn bộ môn găng (F5)');
+  const swap = button('Đổi môn tự chọn thay thế');
+  await user.click(swap);
+  await user.click(scan);
+  expect(await screen.findByText('1/1 môn gây trễ · trễ tối đa 1 kỳ')).toBeTruthy();
+  expect(api.rankFailureRisks).toHaveBeenCalledWith('mini_a', expect.objectContaining({
+    baseline_semesters: fixtures.schedule.semesters, allow_elective_substitution: true,
+    algorithm: 'branch_and_bound', time_limit_per_course_s: 1,
+  }));
+  const table = screen.getByRole('table', { name: 'Bảng xếp hạng môn găng' });
+  expect(within(table).getByText('2')).toBeTruthy();
+  await user.click(within(table).getByText('HK 2'));
+  expect(await screen.findByText('+1 học kỳ')).toBeTruthy();
+  expect(swap.getAttribute('aria-pressed')).toBe('true');
+  const details = screen.getByRole('region', { name: 'Mô phỏng trượt ALGO1' });
+  await waitFor(() => expect(document.activeElement).toBe(details));
+  expect(api.impact).not.toHaveBeenCalled();
+
+  await user.selectOptions(screen.getByLabelText('Thuật toán xếp lại'), 'list_heuristic');
+  expect(table.isConnected).toBe(false);
+  expect(details.isConnected).toBe(false);
+  await user.click(scan);
+  expect(api.rankFailureRisks).toHaveBeenLastCalledWith('mini_a', expect.objectContaining({
+    algorithm: 'list_heuristic',
+  }));
+  button('Xem mô phỏng trượt ALGO1').focus();
+  await user.keyboard('{Enter}');
+  expect(await screen.findByText('+1 học kỳ')).toBeTruthy();
+  expect(api.impact).not.toHaveBeenCalled();
 });
 
 test('Phân tích trượt môn: tác động dây chuyền và mô phỏng MDP', async () => {

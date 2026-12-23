@@ -170,6 +170,9 @@ test('rankFailureRisks posts the planner constraints to the F5 endpoint', async 
     use_parity: true,
     use_coreqs: true,
     passed: ['A'],
+    allow_elective_substitution: true,
+    algorithm: 'branch_and_bound',
+    time_limit_per_course_s: 0.5,
   });
 
   assert.equal(calls[0].url, 'http://localhost:8000/api/v1/curricula/vju_cse/impact/rank');
@@ -181,6 +184,9 @@ test('rankFailureRisks posts the planner constraints to the F5 endpoint', async 
     use_parity: true,
     use_coreqs: true,
     passed: ['A'],
+    allow_elective_substitution: true,
+    algorithm: 'branch_and_bound',
+    time_limit_per_course_s: 0.5,
   });
   assert.equal(result.total_courses, 2);
   assert.equal(result.max_delay, 2);
