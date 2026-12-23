@@ -8,7 +8,7 @@ Một CTĐT là bộ $\mathcal C=(C,R,Q,\tc,\mathrm{par},\mathcal G,K)$, trong �
 \item $R\subseteq C\times C$ là quan hệ \emph{tiên quyết}: $(u,v)\in R$ nghĩa là phải học $u$ ở kỳ trước kỳ học $v$;
 \item $Q\subseteq C\times C$ là quan hệ \emph{song hành}: $(u,v)\in Q$ nghĩa là phải học $u$ trước hoặc cùng kỳ với $v$;
 \item $\mathrm{par}(c)\in\{\mathrm{any},\mathrm{odd},\mathrm{even}\}$ cho biết $c$ mở ở mọi kỳ, chỉ kỳ lẻ, hay chỉ kỳ chẵn;
-\item $\mathcal G=\{(G_j,m_j)\}_{j=1}^{q}$ là các nhóm tự chọn, $G_j\subseteq C$, $0\le m_j\le|G_j|$;
+\item $\mathcal G=\{(G_j,m_j)\}_{j=1}^{q}$ là các nhóm tự chọn, $G_j\subseteq C$, $0\le m_j\le|G_j|$; một nhóm có thể đặt định mức $R_j$ \emph{tín chỉ} thay cho $m_j$ môn;
 \item $K(c)\subseteq\mathcal K$ là tập kỹ năng môn $c$ cung cấp.
 \end{itemize}
 Người học cung cấp thêm tập môn đã hoàn thành $P\subseteq C$, tập môn muốn học bằng được $F\subseteq C$, giới hạn $k$ môn và $L$ tín chỉ mỗi kỳ, và tính chẵn/lẻ của kỳ đầu tiên.
@@ -26,7 +26,7 @@ Người học cung cấp thêm tập môn đã hoàn thành $P\subseteq C$, t�
 &|s^{-1}(t)|\le k,\quad \textstyle\sum_{c\in s^{-1}(t)}\tc(c)\le L, && t=1,\dots,T; \label{eq:gh}\\
 &\mathrm{par}(c)\in\{\mathrm{any},\mathrm{parity}(s(c))\}, && c\in S. \label{eq:cl}
 \end{align}
-Ngoài ra $S$ chứa mọi môn bắt buộc chưa học và mọi môn của $F\setminus P$. Các ràng buộc \eqref{eq:tq}, \eqref{eq:sh} ngầm đòi hỏi $u\in S$. Nếu môn đã học, môn trong $F$ hoặc môn tiên quyết bắt buộc đã làm nhóm $G_j$ vượt $m_j$ thì \eqref{eq:nhom} được nới: không chọn thêm môn nào của nhóm và hệ thống hiện cảnh báo.
+Ngoài ra $S$ chứa mọi môn bắt buộc chưa học và mọi môn của $F\setminus P$. Các ràng buộc \eqref{eq:tq}, \eqref{eq:sh} ngầm đòi hỏi $u\in S$. Với nhóm định mức theo tín chỉ, \eqref{eq:nhom} được thay bằng $\sum_{c\in(P\cup S)\cap G_j}\tc(c)\ge R_j$ và $S$ không chứa môn thừa (Mệnh đề~\ref{md:toitieu}). Nếu môn đã học, môn trong $F$ hoặc môn tiên quyết bắt buộc đã làm nhóm $G_j$ vượt định mức thì \eqref{eq:nhom} được nới: không chọn thêm môn nào của nhóm và hệ thống hiện cảnh báo.
 
 \subsection{Bài toán 2: phủ kỹ năng (F4)}
 Cho tập kỹ năng mục tiêu $K^*$. Đặt $K_{\mathrm{rem}}=K^*\setminus\bigcup_{c\in P}K(c)$ và gọi $K_{\mathrm{cov}}$ là phần của $K_{\mathrm{rem}}$ mà các môn tự chọn chưa học phủ được. Tìm tập môn tự chọn $X$ cực tiểu $\sum_{c\in X}\tc(c)$ sao cho $\bigcup_{c\in X}K(c)\supseteq K_{\mathrm{cov}}$. Kỹ năng thuộc $K_{\mathrm{rem}}\setminus K_{\mathrm{cov}}$ được báo riêng là không phủ được.
@@ -59,7 +59,7 @@ Sơ đồ môn học gọn & Rút gọn bắc cầu (Hasse) của $R$ & \code{da
 Lộ trình học & Ánh xạ $s:S\to\{1,\dots,T\}$ & \code{ScheduleResult.semesters}\\
 Số môn, số tín chỉ tối đa mỗi kỳ & $|s^{-1}(t)|\le k$, $\sum\tc\le L$ & \code{ScheduleConstraints}\\
 Môn chỉ mở kỳ lẻ/chẵn & $\mathrm{par}(c)$ & \code{Course.parity}\\
-Nhóm tự chọn & Cặp $(G_j,m_j)$ & \code{ElectiveGroup}\\
+Nhóm tự chọn & Cặp $(G_j,m_j)$ hoặc $(G_j,R_j)$ & \code{ElectiveGroup}\\
 Bảng điểm & Tập $P\subseteq C$ & \code{load_transcript}\\
 Định hướng nghề nghiệp & Tập mục tiêu $K^*$ của bài toán phủ & \code{recommend_electives_*}\\
 Tốt nghiệp chậm & $\Delta=T_{\text{mới}}-T_{\text{gốc}}$ & \code{ImpactResult}\\

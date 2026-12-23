@@ -145,9 +145,37 @@ class _SelectionTimeout(Exception):
 
 
 _NO_SELECTION = (
-    "Không có cách chọn nào lấy đúng số môn yêu cầu của từng nhóm tự chọn "
+    "Không có cách chọn nào lấy đúng số môn (hoặc đủ số tín chỉ) yêu cầu của từng nhóm tự chọn "
     "(kể cả môn tiên quyết và song hành kéo theo)."
 )
+
+
+def _least_subset_sum(values: Sequence[int], needed: int) -> int:
+    """Smallest sum of some of `values` that reaches `needed` (their total must reach it)."""
+    sums = 1
+    for value in values:
+        sums |= sums << value
+    enough = sums >> needed
+    return needed + (enough & -enough).bit_length() - 1
+
+
+@dataclass(frozen=True)
+class _GroupNeed:
+    """What a group still lacks: `needed` courses, or `needed` credits when `by_credits`."""
+
+    group_id: str
+    needed: int
+    candidates: list[str]
+    by_credits: bool = False
+
+    def least(self, cmap: Mapping[str, Course]) -> tuple[list[int], int]:
+        """(credits of as few and as cheap courses as any choice has, smallest total credits)."""
+        cheapest = sorted(cmap[c].credits for c in self.candidates)
+        if not self.by_credits:
+            return cheapest[: self.needed], sum(cheapest[: self.needed])
+        reached = itertools.accumulate(reversed(cheapest))
+        fewest = 1 + sum(1 for _ in itertools.takewhile(lambda total: total < self.needed, reached))
+        return cheapest[:fewest], _least_subset_sum(cheapest, self.needed)
 
 
 def _elective_group_specs(
@@ -155,13 +183,17 @@ def _elective_group_specs(
     passed: AbstractSet[str],
     mandatory: AbstractSet[str],
     max_credits: int | None = None,
-) -> tuple[list[tuple[str, int, list[str]]], str | None]:
-    """Return ([(group_id, courses still needed, candidates)], error) for groups below their quota."""
-    specs: list[tuple[str, int, list[str]]] = []
+) -> tuple[list[_GroupNeed], str | None]:
+    """Return (what each group below its quota still needs, error)."""
+    specs: list[_GroupNeed] = []
     for g in curriculum.elective_groups:
         members = [c for c in curriculum.courses if c.elective_group == g.group_id]
-        counted = sum(1 for c in members if c.code in passed or c.code in mandatory)
-        needed = g.required_count - counted
+        counted = [c for c in members if c.code in passed or c.code in mandatory]
+        by_credits = g.required_credits is not None
+        if g.required_credits is not None:
+            needed = g.required_credits - sum(c.credits for c in counted)
+        else:
+            needed = g.required_count - len(counted)
         if needed <= 0:
             continue
         cands = [
@@ -171,11 +203,14 @@ def _elective_group_specs(
             and c.code not in mandatory
             and (max_credits is None or c.credits <= max_credits)
         ]
-        if len(cands) < needed:
+        cmap = curriculum.course_map()
+        left = sum(cmap[c].credits for c in cands) if by_credits else len(cands)
+        if left < needed:
+            unit = "tín chỉ" if by_credits else "môn"
             return [], (
-                f"Nhóm tự chọn {g.group_id} cần thêm {needed} môn nhưng chỉ còn {len(cands)} môn khả thi."
+                f"Nhóm tự chọn {g.group_id} cần thêm {needed} {unit} nhưng chỉ còn {left} {unit} khả thi."
             )
-        specs.append((g.group_id, needed, cands))
+        specs.append(_GroupNeed(g.group_id, needed, cands, by_credits))
     return specs, None
 
 
@@ -183,13 +218,18 @@ def _iter_elective_selections(
     curriculum: Curriculum,
     passed: AbstractSet[str],
     mandatory: AbstractSet[str],
-    group_specs: Sequence[tuple[str, int, list[str]]],
+    group_specs: Sequence[_GroupNeed],
     use_coreqs: bool,
     order: Callable[[str], tuple[int, int, str]] | None = None,
     deadline: float | None = None,
     min_terms: Mapping[str, int] | None = None,
+    fewest_credits: bool = False,
 ) -> Iterator[set[str]]:
-    """Yield the course sets C' with exactly m_j courses of each elective group, once each.
+    """Yield the course sets C' that meet every quota without a spare course, once each.
+
+    A group counted in courses gets exactly m_j of them. A group counted in credits gets at least R_j, and
+    the set is minimal: no course outside `mandatory` can be dropped (with those that need it) while every
+    quota still holds. A schedule stays valid when such courses are dropped, so an optimal one is not lost.
 
     Sets that differ only by swapping interchangeable courses (same group, credits, parity, conditions and
     earliest semester, and no course depends on them) have the same schedules: one of them is yielded.
@@ -198,21 +238,27 @@ def _iter_elective_selections(
     quota is already reached or passed by `passed` and `mandatory` gets no further course. Choosing a
     course pulls in its own unpassed prerequisites, and those count towards their groups too.
     The best course by `order` is tried first in each group, so the first set is the greedy one.
+    `fewest_credits` keeps only the sets where each credit quota is exceeded as little as possible.
     """
     cmap = curriculum.course_map()
     declared = {g.group_id for g in curriculum.elective_groups}
     closures = {
         code: _closure_under_deps(cmap, {code}, passed, use_coreqs)
-        for _, _, cands in group_specs
-        for code in cands
+        for spec in group_specs
+        for code in spec.candidates
+    }
+    credit_quota = {
+        g.group_id: g.required_credits for g in curriculum.elective_groups if g.required_credits is not None
     }
 
     def default_order(code: str) -> tuple[int, int, str]:
         extra = closures[code] - mandatory
-        return len(extra), sum(cmap[x].credits for x in extra), code
+        credits = sum(cmap[x].credits for x in extra)
+        # Towards a quota in credits, heavier courses mean fewer courses.
+        return len(extra), -credits if cmap[code].elective_group in credit_quota else credits, code
 
     key = order or default_order
-    sequence = [code for _, _, cands in group_specs for code in sorted(cands, key=key)]
+    sequence = [code for spec in group_specs for code in sorted(spec.candidates, key=key)]
 
     needed_by_others = {
         dep for c in curriculum.courses for dep in (*c.prereqs, *(c.coreqs if use_coreqs else ()))
@@ -234,12 +280,60 @@ def _iter_elective_selections(
     kinds = {code: kind(code) for code in sequence}
 
     def group_counts(codes: AbstractSet[str]) -> dict[str, int]:
+        """What `codes` add to each group: courses, or credits where the quota is in credits."""
         counts: dict[str, int] = {}
         for code in codes:
             gid = cmap[code].elective_group
             if gid is not None and gid in declared:
-                counts[gid] = counts.get(gid, 0) + 1
+                counts[gid] = counts.get(gid, 0) + (cmap[code].credits if gid in credit_quota else 1)
         return counts
+
+    spare_allowed = {
+        spec.group_id: spec.least(cmap)[1] - spec.needed for spec in group_specs if spec.by_credits
+    }
+    members = {
+        gid: [c.code for c in curriculum.courses if c.elective_group == gid and c.code not in passed]
+        for gid in credit_quota
+    }
+
+    def can_end_minimal(
+        gid: str, need: int, selected: set[str], excluded: frozenset[str], skipped: frozenset[object]
+    ) -> bool:
+        """Necessary: some of the open courses reach the quota, and exceed it by less than the lightest
+        course taken so far that nothing depends on. Otherwise that course is spare."""
+        limits = [
+            cmap[c].credits for c in members[gid] if c in selected and c not in mandatory and c not in needed_by_others
+        ]
+        if fewest_credits:
+            limits.append(spare_allowed[gid] + 1)
+        if need <= 0:
+            return not limits or -need < min(limits)
+        sums = 1
+        for c in members[gid]:
+            if c not in selected and c not in excluded and kinds.get(c) not in skipped:
+                sums |= sums << cmap[c].credits
+        sums >>= need
+        return sums & ((1 << min(limits)) - 1) != 0 if limits else sums != 0
+
+    def is_minimal(selected: set[str]) -> bool:
+        total = group_counts(selected | (passed & set(cmap)))
+        dependents: dict[str, list[str]] = {}
+        for code in selected:
+            for dep in (*cmap[code].prereqs, *(cmap[code].coreqs if use_coreqs else ())):
+                dependents.setdefault(dep, []).append(code)
+        for code in selected - mandatory:
+            dropped, stack = {code}, [code]
+            while stack:
+                for other in dependents.get(stack.pop(), ()):
+                    if other not in dropped:
+                        dropped.add(other)
+                        stack.append(other)
+            if all(
+                gid in credit_quota and total[gid] - lost >= credit_quota[gid]
+                for gid, lost in group_counts(dropped).items()
+            ):
+                return False
+        return True
 
     def extend(
         pos: int,
@@ -250,10 +344,21 @@ def _iter_elective_selections(
     ) -> Iterator[set[str]]:
         if deadline is not None and time.perf_counter() >= deadline:
             raise _SelectionTimeout
-        while pos < len(sequence) and sequence[pos] in selected:
+        # Once a credit quota is met, its other courses can only come in as conditions of later choices.
+        while pos < len(sequence) and (
+            sequence[pos] in selected
+            or ((own := cmap[sequence[pos]].elective_group) in credit_quota and left[own or ""] <= 0)
+        ):
             pos += 1
-        if not any(left.values()):
-            yield selected
+        if not all(
+            can_end_minimal(gid, need, selected, excluded, skipped)
+            for gid, need in left.items()
+            if gid in credit_quota
+        ):
+            return
+        if all(need <= 0 for need in left.values()):
+            if not credit_quota or is_minimal(selected):
+                yield selected
             return
         available = group_counts({c for c in sequence[pos:] if c not in selected})
         if any(available.get(gid, 0) < need for gid, need in left.items()):
@@ -262,7 +367,11 @@ def _iter_elective_selections(
         code = sequence[pos]
         added = closures[code] - selected
         counts = group_counts(added)
-        if kinds[code] not in skipped and not (added & excluded) and all(left.get(gid, 0) >= n for gid, n in counts.items()):
+        if (
+            kinds[code] not in skipped
+            and not (added & excluded)
+            and all(gid in credit_quota or left.get(gid, 0) >= n for gid, n in counts.items())
+        ):
             yield from extend(
                 pos + 1,
                 selected | added,
@@ -273,7 +382,7 @@ def _iter_elective_selections(
         yield from extend(pos + 1, selected, left, excluded | {code}, skipped | {kinds[code]})
 
     yield from extend(
-        0, set(mandatory), {gid: needed for gid, needed, _ in group_specs}, frozenset(), frozenset()
+        0, set(mandatory), {spec.group_id: spec.needed for spec in group_specs}, frozenset(), frozenset()
     )
 
 
@@ -284,19 +393,25 @@ _MAX_SELECTIONS = 250
 def _with_quota_warning(
     curriculum: Curriculum, passed: AbstractSet[str], res: ScheduleResult
 ) -> ScheduleResult:
-    """Say so when required or forced courses push a group past its quota m_j."""
+    """Say so when required or forced courses push a group past its quota."""
+    cmap = curriculum.course_map()
     scheduled = {code for sem in res.semesters for code in sem}
     over: list[str] = []
     for g in curriculum.elective_groups:
         members = {c.code for c in curriculum.courses if c.elective_group == g.group_id}
         taken = len(members & (scheduled | passed))
-        if taken > g.required_count and members & scheduled:
+        if g.required_credits is not None:
+            credits = sum(cmap[c].credits for c in members & (scheduled | passed))
+            lightest = min((cmap[c].credits for c in members & scheduled), default=credits + 1)
+            if credits - lightest >= g.required_credits:
+                over.append(f"{g.group_id} có {credits} TC (yêu cầu {g.required_credits} TC)")
+        elif taken > g.required_count and members & scheduled:
             over.append(f"{g.group_id} có {taken} môn (yêu cầu {g.required_count})")
     if not over:
         return res
     return replace(
         res,
-        warning="Vượt số môn tự chọn yêu cầu do các môn bạn bắt buộc chọn hoặc môn tiên quyết kéo theo: "
+        warning="Vượt yêu cầu của nhóm tự chọn do các môn bạn bắt buộc chọn hoặc môn tiên quyết kéo theo: "
         + "; ".join(over)
         + ".",
     )
@@ -316,7 +431,7 @@ def _select_active_for_simple_sched(
     curriculum: Curriculum,
     passed: AbstractSet[str],
 ) -> _SimpleSelection:
-    """Choose exactly m_j electives per group so that the longest prerequisite chain is shortest.
+    """Choose electives that meet every quota so that the longest prerequisite chain is shortest.
 
     The unbounded optimum of a closed set is its largest depth, so the first depth limit that admits a
     valid choice gives the optimum over all choices (docs/chung-minh.md, section 3).
@@ -345,8 +460,10 @@ def _select_active_for_simple_sched(
     chosen: set[str] | None = None
     has_choice = False
     try:
-        for limit in sorted({depth[c] for _, _, cands in specs for c in cands}) or [0]:
-            limited = [(gid, need, [c for c in cands if depth[c] <= limit]) for gid, need, cands in specs]
+        for limit in sorted({depth[c] for spec in specs for c in spec.candidates}) or [0]:
+            limited = [
+                replace(spec, candidates=[c for c in spec.candidates if depth[c] <= limit]) for spec in specs
+            ]
             found = _iter_elective_selections(
                 curriculum, passed_set, mandatory, limited, False, order, deadline
             )
@@ -367,7 +484,7 @@ def _select_active_for_simple_sched(
     return _SimpleSelection(
         active=[c.code for c in curriculum.courses if c.code in chosen],
         min_depth=max((depth[c] for c in chosen), default=0),
-        min_size=len(mandatory) + sum(need for _, need, _ in specs),
+        min_size=len(mandatory) + sum(len(spec.least(cmap)[0]) for spec in specs),
         has_choice=has_choice,
     )
 
@@ -1190,8 +1307,8 @@ def _prepare_elective_options(
     curriculum: Curriculum,
     passed: AbstractSet[str],
     constraints: ScheduleConstraints,
-) -> tuple[set[str], list[tuple[str, int, list[str]]], str | None]:
-    """Return (mandatory_set, [(group_id, remaining_needed, valid_candidates)], error_or_None)."""
+) -> tuple[set[str], list[_GroupNeed], str | None]:
+    """Return (mandatory courses, what each group still needs, error or None)."""
     cmap = curriculum.course_map()
     passed_set = set(passed) & set(cmap.keys())
     mandatory_seeds = {
@@ -1214,17 +1331,15 @@ def _prepare_elective_options(
 def _global_elective_lb(
     curriculum: Curriculum,
     mandatory_sub: _CompiledSubproblem,
-    group_specs: list[tuple[str, int, list[str]]],
+    group_specs: Sequence[_GroupNeed],
     constraints: ScheduleConstraints,
 ) -> int:
     """Admissible LB across all possible simultaneous elective group choices."""
     cmap = curriculum.course_map()
     base_lb = _admissible_lb_general(mandatory_sub, mandatory_sub.full_mask, 1, constraints)
-    extra_courses = sum(needed for _, needed, _ in group_specs)
-    extra_credits = 0
-    for _, needed, cands in group_specs:
-        sorted_cr = sorted(cmap[c].credits for c in cands)
-        extra_credits += sum(sorted_cr[:needed])
+    least = [spec.least(cmap) for spec in group_specs]
+    extra_courses = sum(len(courses) for courses, _ in least)
+    extra_credits = sum(credits for _, credits in least)
 
     lb = base_lb
     if constraints.max_courses is not None:
@@ -1232,8 +1347,8 @@ def _global_elective_lb(
     if constraints.max_credits is not None:
         lb = max(lb, math.ceil((mandatory_sub.total_credits + extra_credits) / constraints.max_credits))
     cheapest = [cmap[c].credits for it in mandatory_sub.items for c in it.courses]
-    for _, needed, cands in group_specs:
-        cheapest.extend(sorted(cmap[c].credits for c in cands)[:needed])
+    for courses, _ in least:
+        cheapest.extend(courses)
     return max(lb, _company_lb([(it.credits, it.size) for it in mandatory_sub.items], cheapest, constraints))
 
 
@@ -1381,13 +1496,18 @@ def _list_heuristic(
     sub: _CompiledSubproblem | None = None
     sems: list[tuple[str, ...]] | None = None
     reason: str | None = None
+    def selections(fewest_credits: bool) -> Iterator[set[str]]:
+        every = _iter_elective_selections(
+            curriculum, passed_set, mandatory, group_specs, constraints.use_coreqs, deadline=t0 + 2.0,
+            min_terms=constraints.min_term_for_course, fewest_credits=fewest_credits,
+        )
+        return itertools.islice(every, 32)
+
     try:
-        for active in itertools.islice(
-            _iter_elective_selections(
-                curriculum, passed_set, mandatory, group_specs, constraints.use_coreqs, deadline=t0 + 2.0,
-                min_terms=constraints.min_term_for_course,
-            ),
-            32,
+        for active in (
+            itertools.chain(selections(True), selections(False))
+            if any(spec.by_credits for spec in group_specs)
+            else selections(False)
         ):
             if not active:
                 return _empty_result("list_heuristic", t0)
@@ -2181,15 +2301,30 @@ def _branch_and_bound(
     any_timed_out = False
     combo_lbs: list[int] = []
 
-    # Compile the valid selections (exactly m_j courses per group) up to the budget, best bound first.
+    def selections() -> Iterator[set[str]]:
+        """Every selection; with quotas in credits, those with the fewest credits come first."""
+
+        def every(fewest_credits: bool) -> Iterator[set[str]]:
+            return _iter_elective_selections(
+                curriculum, passed_set, mandatory, group_specs, constraints.use_coreqs, deadline=deadline,
+                min_terms=constraints.min_term_for_course, fewest_credits=fewest_credits,
+            )
+
+        if not any(spec.by_credits for spec in group_specs):
+            yield from every(False)
+            return
+        light = set()
+        for active in itertools.islice(every(True), _MAX_SELECTIONS // 2):
+            light.add(frozenset(active))
+            yield active
+        yield from (active for active in every(False) if active not in light)
+
+    # Compile the valid selections (every quota met, no spare course) up to the budget, best bound first.
     compiled_candidates: list[tuple[int, int, _CompiledSubproblem]] = []
     tried = 0
     exhaustive = True
     try:
-        for active_set in _iter_elective_selections(
-            curriculum, passed_set, mandatory, group_specs, constraints.use_coreqs, deadline=deadline,
-            min_terms=constraints.min_term_for_course,
-        ):
+        for active_set in selections():
             if tried >= _MAX_SELECTIONS:
                 exhaustive = False
                 break

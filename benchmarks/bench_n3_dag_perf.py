@@ -70,7 +70,7 @@ def _profile_summary(fn: object, *args: object) -> str:
     fn(*args)  # type: ignore[operator]
     prof.disable()
     buf = io.StringIO()
-    stats = pstats.Stats(prof, stream=buf).sort_stats("cumulative")
+    stats = pstats.Stats(prof, stream=buf).strip_dirs().sort_stats("cumulative")
     stats.print_stats(8)
     return buf.getvalue()
 
@@ -105,18 +105,22 @@ def main() -> None:
     assert hasse_count == nx_hasse_count, f"Hasse mismatch: {hasse_count} vs {nx_hasse_count}"
 
     # 3. R8 cProfile before (naive Python set-based) vs after (bitset) on same 5,000-node DAG
-    t0 = time.perf_counter()
-    naive_hasse, _ = _naive_set_dag_reduction(NUM_NODES, edges)
-    naive_time = time.perf_counter() - t0
-    assert len(naive_hasse) == hasse_count
+    #    (5 repeated runs -> median & IQR, like the bitset version)
+    naive_times: list[float] = []
+    for _ in range(5):
+        t0 = time.perf_counter()
+        naive_hasse, _naive_reach = _naive_set_dag_reduction(NUM_NODES, edges)
+        naive_times.append(time.perf_counter() - t0)
+        assert len(naive_hasse) == hasse_count
 
     prof_before = _profile_summary(_naive_set_dag_reduction, NUM_NODES, edges)
     prof_after = _profile_summary(dag_reduction_bitset, NUM_NODES, edges)
 
     bs_med, bs_iqr = _iqr(bitset_times)
     nx_med, nx_iqr = _iqr(nx_times)
+    naive_med, naive_iqr = _iqr(naive_times)
     speedup_vs_nx = nx_med / bs_med
-    speedup_vs_naive = naive_time / bs_med
+    speedup_vs_naive = naive_med / bs_med
 
     assert bs_med < 60.0, f"N3 threshold violated: {bs_med:.3f}s >= 60s"
     assert speedup_vs_nx >= 10.0, f"N3 speedup threshold violated: {speedup_vs_nx:.2f}x < 10x"
@@ -139,7 +143,9 @@ def main() -> None:
         "networkx_runs_s": [round(x, 5) for x in nx_times],
         "networkx_median_s": round(nx_med, 5),
         "networkx_iqr_s": round(nx_iqr, 5),
-        "naive_set_s": round(naive_time, 5),
+        "naive_set_runs_s": [round(x, 5) for x in naive_times],
+        "naive_set_median_s": round(naive_med, 5),
+        "naive_set_iqr_s": round(naive_iqr, 5),
         "speedup_vs_networkx": round(speedup_vs_nx, 2),
         "speedup_vs_naive_set": round(speedup_vs_naive, 2),
         "cprofile_before_naive_set": prof_before,
@@ -156,7 +162,7 @@ def main() -> None:
         "| Cài đặt | Median (s) | IQR (s) | Tăng tốc so với Bitset |\n"
         "|---|---:|---:|---:|\n"
         f"| **CurriPath Reverse-Topo Bitset (`dag_reduction_bitset`)** | **{bs_med:.4f} s** | {bs_iqr:.4f} s | **1.00× (mục tiêu < 60s: ĐẠT)** |\n"
-        f"| Baseline Python `set` (trước tối ưu R8) | {naive_time:.4f} s | — | **{speedup_vs_naive:.1f}× chậm hơn** |\n"
+        f"| Baseline Python `set` (trước tối ưu R8) | {naive_med:.4f} s | {naive_iqr:.4f} s | **{speedup_vs_naive:.1f}× chậm hơn** |\n"
         f"| NetworkX (`transitive_closure_dag` + `transitive_reduction`) | {nx_med:.4f} s | {nx_iqr:.4f} s | **{speedup_vs_nx:.1f}× chậm hơn (mục tiêu ≥ 10×: ĐẠT)** |\n"
     )
     (RESULTS_DIR / "n3_dag_perf.md").write_text(md, encoding="utf-8")

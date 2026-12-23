@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import itertools
 import math
 import random
 from dataclasses import replace
 
+import networkx as nx
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -16,6 +18,9 @@ from curripath_core.models import (
     ScheduleConstraints,
 )
 from curripath_core.scheduling import (
+    _closure_under_deps,
+    _elective_group_specs,
+    _iter_elective_selections,
     is_intree_forest,
     is_outtree_forest,
     schedule_branch_and_bound,
@@ -60,6 +65,34 @@ def _make_unit_curriculum(n: int, edges: list[tuple[int, int]]) -> Curriculum:
         for i in range(n)
     )
     return Curriculum(name="UnitDAG", institution="Test", courses=courses)
+
+
+def _needing(cur: Curriculum, code: str, constraints: ScheduleConstraints) -> set[str]:
+    """`code` and every course that depends on it, directly or not."""
+    found = {code}
+    while True:
+        more = {
+            c.code
+            for c in cur.courses
+            if found & set(c.prereqs + (c.coreqs if constraints.use_coreqs else ()))
+        } - found
+        if not more:
+            return found
+        found |= more
+
+
+def _meets_quotas(cur: Curriculum, needed_anyway: set[str], taken: set[str]) -> bool:
+    """Exactly m_j courses, or at least R_j credits; `needed_anyway` may push a group past m_j."""
+    for g in cur.elective_groups:
+        members = [c for c in cur.courses if c.elective_group == g.group_id]
+        if g.required_credits is not None:
+            if sum(c.credits for c in members if c.code in taken) < g.required_credits:
+                return False
+        elif sum(c.code in taken for c in members) != max(
+            g.required_count, sum(c.code in needed_anyway for c in members)
+        ):
+            return False
+    return True
 
 
 def _assert_valid_schedule(
@@ -110,8 +143,18 @@ def _assert_valid_schedule(
                 stack.append(dep)
     for g in cur.elective_groups:
         members = {c.code for c in cur.courses if c.elective_group == g.group_id}
+        if g.required_credits is not None:
+            assert sum(cmap[c].credits for c in members & (passed_set | set(term_of))) >= g.required_credits
+            continue
         taken_in_group = len(members & (passed_set | set(term_of)))
         assert taken_in_group == max(g.required_count, len(members & (passed_set | needed_anyway)))
+
+    # With quotas in credits there is no spare course: dropping one (and those that need it) breaks a quota
+    if any(g.required_credits is not None for g in cur.elective_groups):
+        for code in set(term_of) - needed_anyway:
+            assert not _meets_quotas(
+                cur, passed_set | needed_anyway, (passed_set | set(term_of)) - _needing(cur, code, constraints)
+            )
 
     # Precedence & corequisite constraints
     for code, t in term_of.items():
@@ -237,6 +280,28 @@ def test_property_scheduling_optimality_graham_and_cg_m2(case: tuple[int, list[t
         cg = schedule_coffman_graham(cur, max_courses=2)
         _assert_valid_schedule(cur, cg.semesters, constraints)
         assert cg.total_semesters == opt
+
+
+@settings(max_examples=150, deadline=None)
+@given(_small_dag())
+def test_property_unbounded_dp_is_the_longest_path(case: tuple[int, list[tuple[int, int]], int]) -> None:
+    """T2: with k = L = infinity, T* is the longest path and sigma(v) the longest path ending at v."""
+    n, edges, _k = case
+    cur = _make_unit_curriculum(n, edges)
+    graph = nx.DiGraph()
+    graph.add_nodes_from(range(n))
+    graph.add_edges_from(edges)
+
+    result = schedule_unbounded(cur)
+    assert result.status == "optimal"
+    assert result.total_semesters == nx.dag_longest_path_length(graph) + 1
+    assert result.lb == result.ub == result.total_semesters and result.gap == 0.0
+    _assert_valid_schedule(cur, result.semesters, ScheduleConstraints())
+
+    term_of = {code: t for t, sem in enumerate(result.semesters, start=1) for code in sem}
+    for v in range(n):
+        ending_at_v = graph.subgraph(nx.ancestors(graph, v) | {v})
+        assert term_of[f"C{v}"] == nx.dag_longest_path_length(ending_at_v) + 1
 
 
 @st.composite
@@ -473,7 +538,7 @@ def test_elective_groups_take_exactly_the_required_number() -> None:
     for solve in (schedule_branch_and_bound, schedule_list_heuristic):
         res = solve(impossible, ScheduleConstraints(max_courses=3))
         assert res.status == "infeasible"
-        assert "đúng số môn" in res.stop_reason
+        assert "không có cách chọn nào" in res.stop_reason.lower()
     assert schedule_unbounded(impossible).status == "infeasible"
 
 
@@ -502,7 +567,7 @@ def test_hu_and_coffman_graham_claim_optimality_only_when_the_course_set_is_fixe
 def _solve_cpsat_full(
     cur: Curriculum, c: ScheduleConstraints, passed: frozenset[str], horizon: int
 ) -> int | None:
-    """CP-SAT on the full model of the assignment: R, Q, k, L, parity and exactly m_j electives."""
+    """CP-SAT on the full model of the assignment: R, Q, k, L, parity and the elective quotas."""
     model = cp_model.CpModel()
     courses = [x for x in cur.courses if x.code not in passed]
     x = {(a.code, t): model.new_bool_var(f"{a.code}_{t}") for a in courses for t in range(1, horizon + 1)}
@@ -530,6 +595,10 @@ def _solve_cpsat_full(
             model.add(sum(a.credits * x[a.code, t] for a in courses) <= c.max_credits)
     for g in cur.elective_groups:
         members = [a for a in cur.courses if a.elective_group == g.group_id]
+        if g.required_credits is not None:
+            have = sum(a.credits for a in members if a.code in passed)
+            model.add(have + sum(a.credits * taken[a.code] for a in members if a.code not in passed) >= g.required_credits)
+            continue
         done = sum(1 for a in members if a.code in passed)
         model.add(sum(taken[a.code] for a in members if a.code not in passed) == max(0, g.required_count - done))
     model.minimize(last)
@@ -540,7 +609,8 @@ def _solve_cpsat_full(
     return int(solver.value(last)) if status == cp_model.OPTIMAL else None
 
 
-def test_full_model_matches_cpsat() -> None:
+@pytest.mark.parametrize("quota", ["courses", "credits", "mixed"])
+def test_full_model_matches_cpsat(quota: str) -> None:
     """F3 end to end: every constraint at once, electives chosen together with the schedule."""
     rng = random.Random(20261212)
     feasible = infeasible = 0
@@ -577,7 +647,15 @@ def test_full_model_matches_cpsat() -> None:
             name="Random",
             institution="T",
             courses=tuple(courses),
-            elective_groups=tuple(ElectiveGroup(g, rng.randint(0, m)) for g, m in sizes.items() if m),
+            elective_groups=tuple(
+                ElectiveGroup(g, rng.randint(0, m))
+                if quota == "courses" or (quota == "mixed" and g == "G")
+                else ElectiveGroup(
+                    g, 0, required_credits=rng.randint(0, sum(c.credits for c in courses if c.elective_group == g))
+                )
+                for g, m in sizes.items()
+                if m
+            ),
         )
         c = ScheduleConstraints(
             max_courses=rng.choice([None, 1, 2, 3]),
@@ -601,7 +679,8 @@ def test_full_model_matches_cpsat() -> None:
     assert feasible > 150 and infeasible > 5
 
 
-def test_heavy_courses_and_interchangeable_electives_match_cpsat() -> None:
+@pytest.mark.parametrize("by_credits", [False, True])
+def test_heavy_courses_and_interchangeable_electives_match_cpsat(by_credits: bool) -> None:
     """Larger cases shaped like real curricula: a thesis-size course, tight credit limits, similar electives."""
     rng = random.Random(7)
     for _ in range(60):
@@ -617,7 +696,11 @@ def test_heavy_courses_and_interchangeable_electives_match_cpsat() -> None:
             )
             for i in range(n)
         ]
-        cur = Curriculum("Heavy", "T", tuple(courses), (ElectiveGroup("G", rng.randint(2, n - 7)),))
+        group = ElectiveGroup("G", rng.randint(2, n - 7))
+        if by_credits:
+            offered = sum(c.credits for c in courses if c.elective_group)
+            group = ElectiveGroup("G", 0, required_credits=rng.randint(4, max(4, offered - 3)))
+        cur = Curriculum("Heavy", "T", tuple(courses), (group,))
         c = ScheduleConstraints(max_courses=rng.choice([2, 3, 4]), max_credits=rng.choice([10, 12, 14]))
         expected = _solve_cpsat_full(cur, c, frozenset(), horizon=2 * n + 2)
         res = schedule_branch_and_bound(cur, c)
@@ -671,3 +754,105 @@ def test_equally_short_schedules_follow_the_standard_plan() -> None:
         assert res.total_semesters == 4
         assert "A" in res.semesters[0] and "TH" in res.semesters[-1]
         _assert_valid_schedule(cur, res.semesters, c)
+
+
+@st.composite
+def _elective_choices(draw: st.DrawFn) -> tuple[Curriculum, frozenset[str], frozenset[str]]:
+    n = draw(st.integers(2, 8))
+    courses = []
+    for i in range(n):
+        links = draw(st.lists(st.sampled_from(("", "", "", "pre", "co")), min_size=i, max_size=i))
+        courses.append(
+            Course(
+                f"C{i}",
+                f"C{i}",
+                draw(st.integers(1, 4)),
+                prereqs=tuple(f"C{j}" for j, kind in enumerate(links) if kind == "pre"),
+                coreqs=tuple(f"C{j}" for j, kind in enumerate(links) if kind == "co"),
+                elective_group=draw(st.sampled_from((None, "G", "G", "H"))),
+            )
+        )
+    groups = []
+    for gid in ("G", "H"):
+        members = [c.credits for c in courses if c.elective_group == gid]
+        if gid == "H" and draw(st.booleans()):
+            groups.append(ElectiveGroup(gid, draw(st.integers(0, len(members)))))
+        else:
+            groups.append(ElectiveGroup(gid, 0, required_credits=draw(st.integers(0, sum(members)))))
+    codes = st.frozensets(st.sampled_from([c.code for c in courses]), max_size=2)
+    return Curriculum("T", "T", tuple(courses), tuple(groups)), draw(codes), draw(codes)
+
+
+@settings(max_examples=250, deadline=None)
+@given(_elective_choices())
+def test_property_selections_are_exactly_the_minimal_ones(
+    case: tuple[Curriculum, frozenset[str], frozenset[str]],
+) -> None:
+    """Against all subsets: each minimal choice once, up to swaps of courses that look the same."""
+    cur, passed, forced = case
+    cmap = cur.course_map()
+    seeds = {c.code for c in cur.courses if c.elective_group is None or c.code in forced} - passed
+    mandatory = _closure_under_deps(cmap, seeds, passed, use_coreqs=True)
+    specs, error = _elective_group_specs(cur, passed, mandatory)
+    found = [] if error else list(_iter_elective_selections(cur, passed, mandatory, specs, True))
+
+    base = set(passed | mandatory)
+    free = [c.code for c in cur.courses if c.code not in base]
+    valid = []
+    for size in range(len(free) + 1):
+        for extra in itertools.combinations(free, size):
+            taken = base | set(extra)
+            closed = all(set(cmap[x].prereqs + cmap[x].coreqs) <= taken for x in taken - passed)
+            if closed and _meets_quotas(cur, base, taken):
+                valid.append(frozenset(taken - passed))
+    minimal = {v for v in valid if not any(w < v for w in valid)}
+
+    needed = {d for c in cur.courses for d in c.prereqs + c.coreqs}
+
+    def shape(selection: frozenset[str]) -> object:
+        return sorted(
+            x
+            if x in needed
+            else repr((cmap[x].elective_group, cmap[x].credits, *(sorted(set(d) - passed) for d in (cmap[x].prereqs, cmap[x].coreqs))))
+            for x in selection
+        )
+
+    got = [frozenset(f) for f in found]
+    assert set(got) <= minimal
+    assert sorted(map(shape, got), key=repr) == sorted(
+        (list(t) for t in {tuple(shape(m)) for m in minimal}), key=repr  # type: ignore[arg-type]
+    )
+
+
+def test_a_group_counted_in_credits() -> None:
+    """21 credits out of 2- and 3-credit courses: seven courses, or eight with three light ones."""
+    electives = tuple(Course(f"E{i}", f"E{i}", 3 if i < 8 else 2, elective_group="G") for i in range(12))
+    group = ElectiveGroup("G", 0, required_credits=21)
+    cur = Curriculum("Credits", "T", (Course("M", "M", 3), *electives), (group,))
+    c = ScheduleConstraints(max_courses=4)
+    for res in (
+        schedule_branch_and_bound(cur, c),
+        schedule_list_heuristic(cur, c),
+        schedule_unbounded(cur),
+        schedule_coffman_graham(cur, max_courses=4),
+        schedule_hu(cur, max_courses=4),
+    ):
+        _assert_valid_schedule(cur, res.semesters, ScheduleConstraints())
+        assert res.warning is None
+    best = schedule_branch_and_bound(cur, c)
+    assert (best.status, best.total_semesters) == ("optimal", 2)  # M and seven courses of 3 credits
+
+    # Passed courses count with their credits; a course that no longer fits a semester does not.
+    passed = {f"E{i}" for i in range(6)}
+    rest = schedule_branch_and_bound(cur, c, passed=passed)
+    _assert_valid_schedule(cur, rest.semesters, c, passed)
+    assert sum(cur.course_map()[x].credits for sem in rest.semesters for x in sem) == 6
+    small = schedule_branch_and_bound(cur, ScheduleConstraints(max_credits=2), passed={"M"})
+    assert small.status == "infeasible" and "21 tín chỉ" in small.stop_reason
+
+    # Forcing too much is allowed, with a warning; rounding up to a whole course is not a surplus.
+    forced = ScheduleConstraints(forced_courses=frozenset(f"E{i}" for i in range(8)))
+    over = schedule_branch_and_bound(cur, forced)
+    assert over.warning is not None and "G có 24 TC (yêu cầu 21 TC)" in over.warning
+    odd = replace(cur, elective_groups=(replace(group, required_credits=20),), courses=cur.courses[:9])
+    assert schedule_branch_and_bound(odd, c).warning is None

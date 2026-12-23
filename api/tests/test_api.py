@@ -42,6 +42,8 @@ def test_health_and_seeded_curricula(client: TestClient) -> None:
     assert body["id"] == "vju_cse"
     assert len(body["courses"]) >= 40
     assert len(body["elective_groups"]) >= 2
+    quotas = {g["group_id"]: (g["required_count"], g["required_credits"]) for g in body["elective_groups"]}
+    assert quotas["CHUYEN_SAU"] == (0, 21) and quotas["THE_KY_21"] == (2, None)
 
 
 def test_ephemeral_validate_cycle_and_malformed_csv(client: TestClient) -> None:
@@ -212,7 +214,7 @@ def test_hasse_schedule_electives_impact_and_pdf_export(client: TestClient) -> N
         "/api/v1/curricula/vju_cse/impact",
         json={
             "baseline_semesters": s_data["semesters"],
-            "failed_courses": ["AET2014"],
+            "failed_courses": ["VJU2030"],
             "max_courses": 7,
             "max_credits": 22,
             "start_term_parity": "odd",
@@ -224,7 +226,7 @@ def test_hasse_schedule_electives_impact_and_pdf_export(client: TestClient) -> N
     )
     assert i_res.status_code == 200
     i_data = i_res.json()
-    assert i_data["fail_term"] == 1
+    assert "VJU2030" in s_data["semesters"][i_data["fail_term"] - 1]
     assert i_data["delay_semesters"] >= 1
     assert len(i_data["affected_courses"]) >= 1
 
@@ -363,3 +365,42 @@ def test_uncertainty_rejects_bad_input(client: TestClient) -> None:
     cycle = {"custom_csv": "code,name,credits,prereqs\nA,Môn A,3,B\nB,Môn B,3,A\n"}
     assert client.post(url, json=cycle).status_code == 422
     assert client.post("/api/v1/curricula/nope/uncertainty", json={}).status_code == 404
+
+
+def test_pareto_front_of_semesters_and_credit_spread(client: TestClient) -> None:
+    url = "/api/v1/curricula/vju_cse/pareto"
+    res = client.post(url, json={"max_courses": 7, "max_credits": 24})
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data["status"] == "optimal"
+    shortest = client.post(
+        "/api/v1/curricula/vju_cse/schedule", json={"max_courses": 7, "max_credits": 24}
+    ).json()["total_semesters"]
+    front = [p for p in data["points"] if p["on_front"]]
+    assert front[0]["schedule"]["total_semesters"] == shortest
+    for a, b in zip(front, front[1:]):
+        assert a["schedule"]["total_semesters"] < b["schedule"]["total_semesters"]
+        assert a["std_dev"] > b["std_dev"]
+    for p in data["points"]:
+        schedule = p["schedule"]
+        assert p["term_credits"] == schedule["official_comparison"]["per_term_credits"]
+        assert max(p["term_credits"]) <= 24 and max(len(s) for s in schedule["semesters"]) <= 7
+        assert p["std_lower_bound"] <= p["std_dev"] + 1e-9
+        assert schedule["lb"] <= schedule["total_semesters"] == schedule["ub"]
+
+    csv = {"custom_csv": "code,name,credits,prereqs\nA,Môn A,3,\nB,Môn B,3,\nC,Môn C,3,\n", "passed": ["C"]}
+    custom = client.post("/api/v1/curricula/custom/pareto", json={**csv, "extra_semesters": 1}).json()
+    assert [(p["schedule"]["total_semesters"], p["std_dev"]) for p in custom["points"]] == [(1, 0), (2, 0)]
+    assert [p["on_front"] for p in custom["points"]] == [True, False]
+
+
+def test_pareto_without_a_schedule_and_with_bad_input(client: TestClient) -> None:
+    url = "/api/v1/curricula/vju_cse/pareto"
+    none = client.post(url, json={"max_credits": 1})
+    assert none.status_code == 200
+    assert none.json()["status"] == "infeasible" and none.json()["points"] == []
+    for bad in ({"extra_semesters": -1}, {"extra_semesters": 9}, {"time_limit_s": 0}):
+        assert client.post(url, json=bad).status_code == 422, bad
+    cycle = {"custom_csv": "code,name,credits,prereqs\nA,Môn A,3,B\nB,Môn B,3,A\n"}
+    assert client.post("/api/v1/curricula/custom/pareto", json=cycle).status_code == 422
+    assert client.post("/api/v1/curricula/nope/pareto", json={}).status_code == 404

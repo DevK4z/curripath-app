@@ -78,16 +78,17 @@ export function standardPlanTerms(courses: CourseItem[]): number {
   return Math.max(...courses.map(c => c.recommended_term ?? 0));
 }
 
-/** Các môn đã học nếu đi đúng kế hoạch chuẩn tới hết kỳ `term`; nhóm tự chọn chỉ lấy đủ số môn yêu cầu. */
+/** Các môn đã học nếu đi đúng kế hoạch chuẩn tới hết kỳ `term`; nhóm tự chọn chỉ lấy đủ số môn (hoặc số tín chỉ) yêu cầu. */
 export function coursesThroughTerm(courses: CourseItem[], groups: ElectiveGroupItem[], term: number): string[] {
-  const left = new Map(groups.map(g => [g.group_id, g.required_count]));
+  const byCredits = new Set(groups.filter(g => g.required_credits != null).map(g => g.group_id));
+  const left = new Map(groups.map(g => [g.group_id, g.required_credits ?? g.required_count]));
   return courses
     .filter(c => c.recommended_term != null && c.recommended_term <= term)
     .sort((a, b) => a.recommended_term! - b.recommended_term!)
     .filter(c => {
       if (!c.elective_group) return true;
       const remaining = left.get(c.elective_group) ?? 0;
-      left.set(c.elective_group, remaining - 1);
+      left.set(c.elective_group, remaining - (byCredits.has(c.elective_group) ? c.credits : 1));
       return remaining > 0;
     })
     .map(c => c.code);
@@ -99,12 +100,12 @@ const csvCell = (text: string) => (/[",\n]/.test(text) ? `"${text.replace(/"/g, 
 export const transcriptTemplate = (courses: CourseItem[]): string =>
   ['Mã học phần,Tên học phần,Điểm hệ 10,Điểm chữ', ...courses.map(c => `${csvCell(c.code)},${csvCell(c.name)},,`), ''].join('\n');
 
-export const SAMPLE_CSV = `code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,skills,recommended_term
-TOAN1,Giải tích 1,4,,,odd,,,math,1
-LT1,Nhập môn lập trình,3,,,odd,,,programming,1
-TH1,Thực hành lập trình,1,,LT1,any,,,programming,1
-CTDL,Cấu trúc dữ liệu và giải thuật,4,LT1,,even,,,algorithms,2
-TRR,Toán rời rạc,3,TOAN1,,even,,,math,2
-HM,Học máy,3,CTDL;TRR,,odd,TUCHON,1,ml;python,3
-WEB,Phát triển web,3,CTDL,,odd,TUCHON,1,web;cloud,3
+export const SAMPLE_CSV = `code,name,credits,prereqs,coreqs,parity,elective_group,elective_required,elective_credits,skills,recommended_term
+TOAN1,Giải tích 1,4,,,odd,,,,math,1
+LT1,Nhập môn lập trình,3,,,odd,,,,programming,1
+TH1,Thực hành lập trình,1,,LT1,any,,,,programming,1
+CTDL,Cấu trúc dữ liệu và giải thuật,4,LT1,,even,,,,algorithms,2
+TRR,Toán rời rạc,3,TOAN1,,even,,,,math,2
+HM,Học máy,3,CTDL;TRR,,odd,TUCHON,1,,ml;python,3
+WEB,Phát triển web,3,CTDL,,odd,TUCHON,1,,web;cloud,3
 `;

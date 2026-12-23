@@ -1,4 +1,4 @@
-% Slide bảo vệ 15 phút, 16 slide. Biên dịch: XeLaTeX (Overleaf) hoặc `tectonic slides.tex`
+% Slide bảo vệ 15 phút, 17 slide. Biên dịch: XeLaTeX (Overleaf) hoặc `tectonic slides.tex`
 % Chú thích "% [mm:ss]" là mốc bắt đầu gợi ý của từng slide.
 \documentclass[aspectratio=169,11pt]{beamer}
 \usepackage{fontspec}
@@ -27,7 +27,7 @@
 % 2 [00:30]
 \begin{frame}{Bài toán thực tiễn}
 \begin{itemize}\setlength{\itemsep}{6pt}
-\item Chương trình đào tạo: 63–107 học phần, ràng buộc nhau bằng tiên quyết.
+\item Chương trình đào tạo: 63–111 học phần, ràng buộc nhau bằng tiên quyết.
 \item Sinh viên cần biết:
   \begin{itemize}
   \item còn ít nhất bao nhiêu kỳ, học môn gì mỗi kỳ?
@@ -48,7 +48,7 @@ $\mathcal C=(C,R,Q,\mathrm{tc},\mathrm{par},\{(G_j,m_j)\},K)$; \quad người h�
 
 \textbf{Biến:} tập học $S\subseteq C\setminus P$ và lịch $s:S\to\{1,\dots,T\}$. \quad \textbf{Mục tiêu:} $\min T$.
 \begin{align*}
-&|(P\cup S)\cap G_j|=m_j\\
+&|(P\cup S)\cap G_j|=m_j\quad\text{(hoặc đủ } R_j \text{ tín chỉ)}\\
 &s(u)<s(v)\ \ \forall (u,v)\in R \qquad s(u)\le s(v)\ \ \forall (u,v)\in Q \quad (u\notin P)\\
 &|s^{-1}(t)|\le k,\quad \textstyle\sum_{c\in s^{-1}(t)}\mathrm{tc}(c)\le L, \quad \text{đúng kỳ chẵn/lẻ}
 \end{align*}
@@ -140,7 +140,7 @@ Cận dưới: $\ell$ môn nối tiếp cần $\ell$ kỳ. Đạt được: $\si
 \end{block}
 \begin{block}{Cận môn nặng (khi có giới hạn tín chỉ)}
 $r$ môn không học chung kỳ được: $T^*\ge r+\lceil(n-\sum \mathrm{occ}(b))^+/k\rceil$.\\
-BCSE 6 môn/18 TC: khóa luận 10 TC cho cận $1+\lceil 49/6\rceil=10$, không phải 9.
+BCSE 6 môn/17 TC: khóa luận 10 TC cho cận $1+\lceil 49/6\rceil=10$, trong khi $\lceil53/6\rceil=9$.
 \end{block}
 \end{frame}
 
@@ -207,13 +207,35 @@ Môn $c$ trượt với xác suất $p_c$, học lại đến khi qua. Trạng t
 \column{0.45\textwidth}
 \includegraphics[width=\textwidth]{tab4-mdp.png}
 
-\nho{BCSE, VJU2030 trượt 30\%, môn khác 5\%: 9,13 kỳ so với 8 kỳ khi không trượt.}
+\nho{BCSE, VJU2030 trượt 30\%, môn khác 5\%: 8,96 kỳ so với 8 kỳ khi không trượt.}
 \end{columns}
 \medskip
 \footnotesize\textbf{Giới hạn (M5):} xác suất là giả định; các môn độc lập; trượt môn tự chọn không được đổi môn.
 \end{frame}
 
-% 12 [10:15]
+% 12 [10:05]
+\begin{frame}{Hướng mở rộng 2 — Biên Pareto (đã cài đặt)}
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+Hai mục tiêu: số kỳ $H$ và độ lệch chuẩn $\sigma$ của tín chỉ mỗi kỳ, trên cùng tập môn.
+\begin{itemize}
+\item \textbf{Cận:} $W=qH+r$ thì $\sum w_t^2\ge r(q+1)^2+(H-r)q^2$. Chạm cận là đều nhất có thể.
+\item \textbf{Tìm:} dời hoặc đổi chỗ môn, xáo trộn và lặp lại; mọi lịch đều hợp lệ.
+\end{itemize}
+\begin{tabular}{@{}ll@{}}
+\toprule Cấu hình & Ban đầu $\to$ biên $(H;\sigma)$\\\midrule
+BCSE 7/22 & (8; 3,317) $\to$ (8; 0)\\
+BCSE 8/24 & (7; 2,603) $\to$ (7; 0,452) (8; 0)\\
+HUST 7/22 & (8; 2,872) $\to$ (8; 1,323) (9; 0,314)\\\bottomrule
+\end{tabular}
+\column{0.48\textwidth}
+\includegraphics[width=\textwidth]{tab2-pareto.png}
+\end{columns}
+\medskip
+\footnotesize\textbf{Giới hạn (M5):} tập môn cố định; tìm kiếm cục bộ đạt $\sigma$ nhỏ nhất ở 196/200 bài ngẫu nhiên (CP-SAT).
+\end{frame}
+
+% 13 [10:55]
 \begin{frame}{Kiến trúc 3 lớp và bản chạy trong trình duyệt}
 \centering
 \begin{tikzpicture}[box/.style={draw,rounded corners=3pt,align=center,minimum height=0.9cm,minimum width=9.5cm},>={Stealth[length=6pt]}]
@@ -229,7 +251,7 @@ Môn $c$ trượt với xác suất $p_c$, học lại đến khi qua. Trạng t
 \end{itemize}
 \end{frame}
 
-% 13 [10:50]
+% 14 [11:25]
 \begin{frame}{Sản phẩm: CTĐT VJU BCSE}
 \centering
 \includegraphics[width=0.47\textwidth]{tab1-hasse.png}\hfill
@@ -238,20 +260,20 @@ Môn $c$ trượt với xác suất $p_c$, học lại đến khi qua. Trạng t
 \includegraphics[width=0.48\textwidth,height=0.38\textheight,keepaspectratio]{tab4-truot-mon.png}
 \end{frame}
 
-% 14 [11:35]
+% 15 [12:00]
 \begin{frame}{Thực nghiệm N1, N2 (hạt giống 20261212)}
 \begin{columns}[T]
 \column{0.47\textwidth}\footnotesize
 \textbf{N1: số kỳ tối ưu}\\[3pt]
 \begin{tabular}{@{}lrrrr@{}}
 \toprule CTĐT & chuẩn & 6/18 & 7/22 & 8/24\\\midrule
-BCSE & 8 & 10 & 8 & 7\\ MJM & 9 & 11 & 10 & 8\\ UET & 8 & 8 & 7 & 6\\ HUST & 8 & 9 & 8 & 7\\\bottomrule
+BCSE & 8 & 9 & 8 & 7\\ MJM & 9 & 11 & 10 & 8\\ UET & 8 & 8 & 7 & 6\\ HUST & 8 & 9 & 8 & 7\\\bottomrule
 \end{tabular}\\[5pt]
 12/12 cấu hình $\mathrm{gap}=0$; bỏ điều kiện suy ra, kết quả không đổi.
 \column{0.51\textwidth}\footnotesize
 \textbf{N2: đồ thị sinh}
 \begin{itemize}
-\item Nhánh cận tối ưu \textbf{3300/3300}; trung vị 0,6–0,75 ms.
+\item Nhánh cận tối ưu \textbf{3300/3300}; trung vị 0,52–0,56 ms.
 \item Lịch kín, $k=3,4$: heuristic đúng 99,2–99,4\%, tỉ lệ $\le 1{,}25$.
 \item Tìm đối kháng: tối đa $1{,}3333$, dưới cận $1{,}6667$.
 \item Hu: 200/200.
@@ -260,29 +282,29 @@ BCSE & 8 & 10 & 8 & 7\\ MJM & 9 & 11 & 10 & 8\\ UET & 8 & 8 & 7 & 6\\ HUST & 8 &
 \end{columns}
 \end{frame}
 
-% 15 [12:35]
+% 16 [12:55]
 \begin{frame}{N3 và tối ưu hiệu năng R8}
 DAG 5.000 đỉnh, 25.000 cạnh $\to$ Hasse 19.312 cạnh (khớp NetworkX).
 \medskip
 \begin{center}
 \begin{tabular}{lrr}
 \toprule Cài đặt & Trung vị & So với bitset\\\midrule
-\textbf{Bitset (CurriPath)} & \textbf{0,0257 s} & 1×\\
-Python \texttt{set} (trước R8, đo 1 lần) & 0,6395 s & 24,9×\\
-NetworkX (đo 3 lần) & 12,5296 s & \textbf{488,4×}\\\bottomrule
+\textbf{Bitset (CurriPath)} & \textbf{0,0150 s} & 1×\\
+Python \texttt{set} (trước R8) & 0,5425 s & 36,1×\\
+NetworkX & 6,6409 s & \textbf{441,6×}\\\bottomrule
 \end{tabular}
 \end{center}
 \begin{itemize}
 \item \texttt{cProfile}: điểm nghẽn là hợp tập bằng \texttt{set}; thay bằng phép OR trên số nguyên.
-\item Trước/sau R8: \textbf{24,9×}. So với NetworkX: \textbf{488,4×} (ngưỡng đề $\ge10\times$, $<60$ s).
+\item Trước/sau R8: \textbf{36,1×}. So với NetworkX: \textbf{441,6×} (ngưỡng đề $\ge10\times$, $<60$ s).
 \end{itemize}
-\nho{macOS arm64, 8 CPU, Python 3.15.2.}
+\nho{macOS arm64, 11 CPU, Python 3.12.16. Bitset và \texttt{set} đo 5 lần, NetworkX 3 lần.}
 \end{frame}
 
-% 16 [13:30–15:00]
+% 17 [13:45–15:00]
 \begin{frame}{Kiểm thử (R3, R9), phạm vi (M5), kết luận}
 \begin{itemize}
-\item 125 kiểm thử lõi, 12 API, 15 giao diện; độ phủ nhánh \textbf{93\%} (mỗi mô-đun $\ge90\%$).
+\item 149 kiểm thử lõi, 14 API, 30 giao diện; độ phủ nhánh \textbf{94\%} (mỗi mô-đun $\ge91\%$).
 \item \texttt{mutmut}: \texttt{graph} 88,4\%, \texttt{electives} 92,0\%, \texttt{ilp} 91,3\%; tổng 1.178/1.298 = \textbf{90,8\%}.
 \item CI: kiểm thử, ngưỡng phủ, \texttt{mypy --strict}, kiểm tra không dùng bộ giải ngoài, \texttt{lake build}.
 \end{itemize}
@@ -290,12 +312,12 @@ NetworkX (đo 3 lần) & 12,5296 s & \textbf{488,4×}\\\bottomrule
 \begin{tabular}{@{}p{0.27\textwidth}p{0.66\textwidth}@{}}
 \toprule
 (a) Đã chứng minh & T1, cận dưới T2 (Lean); T2 đầy đủ đến T7 viết tay; CG tối ưu khi $k=2$ (trích dẫn)\\
-(b) Tính toán trên dữ liệu & N1–N3, đối chiếu CP-SAT, NetworkX; mô phỏng Monte Carlo\\
+(b) Tính toán trên dữ liệu & N1–N3, đối chiếu CP-SAT, NetworkX; Pareto; Monte Carlo\\
 (c) Cần kiểm chứng thêm & lịch khả thi với thời khóa biểu thật; thẻ kỹ năng; xác suất trượt môn\\
 \bottomrule
 \end{tabular}
 \medskip
 
-\normalsize\textbf{Hướng tiếp:} tự chọn theo tín chỉ; biên Pareto đa mục tiêu; ước lượng xác suất trượt. \hfill \textbf{Xin cảm ơn!}
+\normalsize\textbf{Hướng tiếp:} điều kiện ``A hoặc B''; Pareto đổi cả môn tự chọn; ước lượng xác suất trượt. \hfill \textbf{Xin cảm ơn!}
 \end{frame}
 \end{document}

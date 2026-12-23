@@ -23,9 +23,15 @@ class Course:
 
 @dataclass(frozen=True)
 class ElectiveGroup:
+    """Quota of a group: exactly `required_count` courses, or at least `required_credits` credits.
+
+    A group counted in credits leaves `required_count` at 0; the quota is then met with no spare course.
+    """
+
     group_id: str
     required_count: int
     name: str = ""
+    required_credits: int | None = None
 
 
 @dataclass(frozen=True)
@@ -139,4 +145,31 @@ class MonteCarloResult:
     runs: int
     seed: int
     policy: Literal["mdp_exact", "list_heuristic"]
+    runtime_ms: float
+
+
+@dataclass(frozen=True)
+class ParetoPoint:
+    """One schedule seen as (number of semesters, spread of the credits per semester).
+
+    `std_lower_bound` holds for every schedule of the same courses and length, valid or not, so
+    `balance_proven` means that no schedule of this length is more even.
+    """
+
+    schedule: ScheduleResult
+    term_credits: tuple[int, ...]
+    std_dev: float
+    credit_range: int
+    std_lower_bound: float
+    balance_proven: bool
+
+
+@dataclass(frozen=True)
+class ParetoResult:
+    """`front` is the non-dominated part of `points`, in increasing number of semesters."""
+
+    status: SolveStatus
+    points: tuple[ParetoPoint, ...]
+    front: tuple[ParetoPoint, ...]
+    stop_reason: str
     runtime_ms: float
