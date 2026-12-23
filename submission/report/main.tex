@@ -16,12 +16,12 @@
 \usetikzlibrary{positioning,arrows.meta,fit,calc}
 \pgfplotsset{compat=1.16,/pgf/number format/use comma}
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
-\usepackage{fancyhdr}
+\usepackage{fancyhdr,needspace}
 \usepackage{url}
 \usepackage[hidelinks,unicode]{hyperref}
 
 \emergencystretch=3em
-\linespread{1.1}
+\linespread{1.06}
 \setlength{\parskip}{3pt}
 \setlist{nosep,leftmargin=*}
 \captionsetup{font=small,labelfont=bf}
@@ -49,6 +49,9 @@
 \makeatletter
 \renewcommand{\@makechapterhead}[1]{\vspace*{4pt}{\parindent0pt\raggedright\Large\bfseries\@chapapp\ \thechapter.\ #1\par\nobreak\vspace{12pt}}}
 \renewcommand{\@makeschapterhead}[1]{\vspace*{4pt}{\parindent0pt\raggedright\Large\bfseries #1\par\nobreak\vspace{12pt}}}
+% Chương nối tiếp trên cùng trang (giữ báo cáo trong 25–40 trang); chỉ sang trang khi gần hết chỗ
+\renewcommand{\chapter}{\par\needspace{7\baselineskip}\vspace{16pt}
+  \global\@topnum\z@\@afterindentfalse\secdef\@chapter\@schapter}
 \makeatother
 
 \theoremstyle{plain}
@@ -124,7 +127,7 @@ Sản phẩm: \url{https://devk4z.github.io/curripath-app/}\par}
 
 \pagenumbering{roman}
 \setcounter{tocdepth}{1}
-\begingroup\linespread{0.95}\small\setlength{\parskip}{0pt}
+\begingroup\linespread{0.92}\small\setlength{\parskip}{0pt}
 \tableofcontents
 \begingroup
 \let\clearpage\relax
@@ -145,9 +148,11 @@ Sản phẩm: \url{https://devk4z.github.io/curripath-app/}\par}
 \input{chapters/08-ket-luan}
 
 \bibliographystyle{IEEEtran}
-\bibliography{references}
+{\small\let\oldbibitem\bibitem\renewcommand{\bibitem}{\setlength{\itemsep}{1pt}\oldbibitem}
+\bibliography{references}}
 \addcontentsline{toc}{chapter}{Tài liệu tham khảo}
 
+\clearpage
 \appendix
 \input{chapters/phu-luc}
 \end{document}
