@@ -69,14 +69,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install elan and verify Lean 4 proof (zero sorry)
+      - name: Install elan and verify Lean 4 proofs (zero sorry)
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
           cd lean
           lake build
-          ! grep -rn "sorry" CurriPath/ CurriPath.lean
-          lake env lean --stdin <<'EOF'
-          import CurriPath.TopoAcyclic
+          # `! grep` does not stop a `bash -e` script, so fail explicitly.
+          if grep -rn "sorry" CurriPath/ CurriPath.lean; then exit 1; fi
+          axioms="$(lake env lean --stdin <<'EOF'
+          import CurriPath
           #print axioms CurriPath.hasTopoOrder_iff_acyclic
+          #print axioms CurriPath.longestPath_lower_bound
+          #print axioms CurriPath.longestPath_le_length
           EOF
+          )"
+          echo "$axioms"
+          if grep -q "sorryAx" <<< "$axioms"; then exit 1; fi
