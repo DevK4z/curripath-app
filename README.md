@@ -28,7 +28,7 @@ CurriPath trả lời ba câu hỏi của sinh viên: còn ít nhất bao nhiêu
 | **Lập lộ trình** | Ít học kỳ nhất theo giới hạn số môn, tín chỉ, kỳ chẵn/lẻ, môn song hành và nhóm tự chọn. Lưu lộ trình, xuất PDF. |
 | **Biên Pareto** | So sánh số học kỳ với độ đều của tín chỉ mỗi kỳ; bấm một điểm trên biểu đồ để dùng lộ trình đó. |
 | **Gợi ý nghề nghiệp** | Chọn kỹ năng, nhận tập môn tự chọn ít tín chỉ nhất phủ các kỹ năng đó. |
-| **Phân tích trượt môn** | Tính số kỳ bị chậm và xếp lại lộ trình; mô phỏng rủi ro bằng MDP và Monte Carlo. |
+| **Phân tích trượt môn** | Tính số kỳ bị chậm và xếp lại lộ trình; xếp hạng các môn gây trễ nhiều nhất. Mô phỏng rủi ro bằng Monte Carlo (trung bình, P90); khi còn không quá 12 môn, giải MDP chính xác và gợi ý môn nên đăng ký kỳ tới. |
 
 <table>
   <tr>

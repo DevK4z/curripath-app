@@ -46,6 +46,7 @@ Khi sinh viên trượt tập môn $F$ ở kỳ $t_0$:
 - Toàn bộ các học phần đã qua trong các kỳ $1 \dots t_0$ được **giữ cố định tuyệt đối** (không kéo môn tương lai ngược về kỳ đã thi).
 - Bài toán hậu tố bắt đầu từ kỳ $t_0 + 1$ với tính chẵn/lẻ $\text{parity}(t_0 + 1)$. Nếu `allow_elective_substitution=False`, mọi môn $c \in F$ đều bắt buộc học lại; môn chỉ mở kỳ lẻ bị trượt ở kỳ lẻ tự động lùi sang $\ge t_0 + 2$.
 - Độ trễ tốt nghiệp: $\Delta = T_{\text{mới}} - T_{\text{gốc}}$. Nếu dùng heuristic và xuất hiện $\Delta < 0$ (nghịch lý Graham), hệ thống phát cảnh báo rõ ràng.
+- **Xếp hạng môn găng** (`rank_failure_risks`): cho trượt lần lượt từng môn chưa qua của lộ trình gốc, mỗi lần một môn, được độ trễ $\Delta(c)$. Các môn được xếp theo $\Delta(c)$ giảm dần, rồi số môn khác phải dời giảm dần, kỳ học sớm hơn, mã môn. Hàm mặc định dùng heuristic; giao diện mặc định dùng nhánh cận với giới hạn thời gian cho từng môn. Với cùng lộ trình gốc, độ trễ theo heuristic không nhỏ hơn độ trễ tối ưu, nên nó có thể báo trễ thừa.
 
 ---
 
@@ -69,6 +70,7 @@ Ngoài bảy bất biến trên còn các kiểm thử tính chất:
 - **T5** (30 ví dụ): Hu khớp CP-SAT trên rừng in-tree và out-tree.
 - **Định mức theo tín chỉ** (250 ví dụ): các cách chọn được sinh ra đúng bằng tập các cách chọn tối tiểu tìm bằng duyệt mọi tập con.
 - **Biên Pareto** (120 và 60 ví dụ): mọi lịch hợp lệ, biên không có điểm bị trội; không lịch nào đều hơn kết quả duyệt vét cạn, và điểm được ghi là "đã chứng minh" thì đúng bằng giá trị nhỏ nhất.
+- **MDP** (60, 25, 100 và 60 ví dụ): không có rủi ro thì $\mathbb E[H^*]$ bằng số kỳ của nhánh cận; trùng với lặp giá trị trên mọi trạng thái và hành động; không giảm khi tăng $p_c$; không tăng khi đã qua thêm môn.
 
 ---
 
@@ -102,7 +104,7 @@ Mọi bộ giải tối ưu (`ScheduleResult`, `SkillCoverResult`) đều trả 
 
 ## M5. Ranh giới Phạm vi Thực hiện
 
-- **Đã cài đặt:** `F1–F6`, `T1–T7`, `N1–N3`, `M1–M7`, `R1–R9` (`curripath_core` thuần Python không gọi bộ giải ngoài, FastAPI + SQLite + phân quyền + PDF tiếng Việt, giao diện React + Cytoscape.js, Docker Compose, GitHub Actions), và nhập bảng điểm từ CSV/Excel.
+- **Đã cài đặt:** `F1–F6`, `T1–T7`, `N1–N3`, `M1–M7`, `R1–R8` và phần CI của `R9` (`curripath_core` thuần Python không gọi bộ giải ngoài, FastAPI + SQLite + phân quyền + PDF tiếng Việt, giao diện React + Cytoscape.js, Docker Compose, GitHub Actions), và nhập bảng điểm từ CSV/Excel.
 - **Mức kiểm chứng:** T1 và chiều cận dưới của T2 có chứng minh máy kiểm bằng Lean 4 không `sorry`. T2 (đầy đủ) đến T7 có chứng minh viết tay trong [`chung-minh.md`](chung-minh.md). Cài đặt được đối chiếu với CP-SAT và NetworkX bằng kiểm thử; kiểm thử không thay cho chứng minh chương trình đúng.
 - **Giới hạn của mô hình dữ liệu:** nhóm tự chọn định mức theo số môn hoặc theo tín chỉ (từ v1.1); điều kiện "môn A hoặc môn B" và "chọn trọn một mô-đun" chưa biểu diễn trực tiếp được. Cách xử lý ở từng chương trình ghi trong [`SOURCES.md`](../data/SOURCES.md).
 - **Hướng mở rộng 1 (sau v1.0):** lập lộ trình dưới bất định bằng MDP và Monte Carlo, xem [mục riêng](#hướng-mở-rộng-1-lập-lộ-trình-dưới-bất-định-mdp-monte-carlo).
@@ -223,6 +225,8 @@ V(S)=\min_A\frac{1+\sum_{\emptyset\ne P\subseteq A}\Pr(P\mid A)\,V(S\cup P)}{1-q
 
 Số 1 nằm **trong** tử số, vì kỳ trượt hết cũng tốn một kỳ. Với một môn, công thức cho $1/(1-p)$, đúng kỳ vọng của phân phối hình học. Vế phải chỉ dùng các tập lớn hơn $S$, nên tính ngược theo kích thước $S$ là đủ.
 
+**Cài đặt.** `solve_mdp_exact` không đệ quy: nó dò các trạng thái đến được từ $\emptyset$ bằng ngăn xếp, lưu sẵn các phép chuyển, rồi tính $V$ theo $|S|$ giảm dần. Kết quả gồm $\mathbb E[H^*]$, chính sách tối ưu và **hành động đầu tiên** (`first_action`): tập môn nên đăng ký ở kỳ tới.
+
 **Kỳ lẻ/chẵn.** Khi có môn chỉ mở một loại kỳ, trạng thái là $(S,\text{loại kỳ})$. Trượt hết ở kỳ lẻ dẫn tới cùng $S$ ở kỳ chẵn và ngược lại, nên mỗi $S$ có hai phương trình phụ thuộc nhau; chúng được giải bằng lặp chính sách.
 
 **Mệnh đề.** (a) $S\subseteq S'\Rightarrow V(S')\le V(S)$. (b) Chỉ cần xét các hành động cực đại. (c) $\mathbb E[H^*]$ không giảm khi tăng bất kỳ $p_c$ nào.
@@ -230,6 +234,17 @@ Số 1 nằm **trong** tử số, vì kỳ trượt hết cũng tốn một kỳ
 *Chứng minh.* (a) Từ $S'$, làm theo chính sách tối ưu của $S$ và bỏ qua các môn đã qua (coi như kết quả của chúng được rút ngẫu nhiên). Hành động vẫn hợp lệ vì điều kiện đã qua ở $S$ cũng đã qua ở $S'$, và không chậm hơn. (b) Cho $A\subseteq B$ cùng hợp lệ và dùng chung kết quả thi cho các môn trong $A$: $B$ luôn dẫn tới tập chứa tập mà $A$ dẫn tới, nên theo (a) $B$ không kém hơn. (c) Với $p\le p'$, sinh viên ở mô hình $p$ có thể coi mỗi lần qua môn là "trượt" với xác suất $(p'_c-p_c)/(1-p_c)$. Khi đó kết quả có phân phối đúng như mô hình $p'$, nên chính sách tối ưu của $p'$ đạt cùng kỳ vọng ở mô hình $p$; học lại môn đã qua không bao giờ cần thiết. ∎
 
 **Quy mô.** Có tới $2^{|C'|}$ trạng thái, nên `solve_mdp_exact` chỉ nhận $|C'|\le12$. Với CTĐT đầy đủ, `simulate_mdp_monte_carlo` chạy $N$ kịch bản (mặc định 1.000, seed cố định) và xếp lại phần còn lại sau mỗi kỳ bằng heuristic đường dài nhất. Heuristic là một chính sách hợp lệ nhưng không chắc tối ưu, nên $\mathbb E[H]\ge\mathbb E[H^*]$. Khoảng tin cậy $\bar H\pm1{,}96\,s/\sqrt N$ là của **kỳ vọng**, không phải khoảng dự đoán cho một sinh viên.
+
+**Phân vị.** Từ phân bố mô phỏng, $P_q=\min\{h:\Pr(H\le h)\ge q\}$ (`distribution_quantile`; giao diện hiện P90), và xác suất xong đúng hạn là $\Pr(H\le H_0)$ với $H_0$ là số kỳ khi không môn nào trượt (`on_time_probability`).
+
+**Hai ví dụ** (7 môn / 22 TC, một môn trượt 30%, các môn còn lại 5%, 1.000 kịch bản, seed 2026; chạy lại ngày 24/12/2026):
+
+| CTĐT, tình trạng | Môn trượt 30% | Còn lại | $H_0$ | $\bar H$ (KTC 95%) | P90 | $\Pr(H\le H_0)$ | $\mathbb E[H^*]$ |
+|---|---|---:|---:|---|---:|---:|---:|
+| BCSE, chưa học môn nào | VJU2030 | 53 môn | 8 | 8,96 (8,92–8,99) | 10 | 18,1% | – (heuristic) |
+| HUST IT1, đã học hết kỳ 6 theo kế hoạch chuẩn | IT3940 | 11 môn | 2 | 2,95 (2,87–3,02) | 4 | 43,0% | 2,94 |
+
+Ở ví dụ HUST, MDP giải 2.048 trạng thái và khuyên đăng ký ở kỳ tới: SSH1151, IT3940, IT4441, IT4501, IT4350, IT4341, EM1010.
 
 **Giới hạn của mô hình.** Xác suất trượt là giả định do người dùng đặt; chưa có dữ liệu để ước lượng. Môn tự chọn bị trượt phải học lại, không được đổi môn khác. Giả thiết độc lập bỏ qua việc sinh viên yếu thường trượt nhiều môn cùng lúc.
 
@@ -269,7 +284,7 @@ Với $H$ cố định, cực tiểu $\sigma$ là cực tiểu $\sum w_t^2$, nê
 ## Kết quả Thực nghiệm & Chất lượng Kiểm thử (N1–N3, R3, R8)
 
 - **Độ phủ nhánh (Branch Coverage — R3):** `pytest core/tests --cov=curripath_core --cov-branch` đạt **94%** (mỗi mô-đun từ 91%; yêu cầu $\ge 85\%$).
-- **Mutation Testing (`mutmut` 3.10, R3):** kiểm thử phát hiện **1.178 / 1.298** đột biến (**90,8%**). Đo ngày 23/12/2026, trước khi có `pareto.py` và định mức theo tín chỉ; mã của ba mô-đun dưới đây không đổi từ đó. CI không đo lại.
+- **Mutation Testing (`mutmut` 3.10, R3):** kiểm thử phát hiện **1.178 / 1.298** đột biến (**90,8%**). Đo ngày 23/12/2026, trước khi có `pareto.py` và định mức theo tín chỉ; mã của ba mô-đun dưới đây không đổi từ đó. CI không đo lại. Chạy lại ngày 24/12/2026 với bộ kiểm thử hiện tại: 1.180 / 1.298 (90,9%), chỉ lệch 2 mutant ở `graph.py`.
 
   | Mô-đun | Mutant | Killed | Timeout | Survived | Kill rate |
   |---|---:|---:|---:|---:|---:|
@@ -292,6 +307,8 @@ Với $H$ cố định, cực tiểu $\sigma$ là cực tiểu $\sum w_t^2$, nê
   | HUST IT1 (136 TC) | 8 | 9 | 8 | 7 |
 
   Bỏ các điều kiện do dự án suy ra và kỳ lẻ/chẵn thì 12 kết quả này không đổi. BCSE với 6 môn / 18 TC trước v1.1 là 10 kỳ, vì khi đó khối tự chọn được đếm theo số môn nên phải học 54 môn; đếm đúng theo tín chỉ thì chỉ cần 53 môn.
+
+  **F5:** `rank_failure_risks` với nhánh cận cho đúng cột F5 của bảng N1 ở cả 208 môn của bốn lộ trình (BCSE 32/53, MJM 4/64, UET 5/41, HUST 14/50 môn gây trễ; nhiều nhất 1, 1, 1, 2 kỳ). Với heuristic, MJM và UET không đổi, còn BCSE thành 33/53 và HUST 22/50, tức báo trễ thừa.
 - **N2 (`seed=20261212`), bảng đầy đủ: [`n2_scheduling.md`](../benchmarks/results/n2_scheduling.md):**
   - Nhánh cận đúng tối ưu **3.300 / 3.300** đồ thị thuộc bốn họ (1.800 đồ thị đối chiếu CP-SAT, 1.500 đồ thị biết trước giá trị tối ưu).
   - Trên đồ thị ngẫu nhiên, hai heuristic gần như luôn tối ưu: danh sách 318/319 với $k=2$ và 100% với $k=3,4$; Coffman–Graham 100%. Vì vậy họ này không đủ để đánh giá độ lệch.
