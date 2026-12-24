@@ -1,3 +1,5 @@
+import { RUN_PLACE } from '../runtime.ts';
+
 export interface EngineRequest {
   id: number;
   method: string;
@@ -33,11 +35,11 @@ function getWorker(): Worker {
     const waiting = pending.get(reply.id);
     pending.delete(reply.id);
     if (!waiting) return;
-    if ('error' in reply) waiting.reject(new Error(`Không chạy được CurriPath trong trình duyệt: ${reply.error}`));
+    if ('error' in reply) waiting.reject(new Error(`Không chạy được CurriPath trong ${RUN_PLACE}: ${reply.error}`));
     else waiting.resolve(new Response(reply.body, { status: reply.status, headers: reply.headers }));
   };
   created.onerror = () => {
-    pending.forEach(p => p.reject(new Error('Bộ máy CurriPath trong trình duyệt đã dừng. Hãy thử lại.')));
+    pending.forEach(p => p.reject(new Error(`Bộ máy CurriPath trong ${RUN_PLACE} đã dừng. Hãy thử lại.`)));
     pending.clear();
     created.terminate();
     worker = null;

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, X } from 'lucide-react';
 import { Note } from '../components/Note';
 import { apiClient, formatApiError, type TokenResponse } from './client';
+import { RUN_PLACE } from './runtime';
 
 interface AuthModalProps {
   open: boolean;
@@ -85,7 +86,7 @@ export function AuthModal({ open, inBrowser, onClose, onAuthenticated }: AuthMod
         {inBrowser && (
           <div className="mb-4">
             <Note kind="warn">
-              Tài khoản và lộ trình chỉ lưu trong trình duyệt này. Đừng dùng mật khẩu thật của bạn.
+              Tài khoản và lộ trình chỉ lưu trong {RUN_PLACE} này. Đừng dùng mật khẩu thật của bạn.
             </Note>
           </div>
         )}

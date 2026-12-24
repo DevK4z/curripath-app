@@ -26,6 +26,7 @@ import {
   writeWorkspace,
   type CurriculumDraft,
 } from './workspaceStorage';
+import { RUN_PLACE } from './runtime';
 
 // Phiên của máy chủ và của bản chạy trong trình duyệt không dùng chung được.
 const tokenKey = () => (apiClient.runsInBrowser ? 'curripath_jwt_local' : 'curripath_jwt');
@@ -188,7 +189,7 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
         if (apiClient.runsInBrowser) throw err;
         // Máy chủ ngủ, sập hoặc sai địa chỉ: chạy ngay trong trình duyệt để vẫn dùng được.
         apiClient.useBrowserEngine();
-        setNotice('Không kết nối được máy chủ CurriPath nên đang chạy ngay trong trình duyệt. Tài khoản trên máy chủ tạm thời chưa dùng được.');
+        setNotice(`Không kết nối được máy chủ CurriPath nên đang chạy ngay trong ${RUN_PLACE}. Tài khoản trên máy chủ tạm thời chưa dùng được.`);
         await loadCatalog();
       }
       await restoreSession();
@@ -351,7 +352,7 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
                 type="url"
                 value={apiUrlInput}
                 onChange={(e) => setApiUrlInput(e.target.value)}
-                placeholder="Để trống để chạy trong trình duyệt"
+                placeholder={`Để trống để chạy trong ${RUN_PLACE}`}
                 aria-label="Địa chỉ máy chủ CurriPath"
                 className="field w-72"
               />

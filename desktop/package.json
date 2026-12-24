@@ -1,0 +1,26 @@
+{
+  "name": "curripath-desktop",
+  "productName": "CurriPath",
+  "desktopName": "io.github.devk4z.curripath.desktop",
+  "version": "1.0.0",
+  "description": "Lập lộ trình học đại học theo quan hệ tiên quyết",
+  "homepage": "https://github.com/DevK4z/curripath-app",
+  "author": "Nhóm CurriPath",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "engine": "node scripts/fetch-engine.mjs",
+    "web": "node scripts/build-web.mjs",
+    "prepare-app": "npm run engine && npm run web",
+    "start": "electron .",
+    "dist": "npm run prepare-app && electron-builder --publish never",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.0",
+    "pyodide": "314.0.8"
+  }
+}
