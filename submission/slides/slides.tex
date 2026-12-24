@@ -1,4 +1,4 @@
-% Slide bảo vệ 15 phút, 17 slide. Biên dịch: XeLaTeX (Overleaf) hoặc `tectonic slides.tex`
+% Slide bảo vệ 15 phút, 18 slide. Biên dịch: XeLaTeX (Overleaf) hoặc `tectonic slides.tex`
 % Chú thích "% [mm:ss]" là mốc bắt đầu gợi ý của từng slide.
 \documentclass[aspectratio=169,11pt]{beamer}
 \usepackage{fontspec}
@@ -194,6 +194,30 @@ Chứng nhận đối ngẫu $y=(3,0,1,2)$, tổng 6 $\Rightarrow$ không thể 
 \end{frame}
 
 % 11 [09:15]
+\begin{frame}{F5 — Trượt môn nào thì trễ nhất?}
+\begin{columns}[T]
+\column{0.47\textwidth}\footnotesize
+\textbf{Một môn:} giữ các kỳ đã qua, xếp lại phần sau bằng nhánh cận; $\Delta=T_{\text{mới}}-T_{\text{gốc}}$.
+\medskip
+
+\textbf{Xếp hạng môn găng} (\texttt{rank\_failure\_risks}): cho trượt lần lượt từng môn, xếp theo $\Delta$, rồi số môn bị dời.
+\medskip
+
+\begin{tabular}{@{}lrr@{}}
+\toprule 7 môn / 22 TC & Môn gây trễ & Nhiều nhất\\\midrule
+BCSE & 32/53 & 1 kỳ\\ MJM & 4/64 & 1 kỳ\\ UET & 5/41 & 1 kỳ\\ HUST & 14/50 & \textbf{2 kỳ}\\\bottomrule
+\end{tabular}
+\medskip
+
+\nho{Khớp cột F5 của N1 ở cả 208 môn. Heuristic báo trễ thừa (HUST 22/50), nên giao diện mặc định dùng nhánh cận.}
+\column{0.51\textwidth}
+\includegraphics[width=\textwidth]{tab4-xep-hang.png}
+
+\nho{HUST IT1: trượt Project I ở kỳ 5 làm trễ 2 kỳ và dời 18 môn.}
+\end{columns}
+\end{frame}
+
+% 12 [09:55]
 \begin{frame}{Hướng mở rộng 1 — MDP và Monte Carlo (đã cài đặt)}
 \begin{columns}[T]
 \column{0.53\textwidth}\footnotesize
@@ -201,19 +225,22 @@ Môn $c$ trượt với xác suất $p_c$, học lại đến khi qua. Trạng t
 \[V(S)=\min_A\frac{1+\sum_{\varnothing\ne P\subseteq A}\Pr(P\mid A)V(S\cup P)}{1-q_A}\]
 \begin{itemize}
 \item $q_A=\prod_{c\in A}p_c$: trượt hết, ở nguyên $S$, nên chia cho $1-q_A$.
-\item Kỳ chẵn/lẻ: hai phương trình phụ thuộc nhau, giải bằng lặp chính sách.
-\item $\le12$ môn: chính xác. CTĐT đầy đủ: 1.000 kịch bản Monte Carlo.
+\item Giải ngược, không đệ quy: $V$ tính theo $|S|$ giảm dần. Kỳ chẵn/lẻ: lặp chính sách trên hai ẩn.
+\item $\le12$ môn: chính xác, kèm \textbf{hành động đầu tiên} (môn nên đăng ký kỳ tới).
+\item CTĐT đầy đủ: Monte Carlo 500–5.000 kịch bản, chọn được seed, có \textbf{P90}.
 \end{itemize}
 \column{0.45\textwidth}
-\includegraphics[width=\textwidth]{tab4-mdp.png}
+\includegraphics[width=\textwidth,trim=20 20 1130 255,clip]{tab4-mdp.png}
 
-\nho{BCSE, VJU2030 trượt 30\%, môn khác 5\%: 8,96 kỳ so với 8 kỳ khi không trượt.}
+\nho{HUST, còn 11 môn, IT3940 trượt 30\%, môn khác 5\%: $\mathbb E[H^*]=2{,}94$; mô phỏng 2,95; P90 là 4 kỳ.}
+
+\nho{BCSE đủ 53 môn, VJU2030 trượt 30\%, môn khác 5\%: trung bình 8,96 kỳ, P90 là 10 kỳ, 18,1\% xong đúng 8 kỳ.}
 \end{columns}
 \medskip
 \footnotesize\textbf{Giới hạn (M5):} xác suất là giả định; các môn độc lập; trượt môn tự chọn không được đổi môn.
 \end{frame}
 
-% 12 [10:05]
+% 13 [10:45]
 \begin{frame}{Hướng mở rộng 2 — Biên Pareto (đã cài đặt)}
 \begin{columns}[T]
 \column{0.5\textwidth}\footnotesize
@@ -229,17 +256,19 @@ BCSE 8/24 & (7; 2,603) $\to$ (7; 0,452) (8; 0)\\
 HUST 7/22 & (8; 2,872) $\to$ (8; 1,323) (9; 0,314)\\\bottomrule
 \end{tabular}
 \column{0.48\textwidth}
-\includegraphics[width=\textwidth]{tab2-pareto.png}
+\includegraphics[width=\textwidth,trim=20 10 1080 0,clip]{tab2-pareto.png}
+
+\nho{BCSE 7/22: lịch 9 và 10 kỳ bị trội.}
 \end{columns}
 \medskip
 \footnotesize\textbf{Giới hạn (M5):} tập môn cố định; tìm kiếm cục bộ đạt $\sigma$ nhỏ nhất ở 196/200 bài ngẫu nhiên (CP-SAT).
 \end{frame}
 
-% 13 [10:55]
+% 14 [11:30]
 \begin{frame}{Kiến trúc 3 lớp và bản chạy trong trình duyệt}
 \centering
 \begin{tikzpicture}[box/.style={draw,rounded corners=3pt,align=center,minimum height=0.9cm,minimum width=9.5cm},>={Stealth[length=6pt]}]
-\node[box,fill=blue!8] (ui) at (0,0) {Giao diện: React + Cytoscape.js (4 thẻ)};
+\node[box,fill=blue!8] (ui) at (0,0) {Giao diện: React + Cytoscape.js (4 thẻ, bảng học kỳ)};
 \node[box,fill=orange!15] (api) at (0,-1.5) {API: FastAPI, JWT, phân quyền, SQLite, PDF};
 \node[box,fill=green!12] (core) at (0,-3) {Lõi: \texttt{curripath\_core}, Python thuần, không bộ giải ngoài};
 \draw[->,thick] (ui)--node[right]{\footnotesize HTTP/JSON} (api);
@@ -251,7 +280,7 @@ HUST 7/22 & (8; 2,872) $\to$ (8; 1,323) (9; 0,314)\\\bottomrule
 \end{itemize}
 \end{frame}
 
-% 14 [11:25]
+% 15 [12:00]
 \begin{frame}{Sản phẩm: CTĐT VJU BCSE}
 \centering
 \includegraphics[width=0.47\textwidth]{tab1-hasse.png}\hfill
@@ -260,7 +289,7 @@ HUST 7/22 & (8; 2,872) $\to$ (8; 1,323) (9; 0,314)\\\bottomrule
 \includegraphics[width=0.48\textwidth,height=0.38\textheight,keepaspectratio]{tab4-truot-mon.png}
 \end{frame}
 
-% 15 [12:00]
+% 16 [12:30]
 \begin{frame}{Thực nghiệm N1, N2 (hạt giống 20261212)}
 \begin{columns}[T]
 \column{0.47\textwidth}\footnotesize
@@ -282,7 +311,7 @@ BCSE & 8 & 9 & 8 & 7\\ MJM & 9 & 11 & 10 & 8\\ UET & 8 & 8 & 7 & 6\\ HUST & 8 & 
 \end{columns}
 \end{frame}
 
-% 16 [12:55]
+% 17 [13:20]
 \begin{frame}{N3 và tối ưu hiệu năng R8}
 DAG 5.000 đỉnh, 25.000 cạnh $\to$ Hasse 19.312 cạnh (khớp NetworkX).
 \medskip
@@ -301,10 +330,10 @@ NetworkX & 6,6409 s & \textbf{441,6×}\\\bottomrule
 \nho{macOS arm64, 11 CPU, Python 3.12.16. Bitset và \texttt{set} đo 5 lần, NetworkX 3 lần.}
 \end{frame}
 
-% 17 [13:45–15:00]
+% 18 [14:00–15:00]
 \begin{frame}{Kiểm thử (R3, R9), phạm vi (M5), kết luận}
 \begin{itemize}
-\item 149 kiểm thử lõi, 14 API, 30 giao diện; độ phủ nhánh \textbf{94\%} (mỗi mô-đun $\ge91\%$).
+\item 154 kiểm thử lõi, 16 API, 36 giao diện; độ phủ nhánh \textbf{94\%} (mỗi mô-đun $\ge91\%$).
 \item \texttt{mutmut}: \texttt{graph} 88,4\%, \texttt{electives} 92,0\%, \texttt{ilp} 91,3\%; tổng 1.178/1.298 = \textbf{90,8\%}.
 \item CI: kiểm thử, ngưỡng phủ, \texttt{mypy --strict}, kiểm tra không dùng bộ giải ngoài, \texttt{lake build}.
 \end{itemize}

@@ -43,30 +43,29 @@ Hai tài khoản được tạo tự động khi khởi tạo cơ sở dữ li�
 \section{Các bước sử dụng}
 \begin{enumerate}
 \item \textbf{CTĐT \& Hasse:} chọn một chương trình hoặc bấm ``Tải CTĐT riêng''; đánh dấu môn đã học trên sơ đồ hoặc ``Nhập bảng điểm''.
-\item \textbf{Lập lộ trình:} đặt số môn, tín chỉ tối đa, kỳ bắt đầu; chọn chế độ; bấm ``Tối ưu lộ trình''; đọc trạng thái lời giải; bấm ``Tính biên Pareto'' nếu muốn chia đều tín chỉ; ``Xuất PDF''.
-\item \textbf{Gợi ý nghề nghiệp:} chọn định hướng hoặc kỹ năng, bấm ``Tìm tập môn tối ưu'', rồi đưa các môn vào lộ trình.
-\item \textbf{Phân tích trượt môn:} bấm chọn môn giả lập trượt, bấm ``Phân tích tác động''. Ở phần mô phỏng phía dưới, thêm môn khó, đặt xác suất trượt, bấm ``Chạy mô phỏng''.
+\item \textbf{Lập lộ trình:} đặt số môn, tín chỉ tối đa, kỳ bắt đầu; chọn ``Nhanh, theo đường găng'' hoặc ``Ngắn nhất, Branch \& Bound''; bấm ``Tối ưu lộ trình''; đọc bảng học kỳ và dòng trạng thái lời giải; bấm ``Tính biên Pareto'' nếu muốn chia đều tín chỉ; ``Xuất PDF''.
+\item \textbf{Gợi ý nghề nghiệp:} chọn một định hướng để có kết quả ngay, hoặc tự chọn kỹ năng rồi bấm ``Tìm tập môn tối ưu''; sau đó đưa các môn vào lộ trình.
+\item \textbf{Phân tích trượt môn:} bấm vào những môn bị trượt trên bảng học kỳ rồi bấm ``Phân tích tác động'', hoặc bấm ``Quét toàn bộ môn găng (F5)'' để xếp hạng mọi môn. Ở phần mô phỏng phía dưới, thêm môn khó, đặt xác suất trượt, số kịch bản và seed, bấm ``Chạy mô phỏng''.
 \end{enumerate}
 
 \chapter{Bảng phân công công việc}
-\todo{Nhóm tự điền, khớp với tệp bang-phan-cong.md và lịch sử commit; mỗi thành viên ký.}
+\todo{Bảng đề xuất, chia theo bốn tài khoản GitHub của kho. Nhóm sửa cho đúng việc đã làm, khớp với tệp bang-phan-cong.md và lịch sử commit; mỗi thành viên ký.}
 \begin{center}\small
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xp{1.3cm}p{2cm}}
 \toprule
 Thành viên & Mảng toán & Mảng mã nguồn / kiểm thử & Tỉ lệ & Chữ ký\\\midrule
-\svA\ \msA & M1, T1, T7, Lean (M6: T1, cận dưới T2) & \code{graph.py}, \code{lean/} & \todo{\%} & \\[18pt]
-\svB\ \msB & T2–T5, M7 & \code{scheduling.py} & \todo{\%} & \\[18pt]
-\svC\ \msC & T6, M4, mở rộng 1 (MDP), 2 (Pareto) & \code{electives.py}, \code{ilp.py}, \code{mdp.py}, \code{pareto.py}, \code{api/} & \todo{\%} & \\[18pt]
-\svD\ \msD & M3, M5, thực nghiệm & \code{frontend/}, \code{benchmarks/}, CI, \code{mutmut} & \todo{\%} & \\[18pt]
+\svA\ \msA\newline{\footnotesize\code{DevK4z}} & T2–T5, M7, mở rộng 2 (Pareto) & \code{scheduling.py}, \code{pareto.py}, \code{api/}, \code{frontend/}, \code{data/}, CI & \todo{\%} & \\[14pt]\midrule
+\svB\ \msB\newline{\footnotesize\code{AlexVN-dev}} & M1, M2, T1, T7, Lean (M6: T1, cận dưới T2) & \code{graph.py}, \code{lean/}, \code{mutmut} & \todo{\%} & \\[14pt]\midrule
+\svC\ \msC\newline{\footnotesize\code{minttk}} & T6, M4, mở rộng 1 (MDP) & \code{electives.py}, \code{ilp.py}, \code{mdp.py}, \code{UncertaintyPanel.tsx} & \todo{\%} & \\[14pt]\midrule
+\svD\ \msD\newline{\footnotesize\code{NguyenHienn2705}} & F5, M3, M5, thực nghiệm & \code{impact.py} (kể cả xếp hạng), \code{benchmarks/} & \todo{\%} & \\[14pt]
 \bottomrule
 \end{tabularx}
 \end{center}
 
-\clearpage
 \chapter{Khai báo sử dụng công cụ AI (mục 1.8)}
 \todo{Nhóm phải đối chiếu và bổ sung cho đúng thực tế trước khi nộp.}
 Nhóm có sử dụng công cụ AI. Bảng~\ref{tab:ai} ghi công cụ, mục đích và phần chịu ảnh hưởng, theo những gì truy được từ lịch sử kho mã.
-{\small\begin{longtable}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6.4cm}}
+{\small\begin{longtable}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{9cm}}
 \caption{Công cụ AI đã sử dụng}\label{tab:ai}\\
 \toprule
 Công cụ & Mục đích & Phần chịu ảnh hưởng\\\midrule
@@ -74,12 +73,14 @@ Công cụ & Mục đích & Phần chịu ảnh hưởng\\\midrule
 \toprule
 Công cụ & Mục đích & Phần chịu ảnh hưởng\\\midrule
 \endhead
-Claude (Anthropic) qua Claude Code, mô hình Claude Opus 5.5 & Viết mã, viết chứng minh, chép dữ liệu, tách kho mã & Các commit có Claude cùng viết: CTĐT chính thức, chứng minh T2–T7, quy hoạch nguyên, nhập bảng điểm (\code{c67393c}); bản chạy không máy chủ bằng Pyodide và hoàn thiện giao diện (\code{db67fc5}); tách kho, khung giao diện độc lập, CI, Docker, README (\code{8f2b72a}, \code{a751b3e}).\\
-Google Antigravity (Gemini) & \todo{Nhóm ghi rõ mục đích} & Đường dẫn trong kết quả \code{cProfile} của \code{n3_dag_perf.json} ở các bản trước v1.1 (ví dụ commit \code{df6220d}) cho thấy mã đã được chạy trong thư mục làm việc của công cụ này. \todo{Nhóm ghi rõ phần mã/tài liệu do công cụ hỗ trợ, kể cả commit 246d323 và 18a5790 nếu có.}\\
-Claude (Anthropic) qua Claude Code \todo{ghi rõ phiên bản mô hình} & Viết mã, chứng minh, kiểm thử, tài liệu sau v1.0 & Sửa cấu hình \code{mutmut}, mục M7 của tài liệu toán, khóa phiên bản (\code{bc99748}, \code{9d2ad5d}, \code{80633bc}); toàn bộ phần MDP/Monte Carlo: lõi, tài liệu, API, giao diện (\code{a003ef2}, \code{71912f4}, \code{382be89}, \code{7030354}); chứng minh Lean của cận dưới T2, kiểm thử ca biên và mở rộng \code{mutmut} (\code{96c6f7f}, \code{c854a63}, \code{0daa22b}, \code{1d1a252}).\\
-Claude (Anthropic) qua Claude Code, mô hình Claude Opus 5.6 và Claude Sonnet 5.6 & Soạn hồ sơ nộp & Bản thảo báo cáo này (kể cả ví dụ tính tay, Mệnh đề tối ưu tiệm cận của Kahn/DFS, Định lý~\ref{dl:npkho} và chứng minh của nó, các phân tích độ phức tạp theo mã cài đặt), slide, mẫu bảng phân công, kịch bản video, bản dựng video (giọng đọc máy), ảnh chụp giao diện.\\
-Claude (Anthropic) qua Claude Code, mô hình Claude Opus 5.6 & Viết mã, chứng minh, kiểm thử, đo đạc, tài liệu cho bản v1.1 & Toàn bộ thay đổi của nhánh \code{feat/v1.1-polish-and-extensions}: sửa ô nhập giới hạn (\code{dc378f4}); kiểm thử tính chất T2 (\code{9a66913}); đo lại N1–N3 (\code{2e0bdfd}, \code{bb662c1}); biên Pareto ở lõi, API, giao diện (\code{47fc38f}, \code{4b8d043}, \code{26f6ec4}); định mức tự chọn theo tín chỉ và dữ liệu kèm theo (\code{ef2ae34}); kiểm thử giao diện (\code{58c5282}); Mệnh đề~\ref{md:toitieu}, \ref{md:deu} và phần báo cáo, slide tương ứng.\\
+Claude (Anthropic) qua Claude Code, mô hình Claude Opus 5.5 & Viết mã, viết chứng minh, chép dữ liệu, tách kho mã & Các commit có Claude cùng viết: CTĐT chính thức, chứng minh T2–T7, quy hoạch nguyên, nhập bảng điểm (\code{c67393c}); bản chạy không máy chủ bằng Pyodide và hoàn thiện giao diện (\code{db67fc5}); tách kho, khung giao diện độc lập, CI, Docker, README (\code{8f2b72a}, \code{a751b3e}).\\\addlinespace
+Google Antigravity (Gemini) & \todo{Nhóm ghi rõ mục đích} & Đường dẫn trong kết quả \code{cProfile} của \code{n3_dag_perf.json} ở các bản trước v1.1 (ví dụ commit \code{df6220d}) cho thấy mã đã được chạy trong thư mục làm việc của công cụ này. \todo{Nhóm ghi rõ phần mã/tài liệu do công cụ hỗ trợ, kể cả commit 246d323 và 18a5790 nếu có.}\\\addlinespace
+Claude (Anthropic) qua Claude Code \todo{ghi rõ phiên bản mô hình} & Viết mã, chứng minh, kiểm thử, tài liệu sau v1.0 & Sửa cấu hình \code{mutmut}, mục M7 của tài liệu toán, khóa phiên bản (\code{bc99748}, \code{9d2ad5d}, \code{80633bc}); toàn bộ phần MDP/Monte Carlo: lõi, tài liệu, API, giao diện (\code{a003ef2}, \code{71912f4}, \code{382be89}, \code{7030354}); chứng minh Lean của cận dưới T2, kiểm thử ca biên và mở rộng \code{mutmut} (\code{96c6f7f}, \code{c854a63}, \code{0daa22b}, \code{1d1a252}).\\\addlinespace
+Claude (Anthropic) qua Claude Code, mô hình Claude Opus 5.6 và Claude Sonnet 5.6 & Soạn hồ sơ nộp & Bản thảo báo cáo này (kể cả ví dụ tính tay, Mệnh đề tối ưu tiệm cận của Kahn/DFS, Định lý~\ref{dl:npkho} và chứng minh của nó, các phân tích độ phức tạp theo mã cài đặt), slide, mẫu bảng phân công, kịch bản video, bản dựng video (giọng đọc máy), ảnh chụp giao diện.\\\addlinespace
+Claude (Anthropic) qua Claude Code, mô hình Claude Opus 5.6 & Viết mã, chứng minh, kiểm thử, đo đạc, tài liệu cho bản v1.1 & Toàn bộ thay đổi của nhánh \code{feat/v1.1-polish-and-extensions}: sửa ô nhập giới hạn (\code{dc378f4}); kiểm thử tính chất T2 (\code{9a66913}); đo lại N1–N3 (\code{2e0bdfd}, \code{bb662c1}); biên Pareto ở lõi, API, giao diện (\code{47fc38f}, \code{4b8d043}, \code{26f6ec4}); định mức tự chọn theo tín chỉ và dữ liệu kèm theo (\code{ef2ae34}); kiểm thử giao diện (\code{58c5282}); Mệnh đề~\ref{md:toitieu}, \ref{md:deu} và phần báo cáo, slide tương ứng.\\\addlinespace
+Claude (Anthropic) qua Claude Code, mô hình Claude Opus 5.6 và Claude Sonnet 5.6 & Giao diện, kiểm thử, tài liệu sau v1.1 & Sửa kiểm thử lúc đạt lúc không (\code{7513726}, \code{3c51bec}); README (\code{01ba64b}, \code{3ac37f9}, \code{1ef4667}); giao diện mới theo bảng học kỳ (\code{1c17675}); thẻ trượt môn kèm bảng xếp hạng và thứ tự khi bằng nhau (\code{58f3bde}); đợt đồng bộ hồ sơ này: chữ, ảnh, slide, kịch bản video.\\\addlinespace
+\todo{Hai thành viên tự khai: có dùng công cụ AI hay không, công cụ và phiên bản nào} & \todo{Mục đích} & Nâng cấp MDP, tài khoản \code{minttk} (\code{239983a}, \code{95371c7}, \code{a9b9648}, \code{3c2bf86}); quét và xếp hạng môn găng, tài khoản \code{NguyenHienn2705} (\code{66aefe0}, \code{3e6d5c6}, \code{5e8c4ed}, \code{8e65e4d}, \code{4af193c}, \code{57c14ab}).\\\addlinespace
 \todo{Công cụ khác} & & \\
 \bottomrule
 \end{longtable}}
-\textbf{Trách nhiệm.} Nhóm chịu trách nhiệm hoàn toàn về nội dung nộp. Mọi số liệu thực nghiệm lấy từ \code{benchmarks/results/} và \code{docs/math-notes.md}, riêng số kiểm thử và độ phủ lấy từ lần chạy ghi ở Bảng~\ref{tab:ci}, và số mô phỏng ở Hình~\ref{fig:tabmdp} từ sản phẩm với hạt giống 2026. Tất cả tái lập được từ mã đã nộp (thời gian chạy phụ thuộc máy). Thành viên phải giải thích được chứng minh và mã của phần mình khi vấn đáp.
+\textbf{Trách nhiệm.} Nhóm chịu trách nhiệm hoàn toàn về nội dung nộp. Mọi số liệu thực nghiệm lấy từ \code{benchmarks/results/} và \code{docs/math-notes.md}, riêng số kiểm thử và độ phủ lấy từ lần chạy ghi ở Bảng~\ref{tab:ci}, và số mô phỏng trượt môn từ sản phẩm với 1.000 kịch bản, hạt giống 2026. Tất cả tái lập được từ mã đã nộp (thời gian chạy phụ thuộc máy). Thành viên phải giải thích được chứng minh và mã của phần mình khi vấn đáp.
