@@ -1,0 +1,58 @@
+name: Desktop app
+
+on:
+  workflow_dispatch:
+  push:
+    tags: [ 'v*' ]
+  pull_request:
+    paths: [ 'desktop/**', 'frontend/**', 'core/src/**', 'api/src/**', 'data/**', '.github/workflows/desktop.yml' ]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest, app: release/mac-arm64/CurriPath.app/Contents/MacOS/CurriPath }
+          - { name: Windows, os: windows-latest, app: release/win-unpacked/CurriPath.exe }
+          - { name: Linux, os: ubuntu-latest, app: release/linux-unpacked/curripath-desktop }
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: |
+            frontend/package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm ci
+      - run: npm run dist
+      - name: Smoke test
+        if: runner.os != 'Linux'
+        run: npm run smoke -- "${{ matrix.app }}"
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          # Ubuntu 24.04 chặn sandbox của ứng dụng chưa cài đặt; gói .deb tự thêm hồ sơ AppArmor.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run -a npm run smoke -- "${{ matrix.app }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CurriPath-${{ matrix.name }}
+          path: |
+            desktop/release/*.dmg
+            desktop/release/*.exe
+            desktop/release/*.deb
+            desktop/release/*.AppImage
+          if-no-files-found: error

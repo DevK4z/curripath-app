@@ -1,5 +1,6 @@
 import { ArrowLeft, LogIn, LogOut } from 'lucide-react';
 import type { CurriculumDetail, CurriculumSummary, UserInfo } from './client';
+import { RUN_PLACE } from './runtime';
 import { ThemeToggle } from '../components/ThemeToggle';
 
 export type ActiveTab = 'curriculum' | 'planner' | 'career' | 'impact';
@@ -112,7 +113,7 @@ export function Header({
 
       <div className="band-tools">
         {inBrowser && (
-          <span className="band-note" title="Thuật toán chạy ngay trong trình duyệt; dữ liệu chỉ lưu trên máy này">
+          <span className="band-note" title={`Thuật toán chạy ngay trong ${RUN_PLACE}; dữ liệu chỉ lưu trên máy này`}>
             Chỉ lưu trên máy này
           </span>
         )}

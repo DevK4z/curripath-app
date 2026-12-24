@@ -53,6 +53,8 @@ CurriPath trả lời ba câu hỏi của sinh viên: còn ít nhất bao nhiêu
 
 **Không cần cài đặt:** mở <https://devk4z.github.io/curripath-app/>. Lần đầu trang tải khoảng 10 MB.
 
+**Ứng dụng máy tính (macOS, Windows, Linux):** chạy được khi không có mạng. Cách dựng bộ cài ở [`desktop/`](desktop/README.md).
+
 **Docker:**
 
 ```bash

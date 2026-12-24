@@ -1,0 +1,54 @@
+appId: io.github.devk4z.curripath
+productName: CurriPath
+copyright: Nhóm CurriPath
+directories:
+  output: release
+  buildResources: build
+files:
+  - main.mjs
+  - web/**
+  - engine/**
+  - build/icon.png
+artifactName: CurriPath-${version}-${os}-${arch}.${ext}
+npmRebuild: false
+publish: null
+electronLanguages: [vi, en-US]
+
+# Tắt các cửa vào chỉ dùng khi phát triển.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+
+mac:
+  category: public.app-category.education
+  # Ký tạm trên máy dựng. Muốn hết cảnh báo của macOS thì cần tài khoản Apple Developer.
+  identity: "-"
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  installerLanguages: [vi_VN, en_US]
+  displayLanguageSelector: false
+
+linux:
+  syncDesktopName: true
+  category: Education
+  maintainer: Nhóm CurriPath <noreply@curripath.invalid>
+  synopsis: Lập lộ trình học đại học theo quan hệ tiên quyết
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]

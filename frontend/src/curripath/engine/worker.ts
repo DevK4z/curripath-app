@@ -3,19 +3,13 @@
 // nên trang dùng được đầy đủ mà không cần triển khai máy chủ.
 import fontBoldUrl from 'dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf?url';
 import fontUrl from 'dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url';
+import { ENGINE_URL, IS_DESKTOP } from '../runtime';
 import type { EngineReply, EngineRequest } from './localFetch';
+import packages from './packages.json';
 
-const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
-const PYPI = 'https://files.pythonhosted.org/packages/';
-// Các gói thuần Python không có sẵn trong Pyodide; trình duyệt tự kiểm tra mã băm.
-const BASE_WHEELS: Array<[string, string]> = [
-  ['c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl', '5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2'],
-  ['c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl', '7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa'],
-  ['45/58/38b5afbc1a800eeea951b9285d3912613f2603bdf897a4ab0f4bd7f405fc/python_multipart-0.0.20-py3-none-any.whl', '8a62d3a8335e06589fe01f2a3e178cdcc632f3fbe0d492ad9ee0ec35aab1f104'],
-];
-const PDF_WHEELS: Array<[string, string]> = [
-  ['57/66/e040586fe6f9ae7f3a6986186653791fb865947f0b745290ee4ab026b834/reportlab-4.4.4-py3-none-any.whl', '299b3b0534e7202bb94ed2ddcd7179b818dcda7de9d8518a57c85a58a1ebaadb'],
-];
+const PYODIDE = IS_DESKTOP ? `${ENGINE_URL}pyodide/` : `https://cdn.jsdelivr.net/pyodide/v${packages.pyodide}/full/`;
+const PYPI = IS_DESKTOP ? `${ENGINE_URL}wheels/` : 'https://files.pythonhosted.org/packages/';
+// packages.json còn kê các gói thuần Python không có sẵn trong Pyodide; trình duyệt tự kiểm tra mã băm.
 
 const ROOT = '/curripath';
 const DB_PATH = `${ROOT}/curripath.db`;
@@ -77,7 +71,7 @@ const writeSaved = (db: Uint8Array) => store('readwrite', s => s.put({ db, secre
 const exclusive = <T,>(run: () => Promise<T>): Promise<T> =>
   navigator.locks ? navigator.locks.request('curripath-db', run) as Promise<T> : run();
 
-async function addWheels(py: Pyodide, wheels: Array<[string, string]>) {
+async function addWheels(py: Pyodide, wheels: string[][]) {
   const files = await Promise.all(wheels.map(async ([path, sha256]) => {
     const digest = btoa(String.fromCharCode(...(sha256.match(/../g) ?? []).map(h => parseInt(h, 16))));
     const res = await fetch(PYPI + path, { integrity: `sha256-${digest}` });
@@ -89,11 +83,11 @@ async function addWheels(py: Pyodide, wheels: Array<[string, string]>) {
 
 async function boot(): Promise<Pyodide> {
   if (Object.keys(sources).length === 0) throw new Error('Bản dựng này không kèm mã CurriPath.');
-  post({ status: 'Đang tải Python (khoảng 10 MB, chỉ lần đầu)…' });
+  post({ status: IS_DESKTOP ? 'Đang khởi động Python…' : 'Đang tải Python (khoảng 10 MB, chỉ lần đầu)…' });
   const { loadPyodide } = await import(/* @vite-ignore */ `${PYODIDE}pyodide.mjs`) as { loadPyodide(o: object): Promise<Pyodide> };
   const py = await loadPyodide({ indexURL: PYODIDE });
   post({ status: 'Đang tải thư viện…' });
-  await Promise.all([py.loadPackage(['fastapi'], { messageCallback: () => {} }), addWheels(py, BASE_WHEELS)]);
+  await Promise.all([py.loadPackage(packages.base.packages, { messageCallback: () => {} }), addWheels(py, packages.base.wheels)]);
   post({ status: 'Đang nạp thuật toán và dữ liệu…' });
   // Giữ đúng cây thư mục của kho mã, vì API tìm dữ liệu theo vị trí tệp của nó.
   for (const [path, text] of Object.entries(sources)) {
@@ -116,8 +110,8 @@ async function boot(): Promise<Pyodide> {
 let pdfReady: Promise<void> | null = null;
 async function preparePdf(py: Pyodide) {
   await Promise.all([
-    py.loadPackage(['pillow', 'charset-normalizer'], { messageCallback: () => {} }),
-    addWheels(py, PDF_WHEELS),
+    py.loadPackage(packages.pdf.packages, { messageCallback: () => {} }),
+    addWheels(py, packages.pdf.wheels),
     ...([['DejaVuSans.ttf', fontUrl], ['DejaVuSans-Bold.ttf', fontBoldUrl]].map(async ([name, url]) => {
       const res = await fetch(url);
       if (!res.ok) throw new Error('Không tải được phông chữ cho PDF.');
@@ -154,7 +148,9 @@ async function serve(request: EngineRequest) {
     const changed = reply.status < 300 && request.method !== 'GET' && !request.path.endsWith('/auth/login');
     if (changed) {
       await writeSaved(py.FS.readFile(DB_PATH)).catch(() => {
-        throw new Error('Trình duyệt không cho lưu dữ liệu (chế độ ẩn danh hoặc hết dung lượng).');
+        throw new Error(IS_DESKTOP
+          ? 'Không lưu được dữ liệu trên máy này. Hãy kiểm tra dung lượng ổ đĩa.'
+          : 'Trình duyệt không cho lưu dữ liệu (chế độ ẩn danh hoặc hết dung lượng).');
       });
     }
     return reply;
