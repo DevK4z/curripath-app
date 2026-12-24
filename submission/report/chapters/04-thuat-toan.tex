@@ -420,6 +420,8 @@ V(S)=\min_A\frac{1+\sum_{\varnothing\ne P\subseteq A}\Pr(P\mid A)\,V(S\cup P)}{1
 \end{equation}
 Số 1 nằm trong tử số, vì kỳ trượt hết cũng tốn một kỳ. Với một môn, công thức cho $1/(1-p)$, đúng kỳ vọng của phân phối hình học. Vế phải chỉ dùng các tập lớn hơn $S$, nên tính ngược theo kích thước của $S$ là đủ.
 
+\textbf{Cách giải.} \code{solve_mdp_exact} không đệ quy. Nó dò các trạng thái đến được từ $\varnothing$ bằng ngăn xếp, lưu sẵn các phép chuyển, rồi tính $V$ theo $|S|$ giảm dần. Kết quả gồm $\mathbb E[H^*]$, chính sách tối ưu và \emph{hành động đầu tiên} (\code{first_action}): tập môn nên đăng ký ở kỳ tới.
+
 \textbf{Kỳ chẵn/lẻ.} Khi có môn chỉ mở một loại kỳ, trạng thái là $(S,\tau)$ với $\tau$ là loại kỳ sắp tới, $\bar\tau$ là loại còn lại. Trượt hết ở kỳ $\tau$ dẫn tới cùng $S$ ở kỳ $\bar\tau$, nên mỗi $S$ có hai phương trình phụ thuộc nhau:
 \[V(S,\tau)=\min_A\bigl(a_A+q_A\,V(S,\bar\tau)\bigr),\qquad a_A=1+\sum_{\varnothing\ne P\subseteq A}\Pr(P\mid A)\,V(S\cup P,\bar\tau).\]
 Chúng được giải bằng lặp chính sách: cố định một cặp hành động (lẻ, chẵn), giải hệ tuyến tính hai ẩn, rồi đổi sang hành động tốt hơn cho tới khi không cải thiện được. Mỗi lần đổi giảm hẳn giá trị và số cặp là hữu hạn, nên thuật toán dừng. Kỳ không mở môn nào là hành động chờ, với $a=1$, $q=1$.
@@ -431,7 +433,7 @@ Chúng được giải bằng lặp chính sách: cố định một cặp hành
 (a) Từ $S'$, làm theo chính sách tối ưu của $S$ và bỏ qua các môn đã qua, coi như kết quả của chúng được rút ngẫu nhiên. Hành động vẫn hợp lệ vì điều kiện đã qua ở $S$ cũng đã qua ở $S'$, và không chậm hơn. (b) Cho $A\subseteq B$ cùng hợp lệ và dùng chung kết quả thi cho các môn trong $A$. $B$ luôn dẫn tới tập chứa tập mà $A$ dẫn tới, nên theo (a) $B$ không kém hơn. (c) Với $p\le p'$, sinh viên ở mô hình $p$ có thể coi mỗi lần qua môn $c$ là ``trượt'' với xác suất $(p'_c-p_c)/(1-p_c)$. Khi đó kết quả có phân phối đúng như mô hình $p'$, nên chính sách tối ưu của $p'$ đạt cùng kỳ vọng ở mô hình $p$; học lại môn đã qua không bao giờ cần thiết.
 \end{proof}
 
-\textbf{Quy mô.} Có tới $2^{|C'|}$ trạng thái, nên \code{solve_mdp_exact} chỉ nhận $|C'|\le12$. Với CTĐT đầy đủ, \code{simulate_mdp_monte_carlo} chạy $N$ kịch bản (mặc định 1.000, hạt giống cố định) và xếp lại phần còn lại sau mỗi kỳ bằng heuristic đường dài nhất. Heuristic là một chính sách hợp lệ nhưng không chắc tối ưu, nên $\mathbb E[H]\ge\mathbb E[H^*]$. Khoảng tin cậy 95\% $\bar H\pm1{,}96\,s/\sqrt N$ ($s$ là độ lệch chuẩn mẫu) là của \emph{kỳ vọng}, không phải khoảng dự đoán cho một sinh viên.
+\textbf{Quy mô.} Có tới $2^{|C'|}$ trạng thái, nên \code{solve_mdp_exact} chỉ nhận $|C'|\le12$. Với CTĐT đầy đủ, \code{simulate_mdp_monte_carlo} chạy $N$ kịch bản (mặc định 1.000, hạt giống cố định) và xếp lại phần còn lại sau mỗi kỳ bằng heuristic đường dài nhất. Heuristic là một chính sách hợp lệ nhưng không chắc tối ưu, nên $\mathbb E[H]\ge\mathbb E[H^*]$. Khoảng tin cậy 95\% $\bar H\pm1{,}96\,s/\sqrt N$ ($s$ là độ lệch chuẩn mẫu) là của \emph{kỳ vọng}, không phải khoảng dự đoán cho một sinh viên. Để thấy trường hợp kém thuận lợi, mô phỏng trả thêm phân vị $P_q=\min\{h:\Pr(H\le h)\ge q\}$ (P50, P90) và xác suất xong đúng hạn $\Pr(H\le H_0)$, với $H_0$ là số kỳ khi không môn nào trượt.
 
 \textbf{Giới hạn.} Xác suất trượt là giả định do người dùng đặt, chưa có dữ liệu để ước lượng. Môn tự chọn bị trượt phải học lại, không được đổi môn khác. Giả thiết độc lập bỏ qua việc sinh viên yếu thường trượt nhiều môn cùng lúc.
 

@@ -21,14 +21,14 @@ Kiểm thử gồm bốn tầng: kiểm thử đơn vị cho từng hàm; kiểm
 Ngoài ra có một kiểm thử tính chất cho T5: Hu bằng CP-SAT trên rừng in-tree và out-tree ngẫu nhiên (30 ví dụ). Với T2, \code{schedule_unbounded} phải cho đúng số đỉnh của đường đi dài nhất do NetworkX tính, và mỗi môn $v$ phải nằm đúng kỳ $\sigma(v)$ (150 ví dụ); chiều cận dưới của T2 còn được máy kiểm bằng Lean. Với định mức theo tín chỉ, tập các cách chọn sinh ra phải trùng tập các cách chọn tối tiểu tìm bằng duyệt mọi tập con (250 ví dụ). Với biên Pareto, mọi lịch phải hợp lệ, biên không có điểm bị trội, và không lịch nào đều hơn kết quả duyệt vét cạn (120 và 60 ví dụ).
 
 \begin{table}[H]\centering\small
-\caption{Kết quả kiểm thử của bản v1.1 (23/12/2026)}\label{tab:ci}
+\caption[Kết quả kiểm thử]{Kết quả kiểm thử trên mã của commit \code{c7e3802} (24/12/2026)}\label{tab:ci}
 \begin{tabular}{lr}
 \toprule
 Hạng mục & Kết quả\\\midrule
-Kiểm thử lõi & 149 đạt\\
-Kiểm thử tích hợp API & 14 đạt\\
-Kiểm thử giao diện (hàm; luồng) & 19 và 11 đạt\\
-Độ phủ nhánh của \code{curripath_core} & 94\% (khoảng 94,2\%; ngưỡng CI 85\%)\\
+Kiểm thử lõi & 154 đạt\\
+Kiểm thử tích hợp API & 16 đạt\\
+Kiểm thử giao diện (hàm; luồng) & 23 và 13 đạt\\
+Độ phủ nhánh của \code{curripath_core} & 94\% (khoảng 94,3\%; ngưỡng CI 85\%)\\
 \code{mypy --strict} (lõi, API) & không lỗi (11 và 7 tệp)\\
 Lean 4 (T1, cận dưới T2) & \code{lake build} thành công, không \code{sorry}\\
 \bottomrule
@@ -39,11 +39,11 @@ Lean 4 (T1, cận dưới T2) & \code{lake build} thành công, không \code{sor
 \begin{tabular}{cccccccccc}
 \toprule
 electives & graph & ilp & impact & io & mdp & models & pareto & scheduling & transcript\\\midrule
-98 & 97 & 99 & 93 & 94 & 99 & 99 & 99 & 91 & 100\\
+98 & 97 & 99 & 94 & 94 & 99 & 99 & 98 & 91 & 100\\
 \bottomrule
 \end{tabular}
 \end{table}
-\textbf{Kiểm thử giao diện.} 19 kiểm thử cho các hàm xử lý dữ liệu và 11 kiểm thử chạy cả ứng dụng React (Vitest, Testing Library, jsdom) qua bốn thẻ và đăng nhập nhanh, với câu trả lời ghi lại từ API thật. Một kiểm thử gõ lại lỗi đã gặp: xóa trống ô ``Tối đa môn'' rồi gõ 6 từng thành 16. Kiểm thử này không đạt trên mã cũ và đạt trên mã mới. jsdom không vẽ sơ đồ và không chạy Pyodide, nên hai phần đó mới được xem bằng trình duyệt.
+\textbf{Kiểm thử giao diện.} 23 kiểm thử cho các hàm xử lý dữ liệu và 13 kiểm thử chạy cả ứng dụng React (\code{workspace.test.tsx}: Vitest, Testing Library, jsdom) qua bốn thẻ, kể cả quét môn găng, và đăng nhập, với câu trả lời ghi lại từ API thật. Một kiểm thử gõ lại lỗi đã gặp: xóa trống ô ``Tối đa môn'' rồi gõ 6 từng thành 16. Kiểm thử này không đạt trên mã cũ và đạt trên mã mới. jsdom không vẽ sơ đồ và không chạy Pyodide, nên hai phần đó mới được xem bằng trình duyệt.
 
 \textbf{Kiểm thử đột biến.} Độ phủ chỉ cho biết dòng nào đã chạy, không cho biết kiểm thử có bắt được lỗi không. \code{mutmut} sửa nhỏ mã nguồn (đột biến) rồi chạy lại kiểm thử. Đo bằng \code{mutmut} 3.10 ngày 23/12/2026 trên ba mô-đun, kiểm thử phát hiện \textbf{1.178/1.298} đột biến (\textbf{90,8\%}, Bảng~\ref{tab:mutmut}). CI không đo lại số này; các mô-đun khác, kể cả \code{scheduling.py}, \code{mdp.py} và \code{pareto.py}, chưa được đo.
 \begin{table}[H]\centering\small
@@ -58,15 +58,15 @@ Tổng & 1.298 & 1.165 & 13 & 120 & 90,8\%\\
 \bottomrule
 \end{tabular}
 \end{table}
-Trước khi bổ sung kiểm thử ca biên, \code{electives.py} và \code{ilp.py} cộng lại chỉ đạt 661/884 (74,8\%); sau khi bổ sung là 812/884 (91,9\%). Phần lớn đột biến còn sống của hai tệp này nằm ở luật trội, thứ tự rẽ nhánh và phép cắt nhánh: chúng làm tìm kiếm chậm hơn hoặc đi theo thứ tự khác, không làm sai kết quả trên các bộ kiểm thử. Với \code{graph.py}, kiểm thử có phần sinh ngẫu nhiên nên số đo có thể lệch vài đột biến giữa các lần chạy (bản v1.0: 367/414).
+Trước khi bổ sung kiểm thử ca biên, \code{electives.py} và \code{ilp.py} cộng lại chỉ đạt 661/884 (74,8\%); sau khi bổ sung là 812/884 (91,9\%). Phần lớn đột biến còn sống của hai tệp này nằm ở luật trội, thứ tự rẽ nhánh và phép cắt nhánh: chúng làm tìm kiếm chậm hơn hoặc đi theo thứ tự khác, không làm sai kết quả trên các bộ kiểm thử. Với \code{graph.py}, kiểm thử có phần sinh ngẫu nhiên nên số đo có thể lệch vài đột biến giữa các lần chạy (bản v1.0: 367/414; chạy lại ngày 24/12/2026 với bộ kiểm thử hiện tại: 368/414, tổng 1.180/1.298).
 
-\textbf{Kiểm thử phần mở rộng MDP} (\code{test_mdp.py}, 19 kiểm thử).
+\textbf{Kiểm thử phần mở rộng MDP} (\code{test_mdp.py}, 21 kiểm thử).
 \begin{itemize}
 \item \emph{Khớp công thức giải tích:} một môn cho $1/(1-p)$ (phân phối hình học); môn chỉ mở kỳ lẻ cho $1+2p/(1-p)$; hai môn song song cho $\frac1{1-p}+\frac1{1-q}-\frac1{1-pq}$.
 \item \emph{Khớp tất định:} khi mọi $p_c=0$, giá trị MDP bằng số kỳ tối ưu của nhánh cận (Hypothesis, 60 ví dụ).
 \item \emph{Đối chứng độc lập:} trùng với lặp giá trị trên mọi trạng thái và mọi hành động (25 ví dụ).
-\item \emph{Đơn điệu:} tăng xác suất trượt không làm giảm kỳ vọng, đúng Mệnh đề~\ref{md:mdp}(c) (100 ví dụ).
-\item \emph{Monte Carlo:} mô phỏng theo chính sách tối ưu lệch giá trị chính xác dưới 4 sai số chuẩn, và cùng hạt giống thì cùng kết quả.
+\item \emph{Đơn điệu:} tăng xác suất trượt không làm giảm kỳ vọng, đúng Mệnh đề~\ref{md:mdp}(c) (100 ví dụ); đã qua thêm môn thì kỳ vọng không tăng, đúng Mệnh đề~\ref{md:mdp}(a) (60 ví dụ).
+\item \emph{Monte Carlo:} mô phỏng theo chính sách tối ưu lệch giá trị chính xác dưới 4 sai số chuẩn, và cùng hạt giống thì cùng kết quả; phân vị và xác suất đúng hạn khớp phân bố.
 \end{itemize}
 
 \textbf{Quy trình.} CI chạy trên mỗi lần đẩy lên nhánh chính và mỗi pull request, gồm: kiểm thử và dựng giao diện, kiểm tra R1, kiểm thử lõi kèm ngưỡng độ phủ, \code{mypy}, kiểm thử API, chạy thử N1 và chứng minh Lean.
@@ -97,7 +97,7 @@ CTĐT & TC & Môn & Cạnh (tài liệu + suy ra) & Hasse & Tầng & Trượt m�
 \bottomrule
 \end{tabular}}
 \end{table}
-F5 được đo trên lịch ngắn nhất với 7 môn / 22 TC, cho trượt lần lượt từng môn.
+F5 được đo trên lịch ngắn nhất với 7 môn / 22 TC, cho trượt lần lượt từng môn. Hàm xếp hạng \code{rank_failure_risks}, chạy lại với nhánh cận, cho đúng cột F5 ở cả 208 môn của bốn lộ trình. Ở HUST, bốn môn đứng đầu là IT3150, IT4991, IT4244 và IT4995, mỗi môn làm trễ 2 kỳ. Nếu dùng heuristic, MJM và UET không đổi nhưng BCSE thành 33/53 và HUST 22/50: heuristic báo trễ thừa, nên giao diện mặc định dùng nhánh cận.
 
 \begin{table}[H]\centering\small
 \caption{Số kỳ tối thiểu, dữ liệu đầy đủ. ``list'' là số kỳ của heuristic}\label{tab:n1full}
@@ -120,7 +120,7 @@ CTĐT & Kỳ chuẩn & $\infty$ & 6 môn / 18 TC & 7 môn / 22 TC & 8 môn / 24 
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\begin{axis}[ybar,width=0.95\textwidth,height=6.3cm,ymin=0,ymax=14,bar width=8pt,ylabel={Số kỳ},
+\begin{axis}[ybar,width=0.95\textwidth,height=5.2cm,ymin=0,ymax=14,bar width=8pt,ylabel={Số kỳ},
  symbolic x coords={BCSE,MJM,UET,HUST},xtick=data,enlarge x limits=0.18,
  nodes near coords,nodes near coords style={font=\scriptsize},legend style={font=\footnotesize,at={(0.5,1.02)},anchor=south,legend columns=4}]
 \addplot coordinates {(BCSE,8) (MJM,9) (UET,8) (HUST,8)};
@@ -186,7 +186,7 @@ $k$ & Heuristic & Đã thử & Tìm được / tối ưu & Tỉ lệ & $2-1/k$\\
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\begin{axis}[ybar,width=0.8\textwidth,height=5.8cm,ymin=1,ymax=2,bar width=11pt,ylabel={Tỉ lệ trên tối ưu},
+\begin{axis}[ybar,width=0.8\textwidth,height=4.9cm,ymin=1,ymax=2,bar width=11pt,ylabel={Tỉ lệ trên tối ưu},
  xlabel={$k$},symbolic x coords={2,3,4},xtick=data,enlarge x limits=0.25,
  legend style={font=\footnotesize,at={(0.5,1.02)},anchor=south,legend columns=3}]
 \addplot coordinates {(2,1.2) (3,1.3333) (4,1.25)};

@@ -34,6 +34,8 @@ Cho tập kỹ năng mục tiêu $K^*$. Đặt $K_{\mathrm{rem}}=K^*\setminus\bi
 \subsection{Bài toán 3: ảnh hưởng của trượt môn (F5)}
 Cho lộ trình gốc $s$ dài $T_{\text{gốc}}$ và tập môn trượt. Gọi $t_0$ là kỳ muộn nhất có môn trượt. Các môn đã qua ở kỳ $1,\dots,t_0$ giữ nguyên; các môn còn lại, gồm cả môn trượt, được xếp lại từ kỳ $t_0+1$ bằng Bài toán 1 với đúng tính chẵn/lẻ của kỳ đó. Độ trễ là $\Delta=T_{\text{mới}}-T_{\text{gốc}}$.
 
+\textbf{Xếp hạng môn găng.} Cho trượt lần lượt từng môn $c$ của lộ trình gốc, mỗi lần một môn, được độ trễ $\Delta(c)$. Các môn được xếp theo $\Delta(c)$ giảm dần, rồi số môn khác phải dời giảm dần, kỳ học sớm hơn, cuối cùng là mã môn. Việc quét cần giải Bài toán 1 nhiều nhất một lần cho mỗi môn.
+
 \section{Khi nào chương trình hợp lệ?}
 \begin{menhde}\label{md:honhop}
 Hệ ràng buộc $s(u)<s(v)$ với $(u,v)\in R$ và $s(u)\le s(v)$ với $(u,v)\in Q$ có nghiệm nguyên dương khi và chỉ khi không SCC nào của $(C,R\cup Q)$ chứa một cạnh của $R$.
