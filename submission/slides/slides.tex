@@ -14,7 +14,7 @@
 \newcommand{\nho}[1]{{\footnotesize\color{gray}#1}}
 \title{CurriPath: Lập lộ trình học tập theo quan hệ tiên quyết}
 \subtitle{Đề tài 05 — Toán rời rạc, Trường ĐH Việt Nhật – ĐHQGHN}
-\author{[Tên nhóm] · [Thành viên]}
+\author{Nhóm 5 · Trần Hoàng Khánh, Đào Thanh Quốc Anh, Nguyễn Quý Hiển, Nguyễn Tuấn Minh}
 \date{Tháng 12/2026}
 \begin{document}
 
@@ -132,7 +132,7 @@ Lean 4.14.0, \textbf{không \texttt{sorry}}. \nho{Chứng minh định lý, khô
 
 % 7 [05:30]
 \begin{frame}{T2, T3 — Đường dài nhất và cận dưới}
-\begin{block}{T2. $k=\infty$: $T^*=\ell$ (số đỉnh đường đi dài nhất), DP $O(n+m)$}
+\begin{block}{T2. $k=L=\infty$: $T^*=\ell$ (số đỉnh đường đi dài nhất), DP $O(n+m)$}
 Cận dưới: $\ell$ môn nối tiếp cần $\ell$ kỳ. Đạt được: $\sigma(v)=1+\max\sigma(\text{tiên quyết})$.
 \end{block}
 \begin{block}{Cận theo mức (mức $\lambda$ = đường dài nhất bắt đầu từ môn)}
@@ -168,7 +168,7 @@ BCSE 6 môn/17 TC: khóa luận 10 TC cho cận $1+\lceil 49/6\rceil=10$, trong 
 \textbf{Độ khó}
 \begin{itemize}
 \item $k$ tổng quát: NP-khó (Ullman 1975).
-\item Có trần tín chỉ: quy dẫn từ PARTITION — 2 kỳ, $L=\sum a_i/2$ — NP-khó, không xấp xỉ dưới $3/2$.
+\item Có trần tín chỉ: quy dẫn từ PARTITION — 2 kỳ, $L=\sum a_i/2$ — NP-khó; không xấp xỉ được dưới $3/2$ nếu $\mathrm P\ne\mathrm{NP}$.
 \item Phủ kỹ năng: không đạt được $(1-\varepsilon)\ln|U|$ nếu $\mathrm P\ne\mathrm{NP}$ (Dinur–Steurer 2014).
 \end{itemize}
 \medskip
@@ -265,7 +265,7 @@ HUST 7/22 & (8; 2,872) $\to$ (8; 1,323) (9; 0,314)\\\bottomrule
 \end{frame}
 
 % 14 [11:30]
-\begin{frame}{Kiến trúc 3 lớp và bản chạy trong trình duyệt}
+\begin{frame}{Kiến trúc 3 lớp, bản trình duyệt và ứng dụng máy tính}
 \centering
 \begin{tikzpicture}[box/.style={draw,rounded corners=3pt,align=center,minimum height=0.9cm,minimum width=9.5cm},>={Stealth[length=6pt]}]
 \node[box,fill=blue!8] (ui) at (0,0) {Giao diện: React + Cytoscape.js (4 thẻ, bảng học kỳ)};
@@ -276,7 +276,8 @@ HUST 7/22 & (8; 2,872) $\to$ (8; 1,323) (9; 0,314)\\\bottomrule
 \end{tikzpicture}
 \begin{itemize}
 \item GitHub Pages: \textbf{cùng mã API và lõi} chạy bằng Pyodide trong Web Worker; SQLite lưu ở IndexedDB.
-\item Lần đầu tải khoảng 10 MB; tài khoản ở bản này chỉ nằm trong trình duyệt.
+\item Ứng dụng máy tính (macOS, Windows, Linux): cùng mã, đóng kèm Pyodide nên \textbf{không cần mạng}.
+\item Cả hai bản: tài khoản và lộ trình chỉ nằm trên máy người dùng.
 \end{itemize}
 \end{frame}
 
@@ -334,8 +335,8 @@ NetworkX & 6,6409 s & \textbf{441,6×}\\\bottomrule
 \begin{frame}{Kiểm thử (R3, R9), phạm vi (M5), kết luận}
 \begin{itemize}
 \item 154 kiểm thử lõi, 16 API, 36 giao diện; độ phủ nhánh \textbf{94\%} (mỗi mô-đun $\ge91\%$).
-\item \texttt{mutmut}: \texttt{graph} 88,4\%, \texttt{electives} 92,0\%, \texttt{ilp} 91,3\%; tổng 1.178/1.298 = \textbf{90,8\%}.
-\item CI: kiểm thử, ngưỡng phủ, \texttt{mypy --strict}, kiểm tra không dùng bộ giải ngoài, \texttt{lake build}.
+\item \texttt{mutmut}, phát hiện lỗi cài thử ở 3 mô-đun: \texttt{graph} 88,4\%, \texttt{electives} 92,0\%, \texttt{ilp} 91,3\%; tổng 1.178/1.298 = \textbf{90,8\%}.
+\item CI: kiểm thử, chạy thử ứng dụng trên 3 hệ điều hành, ngưỡng phủ, \texttt{mypy --strict}, kiểm tra không dùng bộ giải ngoài, \texttt{lake build}.
 \end{itemize}
 \footnotesize
 \begin{tabular}{@{}p{0.27\textwidth}p{0.66\textwidth}@{}}

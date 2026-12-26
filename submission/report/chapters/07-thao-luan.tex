@@ -50,7 +50,7 @@ Các mệnh đề đúng với mọi dữ liệu thỏa giả thiết. Với ng�
 Hai chỗ đáp ứng chưa trọn các yêu cầu chung:
 \begin{itemize}
 \item \textbf{R3:} đột biến mới đo trên ba mô-đun, chưa đo \code{scheduling.py}, \code{mdp.py}, \code{pareto.py}.
-\item \textbf{R9:} có CI, nhưng tính đến 24/12/2026, 13 pull request đã nhập vào nhánh chính đều chưa có lượt duyệt của thành viên khác.
+\item \textbf{R9:} có CI, nhưng tính đến 24/12/2026, 15 pull request đã nhập vào nhánh chính đều chưa có lượt duyệt của thành viên khác.
 \end{itemize}
 
 \section{Hạn chế của dữ liệu}\label{sec:hanche}
@@ -69,6 +69,6 @@ Hai chỗ đáp ứng chưa trọn các yêu cầu chung:
 \item \textbf{Lịch ``tối ưu'' không chắc học được:} mô hình không xét trùng giờ, sĩ số, môn không mở lớp, giới hạn tín chỉ theo học lực hay học phí.
 \item \textbf{Tải dồn:} biên Pareto san đều số tín chỉ, nhưng vẫn có thể xếp nhiều môn khó vào cùng một kỳ.
 \item \textbf{F5 phụ thuộc lịch gốc:} thường có nhiều lịch ngắn nhất; trượt cùng một môn có thể trễ ở lịch này mà không trễ ở lịch khác, nên bảng xếp hạng môn găng chỉ đúng với lịch gốc đã chọn. Ví dụ ở mục~\ref{sec:vidu} còn cho thấy giới hạn tín chỉ cũng làm đổi kết quả.
-\item \textbf{Phụ thuộc mạng ở bản tĩnh:} lần đầu cần tải Pyodide từ CDN bên ngoài; dữ liệu nằm trong một trình duyệt, xóa dữ liệu trang là mất.
+\item \textbf{Phụ thuộc mạng ở bản tĩnh:} lần đầu cần tải Pyodide từ CDN bên ngoài; dữ liệu nằm trong một trình duyệt, xóa dữ liệu trang là mất. Ứng dụng máy tính (mục~\ref{sec:desktop}) không cần mạng, nhưng dữ liệu cũng chỉ nằm trên một máy và bộ cài chưa có chữ ký số.
 \item \textbf{Tài khoản mẫu:} \code{staff}/\code{staff123} là công khai; phải đổi trước khi triển khai máy chủ dùng thật, và đặt \code{CURRIPATH_JWT_SECRET}.
 \end{itemize}

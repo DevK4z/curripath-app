@@ -7,7 +7,7 @@ CurriPath đưa bài toán lập lộ trình học về các đối tượng c�
 \item phân tích trượt môn: xếp lại lộ trình, đo số kỳ trễ, xếp hạng môn găng; phần mở rộng tính kỳ vọng và P90 của số kỳ bằng MDP hoặc Monte Carlo, và khuyên môn nên đăng ký kỳ tới khi còn không quá 12 môn;
 \item cân bằng tải: biên Pareto giữa số kỳ và độ lệch tín chỉ, có cận dưới để biết lịch nào đã đều nhất.
 \end{itemize}
-Trên DAG 5.000 đỉnh, rút gọn Hasse mất 0,0150 s. Sản phẩm chạy được ngay trên trình duyệt.
+Trên DAG 5.000 đỉnh, rút gọn Hasse mất 0,0150 s. Sản phẩm chạy ngay trên trình duyệt, và có ứng dụng cho macOS, Windows, Linux dùng được khi không có mạng.
 
 \textbf{Hướng phát triển:}
 \begin{enumerate}
@@ -16,6 +16,7 @@ Trên DAG 5.000 đỉnh, rút gọn Hasse mất 0,0150 s. Sản phẩm chạy đ
 \item Đưa CTĐT BCSE khóa 2026 (Quyết định 1278) vào danh mục khi có văn bản chính thức.
 \item Ước lượng xác suất trượt từ dữ liệu thật; bỏ giả thiết độc lập và cho đổi môn tự chọn khi trượt.
 \item Ghép thời khóa biểu thực tế của từng kỳ.
+\item Ký số cho bộ cài và tự cập nhật ứng dụng máy tính.
 \item Hình thức hóa chiều đạt được của T2, rồi T7 và T4 bằng Lean.
 \item Thay hàng đợi sắp xếp lại trong Hu và Coffman–Graham bằng hàng đợi ưu tiên; đo đột biến cho \code{scheduling.py}, \code{mdp.py}, \code{pareto.py} và đưa vào CI.
 \end{enumerate}
