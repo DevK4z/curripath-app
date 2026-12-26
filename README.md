@@ -53,7 +53,7 @@ CurriPath trả lời ba câu hỏi của sinh viên: còn ít nhất bao nhiêu
 
 **Không cần cài đặt:** mở <https://devk4z.github.io/curripath-app/>. Lần đầu trang tải khoảng 10 MB.
 
-**Ứng dụng máy tính (macOS, Windows, Linux):** chạy được khi không có mạng. Cách dựng bộ cài ở [`desktop/`](desktop/README.md).
+**Ứng dụng máy tính (macOS, Windows, Linux):** tải ở [Releases](https://github.com/DevK4z/curripath-app/releases/tag/desktop-v1.0.0), chạy được khi không có mạng. Cách tự dựng bộ cài ở [`desktop/`](desktop/README.md).
 
 **Docker:**
 
@@ -160,4 +160,4 @@ Thời gian đo trên macOS arm64, Python 3.12. Cách đo và số liệu đầy
 
 Tạo nhánh từ `main`, chạy các kiểm thử ở trên rồi mở pull request. Mỗi pull request cần CI đạt và ít nhất một thành viên khác duyệt.
 
-Kho được tách từ [CodeLens](https://github.com/DevK4z/codelens) và chưa kèm giấy phép mã nguồn mở. Phần việc có dùng công cụ AI được khai báo ở Phụ lục C của [báo cáo](submission/report/main.pdf).
+Kho được tách từ [CodeLens](https://github.com/DevK4z/codelens) và chưa kèm giấy phép mã nguồn mở.

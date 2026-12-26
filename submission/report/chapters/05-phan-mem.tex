@@ -58,6 +58,7 @@ Mọi bộ giải trả \code{status}, \code{lb}, \code{ub}, \code{gap} & Chuẩ
 FastAPI và SQLite & Kiểm tra kiểu dữ liệu vào/ra tự động, có tài liệu OpenAPI; SQLite không cần máy chủ riêng nên chạy được cả trong trình duyệt.\\
 Khóa phiên bản bằng \code{requirements.lock} & Yêu cầu R4: tệp ghi đúng phiên bản của 52 gói đã kiểm thử với Python 3.12, để dựng lại cùng một môi trường. CI cài theo khoảng phiên bản trong \code{pyproject.toml}.\\
 Chạy API trong trình duyệt bằng Pyodide & Trang tĩnh dùng được mọi chức năng, không tốn máy chủ, không viết lại thuật toán bằng JavaScript.\\
+Bọc bản tĩnh bằng Electron~\cite{electron} & Một mã nguồn cho cả ba hệ điều hành; Pyodide đóng kèm nên không cần cài Python và không cần mạng. Đổi lại, mỗi bộ cài nặng 112 đến 138\,MB.\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -136,6 +137,15 @@ Yêu cầu lập lộ trình nhận \code{algorithm} (\code{unbounded_dp}, \code
 \end{figure}
 Hệ quả cần lưu ý: WebAssembly Python không có luồng và không có OpenSSL PBKDF2, nên bản trình duyệt chạy các hàm đồng bộ ngay trong vòng lặp sự kiện và chỉ dùng 1.000 vòng băm. Tài khoản ở bản này chỉ nằm trong trình duyệt của người dùng và \emph{không bảo vệ được gì trước chính người đó}; phân quyền chỉ có ý nghĩa khi triển khai máy chủ. Nếu cấu hình máy chủ dùng chung mà máy chủ không phản hồi, giao diện tự chuyển sang chạy trong trình duyệt.
 
+\section{Ứng dụng máy tính}\label{sec:desktop}
+Thư mục \code{desktop/} bọc bản tĩnh ở trên thành ứng dụng Electron, phát hành ở mục Releases của kho (thẻ \code{desktop-v1.0.0}) với năm bộ cài: \code{.dmg} cho máy Mac Apple silicon và Intel, \code{.exe} cho Windows, \code{.deb} và \code{.AppImage} cho Linux.
+\begin{itemize}
+\item \textbf{Không cần mạng:} lúc dựng, \code{fetch-engine.mjs} gom Pyodide và các gói Python vào bộ cài, có so mã băm với các gói tải về. Danh sách gói (\code{packages.json}) dùng chung với trang web, nên hai bản chạy cùng phiên bản.
+\item \textbf{Cùng mã:} giao diện, API và lõi giữ nguyên; giao thức \code{app://} phục vụ tệp đóng kèm. Dữ liệu vẫn nằm trong IndexedDB, ở hồ sơ riêng của ứng dụng.
+\item \textbf{Cách ly:} trang chạy trong hộp cát của Electron, không gọi được Node.js, có chính sách bảo mật nội dung; liên kết ngoài mở bằng trình duyệt của máy.
+\end{itemize}
+Các bộ cài chưa có chữ ký số của nhà phát hành, nên hệ điều hành cảnh báo ở lần mở đầu.
+
 \section{Giao diện}
 Giao diện có bốn thẻ, tương ứng với luồng sử dụng: xem chương trình, lập lộ trình, chọn môn tự chọn, thử kịch bản trượt môn. Các Hình~\ref{fig:tab1}–\ref{fig:tabmdp} chụp sản phẩm đang chạy; trừ Hình~\ref{fig:tabmdp}, dữ liệu là CTĐT VJU BCSE.
 
@@ -156,8 +166,8 @@ Giao diện có bốn thẻ, tương ứng với luồng sử dụng: xem chươ
 \anh[Thẻ Phân tích trượt môn]{0.485}{tab4-truot-mon.png}{Thẻ Phân tích trượt môn: trượt VJU2030, tốt nghiệp chậm 1 kỳ (8 lên 9 kỳ)}{fig:tab4}
 \end{figure}
 \begin{figure}[H]\centering
-\anh[Biên Pareto của thẻ Lập lộ trình]{0.94}{tab2-pareto.png}{Biên Pareto của thẻ Lập lộ trình, 7 môn / 22 TC: san đều 8 kỳ đưa độ lệch chuẩn từ 3,32 về 0 TC; lịch 9 và 10 kỳ bị trội}{fig:tabpareto}
+\anh[Biên Pareto của thẻ Lập lộ trình]{0.78}{tab2-pareto.png}{Biên Pareto của thẻ Lập lộ trình, 7 môn / 22 TC: san đều 8 kỳ đưa độ lệch chuẩn từ 3,32 về 0 TC; lịch 9 và 10 kỳ bị trội}{fig:tabpareto}
 \end{figure}
 \begin{figure}[H]\centering
-\anh[Phần mô phỏng của thẻ Phân tích trượt môn]{0.94}{tab4-mdp.png}{Phần mô phỏng của thẻ Phân tích trượt môn với HUST IT1, đã học hết kỳ 6 theo kế hoạch chuẩn, còn 11 môn: giả định IT3940 trượt 30\%, các môn còn lại 5\%}{fig:tabmdp}
+\anh[Phần mô phỏng của thẻ Phân tích trượt môn]{0.74}{tab4-mdp.png}{Phần mô phỏng của thẻ Phân tích trượt môn với HUST IT1, đã học hết kỳ 6 theo kế hoạch chuẩn, còn 11 môn: giả định IT3940 trượt 30\%, các môn còn lại 5\%}{fig:tabmdp}
 \end{figure}

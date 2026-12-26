@@ -30,6 +30,7 @@ Kiểm thử tích hợp API & 16 đạt\\
 Kiểm thử giao diện (hàm; luồng) & 23 và 13 đạt\\
 Độ phủ nhánh của \code{curripath_core} & 94\% (khoảng 94,3\%; ngưỡng CI 85\%)\\
 \code{mypy --strict} (lõi, API) & không lỗi (11 và 7 tệp)\\
+Ứng dụng máy tính (macOS, Windows, Linux) & đạt trên cả ba (commit \code{e07aa67})\\
 Lean 4 (T1, cận dưới T2) & \code{lake build} thành công, không \code{sorry}\\
 \bottomrule
 \end{tabular}
@@ -44,6 +45,8 @@ electives & graph & ilp & impact & io & mdp & models & pareto & scheduling & tra
 \end{tabular}
 \end{table}
 \textbf{Kiểm thử giao diện.} 23 kiểm thử cho các hàm xử lý dữ liệu và 13 kiểm thử chạy cả ứng dụng React (\code{workspace.test.tsx}: Vitest, Testing Library, jsdom) qua bốn thẻ, kể cả quét môn găng, và đăng nhập, với câu trả lời ghi lại từ API thật. Một kiểm thử gõ lại lỗi đã gặp: xóa trống ô ``Tối đa môn'' rồi gõ 6 từng thành 16. Kiểm thử này không đạt trên mã cũ và đạt trên mã mới. jsdom không vẽ sơ đồ và không chạy Pyodide, nên hai phần đó mới được xem bằng trình duyệt.
+
+\textbf{Chạy thử ứng dụng máy tính.} \code{smoke.mjs} mở ứng dụng đã đóng gói khi bị chặn mạng, rồi nhập bảng điểm, lập lộ trình, xuất PDF, lưu lộ trình, tải CTĐT riêng, đóng và mở lại để kiểm tra dữ liệu còn nguyên. Bài thử đạt trên máy ảo macOS, Windows và Linux của GitHub Actions ngày 24/12/2026. Bước cài đặt từ \code{.exe} và \code{.deb}, và máy Mac Intel thật, chưa được thử.
 
 \textbf{Kiểm thử đột biến.} Độ phủ chỉ cho biết dòng nào đã chạy, không cho biết kiểm thử có bắt được lỗi không. \code{mutmut} sửa nhỏ mã nguồn (đột biến) rồi chạy lại kiểm thử. Đo bằng \code{mutmut} 3.10 ngày 23/12/2026 trên ba mô-đun, kiểm thử phát hiện \textbf{1.178/1.298} đột biến (\textbf{90,8\%}, Bảng~\ref{tab:mutmut}). CI không đo lại số này; các mô-đun khác, kể cả \code{scheduling.py}, \code{mdp.py} và \code{pareto.py}, chưa được đo.
 \begin{table}[H]\centering\small
@@ -69,7 +72,7 @@ Trước khi bổ sung kiểm thử ca biên, \code{electives.py} và \code{ilp.
 \item \emph{Monte Carlo:} mô phỏng theo chính sách tối ưu lệch giá trị chính xác dưới 4 sai số chuẩn, và cùng hạt giống thì cùng kết quả; phân vị và xác suất đúng hạn khớp phân bố.
 \end{itemize}
 
-\textbf{Quy trình.} CI chạy trên mỗi lần đẩy lên nhánh chính và mỗi pull request, gồm: kiểm thử và dựng giao diện, kiểm tra R1, kiểm thử lõi kèm ngưỡng độ phủ, \code{mypy}, kiểm thử API, chạy thử N1 và chứng minh Lean.
+\textbf{Quy trình.} CI chạy trên mỗi lần đẩy lên nhánh chính và mỗi pull request, gồm: kiểm thử và dựng giao diện, kiểm tra R1, kiểm thử lõi kèm ngưỡng độ phủ, \code{mypy}, kiểm thử API, chạy thử N1 và chứng minh Lean. Pull request đụng tới giao diện, lõi, API, dữ liệu hoặc \code{desktop/} còn phải dựng và chạy thử ứng dụng trên ba hệ điều hành.
 
 \section{Câu hỏi thực nghiệm, môi trường và tái lập}
 \begin{description}[leftmargin=1.2cm]
