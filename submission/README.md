@@ -4,7 +4,7 @@
 |---|---|---|
 | Báo cáo PDF theo Phụ lục A | `report/main.pdf` (nguồn `report/main.tex`) | Có, 39 trang |
 | Mã nguồn: link Git, bản nén, thẻ v1.0 | <https://github.com/DevK4z/curripath-app>; bản nén: <https://github.com/DevK4z/curripath-app/archive/refs/tags/v1.0.zip> | Có; thẻ `v1.0` là bản nộp |
-| Sản phẩm chạy được, tài khoản demo | <https://devk4z.github.io/curripath-app/> (`student`, `staff`; mật khẩu ở Phụ lục A) | Có |
+| Sản phẩm chạy được, tài khoản demo | <https://curripath.vercel.app> (`student`, `staff`; mật khẩu ở Phụ lục A) | Có |
 | Ứng dụng máy tính (macOS, Windows, Linux) | <https://github.com/DevK4z/curripath-app/releases/tag/desktop-v1.0.0> | Có; bộ cài chưa ký số, chưa thử bước cài đặt trên Windows và Linux |
 | Video ≤ 5 phút | Kịch bản `video-demo-script.md`, tệp thử trong `demo/` | Đã dựng, 3:32, có phụ đề; tệp video nộp riêng, không để trong kho |
 | Slide bảo vệ | `slides/slides.pdf`, 18 slide (nguồn `slides/slides.tex`) | Có |

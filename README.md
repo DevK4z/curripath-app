@@ -10,7 +10,7 @@
 ![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
 ![Lean 4](https://img.shields.io/badge/Lean-4.14-5C2D91)
 
-[**Dùng thử**](https://devk4z.github.io/curripath-app/) · [Báo cáo (PDF)](submission/report/main.pdf) · [Chứng minh](docs/chung-minh.md) · [Báo lỗi](https://github.com/DevK4z/curripath-app/issues)
+[**Dùng thử**](https://curripath.vercel.app) · [Báo cáo (PDF)](submission/report/main.pdf) · [Chứng minh](docs/chung-minh.md) · [Báo lỗi](https://github.com/DevK4z/curripath-app/issues)
 
 <img src="docs/screenshots/lo-trinh.png" alt="Lộ trình 8 học kỳ của ngành Khoa học và Kỹ thuật máy tính, trạng thái tối ưu" width="860">
 
@@ -51,7 +51,7 @@ CurriPath trả lời ba câu hỏi của sinh viên: còn ít nhất bao nhiêu
 
 ## Bắt đầu nhanh
 
-**Không cần cài đặt:** mở <https://devk4z.github.io/curripath-app/>. Lần đầu trang tải khoảng 10 MB.
+**Không cần cài đặt:** mở <https://curripath.vercel.app>. Lần đầu trang tải khoảng 10 MB.
 
 **Ứng dụng máy tính (macOS, Windows, Linux):** tải ở [Releases](https://github.com/DevK4z/curripath-app/releases/tag/desktop-v1.0.0), chạy được khi không có mạng. Cách tự dựng bộ cài ở [`desktop/`](desktop/README.md).
 
@@ -97,7 +97,7 @@ flowchart LR
 ```
 
 - Lõi thuật toán không gọi bộ giải hay thư viện đồ thị ngoài; CI kiểm tra điều này.
-- Trên GitHub Pages, chính API và lõi Python chạy trong trình duyệt nhờ [Pyodide](https://pyodide.org). Bảng điểm, lộ trình và tài khoản chỉ nằm trong trình duyệt đó.
+- Trên trang web, chính API và lõi Python chạy trong trình duyệt nhờ [Pyodide](https://pyodide.org). Bảng điểm, lộ trình và tài khoản chỉ nằm trong trình duyệt đó.
 
 | Thư mục | Nội dung |
 |---|---|
@@ -133,7 +133,7 @@ Thời gian đo trên macOS arm64, Python 3.12. Cách đo và số liệu đầy
 
 ## Triển khai
 
-- **Trang tĩnh:** [`deploy-pages.yml`](.github/workflows/deploy-pages.yml) tự triển khai lên GitHub Pages khi `main` thay đổi.
+- **Trang tĩnh:** [`deploy-pages.yml`](.github/workflows/deploy-pages.yml) tự triển khai lên GitHub Pages khi `main` thay đổi. Bản chính ở <https://curripath.vercel.app> được đưa lên Vercel bằng tay từ cùng bản dựng.
 - **API dùng chung (tùy chọn):** triển khai theo [`render.yaml`](render.yaml), đặt biến `VITE_CURRIPATH_API_URL` của kho rồi chạy lại workflow. Khi máy chủ không phản hồi, trang tự chuyển sang chạy trong trình duyệt.
 
 > [!WARNING]
