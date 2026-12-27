@@ -17,14 +17,18 @@ import { CurriculumTab } from './CurriculumTab';
 import { Header, type ActiveTab } from './CurriPathHeader';
 import { ImpactTab } from './ImpactTab';
 import { PlannerTab, type PlannerConfig } from './PlannerTab';
-import { onEngineStatus } from './engine/localFetch';
+import { onEngineStatus, type EngineStatus } from './engine/localFetch';
+import { SNAPSHOT } from './engine/snapshot';
 import {
   emptyDraft,
   fitDraft,
   readWorkspace,
   scheduleKey,
+  withPassed,
   writeWorkspace,
   type CurriculumDraft,
+  type StoredView,
+  type StoredWorkspace,
 } from './workspaceStorage';
 import { RUN_PLACE } from './runtime';
 
@@ -41,6 +45,16 @@ const storedToken = {
 };
 const isTab = (tab: string): tab is ActiveTab => ['curriculum', 'planner', 'career', 'impact'].includes(tab);
 
+/** CTĐT hiện được ngay mà không cần Python: đang mở dở lần trước, hoặc đầu danh mục. */
+function openingView({ activeId, view, drafts }: StoredWorkspace): (StoredView & { draft: CurriculumDraft }) | null {
+  const id = activeId ?? SNAPSHOT.summaries[0].id;
+  const builtin = SNAPSHOT.curricula[id];
+  const found = builtin ? { ...builtin, cycle: null, summary: null } : view?.detail?.id === id ? view : null;
+  if (!found) return null;
+  const draft = fitDraft(drafts[id], found.detail);
+  return { ...found, hasse: found.hasse && withPassed(found.hasse, found.detail.courses, draft.passed), draft };
+}
+
 interface CurriPathWorkspaceProps {
   theme: 'dark' | 'light';
   toggleTheme: () => void;
@@ -53,21 +67,25 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
   const [backendOnline, setBackendOnline] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [engineStatus, setEngineStatus] = useState<string | null>(null);
+  const [engineStatus, setEngineStatus] = useState<EngineStatus>({ phase: 'idle' });
   const [inBrowser, setInBrowser] = useState(apiClient.runsInBrowser);
   const [apiUrlInput, setApiUrlInput] = useState(() => apiClient.getBaseUrl());
   const [user, setUser] = useState<UserInfo | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
 
-  const [curricula, setCurricula] = useState<CurriculumSummary[]>([]);
-  const [activeCurriculum, setActiveCurriculum] = useState<CurriculumDetail | null>(null);
-  const [hasse, setHasse] = useState<HasseResponse | null>(null);
-  const [cycle, setCycle] = useState<string[] | null>(null);
-  const [passed, setPassed] = useState<string[]>([]);
-  const [forcedCourses, setForcedCourses] = useState<string[]>([]);
-  const [schedule, setSchedule] = useState<ScheduleResponse | null>(null);
-  const [scheduledWith, setScheduledWith] = useState<PlannerConfig | null>(null);
-  const [scheduledFor, setScheduledFor] = useState('');
+  const [opening] = useState(() => (apiClient.runsInBrowser ? openingView(stored.current) : null));
+  /** Đang hiện CTĐT mở sẵn: khi Python sẵn sàng thì không nạp đè lên việc người dùng đã làm. */
+  const openedEarly = useRef(!!opening);
+  const [curricula, setCurricula] = useState<CurriculumSummary[]>(() =>
+    opening ? [...SNAPSHOT.summaries, ...(opening.summary ? [opening.summary] : [])] : []);
+  const [activeCurriculum, setActiveCurriculum] = useState<CurriculumDetail | null>(opening?.detail ?? null);
+  const [hasse, setHasse] = useState<HasseResponse | null>(opening?.hasse ?? null);
+  const [cycle, setCycle] = useState<string[] | null>(opening?.cycle ?? null);
+  const [passed, setPassed] = useState<string[]>(opening?.draft.passed ?? []);
+  const [forcedCourses, setForcedCourses] = useState<string[]>(opening?.draft.forced ?? []);
+  const [schedule, setSchedule] = useState<ScheduleResponse | null>(opening?.draft.schedule ?? null);
+  const [scheduledWith, setScheduledWith] = useState<PlannerConfig | null>(opening?.draft.scheduledWith ?? null);
+  const [scheduledFor, setScheduledFor] = useState(opening?.draft.scheduledFor ?? '');
   const [savedPlans, setSavedPlans] = useState<SavedPlan[]>([]);
   const [plannerConfig, setPlannerConfig] = useState<PlannerConfig>(stored.current.config);
 
@@ -85,10 +103,13 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
       custom: activeCurriculum.id === 'custom'
         ? { csv: activeCurriculum.csv_content ?? '', name: activeCurriculum.name, institution: activeCurriculum.institution }
         : custom,
+      view: SNAPSHOT.curricula[activeCurriculum.id]
+        ? null
+        : { detail: activeCurriculum, hasse, cycle, summary: curricula.find(c => c.id === activeCurriculum.id) ?? null },
       drafts: { ...drafts, [activeCurriculum.id]: { passed, forced: forcedCourses, schedule, scheduledWith, scheduledFor } },
     };
     writeWorkspace(stored.current);
-  }, [activeTab, plannerConfig, activeCurriculum, passed, forcedCourses, schedule, scheduledWith, scheduledFor]);
+  }, [activeTab, plannerConfig, activeCurriculum, curricula, hasse, cycle, passed, forcedCourses, schedule, scheduledWith, scheduledFor]);
 
   const loadSeq = useRef(0);
   const showCurriculum = useCallback(
@@ -130,6 +151,12 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
   }, []);
 
   const loadCurriculumById = useCallback(async (id: string) => {
+    const ready = apiClient.runsInBrowser ? SNAPSHOT.curricula[id] : undefined;
+    if (ready) {
+      const draft = fitDraft(stored.current.drafts[id], ready.detail);
+      showCurriculum(ready.detail, withPassed(ready.hasse, ready.detail.courses, draft.passed), null, draft);
+      return;
+    }
     const seq = ++loadSeq.current;
     const detail = await apiClient.getCurriculum(id);
     const draft = fitDraft(stored.current.drafts[id], detail);
@@ -151,6 +178,7 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
       const list = await apiClient.listCurricula();
       setCurricula(list);
       const { activeId, custom, drafts } = stored.current;
+      if (!selectId && openedEarly.current && (activeId === 'custom' || list.some((c) => c.id === activeId))) return;
       if (!selectId && activeId === 'custom' && custom) {
         try {
           await openCustom(custom.csv, custom.name, custom.institution, drafts.custom);
@@ -168,10 +196,15 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
     const token = storedToken.get();
     apiClient.setToken(token);
     if (!token) return;
+    // Trong lúc chờ, người dùng có thể đã đăng nhập hoặc đăng xuất: khi đó câu trả lời này đã cũ.
+    const replaced = () => apiClient.getToken() !== token;
     try {
-      setUser(await apiClient.me());
+      const me = await apiClient.me();
+      if (replaced()) return;
+      setUser(me);
       await refreshPlans();
     } catch {
+      if (replaced()) return;
       storedToken.set(null);
       apiClient.setToken(null);
     }
@@ -189,6 +222,13 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
         if (apiClient.runsInBrowser) throw err;
         // Máy chủ ngủ, sập hoặc sai địa chỉ: chạy ngay trong trình duyệt để vẫn dùng được.
         apiClient.useBrowserEngine();
+        const early = openingView(stored.current);
+        if (early) {
+          openedEarly.current = true;
+          setInBrowser(true);
+          setCurricula([...SNAPSHOT.summaries, ...(early.summary ? [early.summary] : [])]);
+          showCurriculum(early.detail, early.hasse, early.cycle, early.draft);
+        }
         setNotice(`Không kết nối được máy chủ CurriPath nên đang chạy ngay trong ${RUN_PLACE}. Tài khoản trên máy chủ tạm thời chưa dùng được.`);
         await loadCatalog();
       }
@@ -199,13 +239,21 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
     } finally {
       setInBrowser(apiClient.runsInBrowser);
     }
-  }, [loadCatalog, restoreSession]);
+  }, [loadCatalog, restoreSession, showCurriculum]);
 
   useEffect(() => { void connect(); }, [connect]);
 
+  // Lần khởi động trước hỏng mà nay đã chạy được (người dùng vừa bấm tính lại): nạp nốt danh mục và phiên.
+  useEffect(() => {
+    if (engineStatus.phase === 'ready' && inBrowser && !backendOnline) void connect();
+  }, [engineStatus, inBrowser, backendOnline, connect]);
+
   // Refresh Hasse diagram whenever `passed` changes for valid curricula
   useEffect(() => {
-    if (!activeCurriculum || cycle || !backendOnline) return;
+    if (!activeCurriculum || cycle) return;
+    // Đánh dấu môn là thấy ngay; câu trả lời của API tới sau sẽ thay vào.
+    setHasse((h) => h && withPassed(h, activeCurriculum.courses, passed));
+    if (!backendOnline) return;
     let cancelled = false;
     apiClient
       .hasse(activeCurriculum.id, {
@@ -326,13 +374,6 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
         forcedCount={forcedCourses.length}
       />
 
-      {engineStatus && (
-        <div role="status" className="shrink-0 bg-[var(--paper)]">
-          <div className="loading-line" aria-hidden="true" />
-          <p className="px-5 py-2 small muted">{engineStatus}</p>
-        </div>
-      )}
-
       {notice && <Note bar onClose={() => setNotice(null)}>{notice}</Note>}
 
       {!backendOnline && (
@@ -345,6 +386,7 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
               onSubmit={(e) => {
                 e.preventDefault();
                 apiClient.setBaseUrl(apiUrlInput);
+                openedEarly.current &&= apiClient.runsInBrowser;
                 void connect();
               }}
             >
@@ -360,7 +402,8 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
             </form>
           }
         >
-          <b>Chưa mở được CurriPath.</b> {loadError} Hãy kiểm tra mạng rồi thử lại, hoặc nhập địa chỉ máy chủ riêng (nếu có).
+          <b>{activeCurriculum ? 'Chưa chạy được phần tính toán; bạn vẫn xem và đánh dấu môn được.' : 'Chưa mở được CurriPath.'}</b>{' '}
+          {loadError} Hãy kiểm tra mạng rồi thử lại, hoặc nhập địa chỉ máy chủ riêng (nếu có).
         </Note>
       )}
 
@@ -437,6 +480,16 @@ export default function CurriPathWorkspace({ theme, toggleTheme, onClose }: Curr
           }}
         />
       </div>
+
+      {engineStatus.phase === 'starting' && (
+        <div role="status" className="shrink-0 bg-[var(--paper)]">
+          <div className="loading-line" aria-hidden="true" />
+          <p className="px-5 py-1.5 small muted">
+            {engineStatus.text}{' '}
+            {activeCurriculum && 'Bạn cứ dùng tiếp; lệnh tính bấm lúc này sẽ tự chạy khi xong.'}
+          </p>
+        </div>
+      )}
 
       <AuthModal
         open={authOpen}

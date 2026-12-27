@@ -51,7 +51,7 @@ CurriPath trả lời ba câu hỏi của sinh viên: còn ít nhất bao nhiêu
 
 ## Bắt đầu nhanh
 
-**Không cần cài đặt:** mở <https://curripath.vercel.app>. Lần đầu trang tải khoảng 10 MB.
+**Không cần cài đặt:** mở <https://curripath.vercel.app>. Trang dùng được ngay; phần tính toán (khoảng 10 MB ở lần đầu) tải ở nền, lệnh bấm sớm sẽ tự chạy khi tải xong.
 
 **Ứng dụng máy tính (macOS, Windows, Linux):** tải ở [Releases](https://github.com/DevK4z/curripath-app/releases/tag/desktop-v1.0.0), chạy được khi không có mạng. Cách tự dựng bộ cài ở [`desktop/`](desktop/README.md).
 
@@ -130,6 +130,8 @@ Thời gian đo trên macOS arm64, Python 3.12. Cách đo và số liệu đầy
 (cd lean && lake build)                 # chứng minh, cần cài elan
 ./benchmarks/run_all.sh                 # chạy lại thực nghiệm
 ```
+
+Sau khi sửa `data/` hoặc câu trả lời của API, chạy `.venv/bin/python frontend/scripts/make_catalog.py` để cập nhật danh mục nhúng sẵn trong trang; kiểm thử API báo lỗi nếu quên.
 
 ## Triển khai
 
