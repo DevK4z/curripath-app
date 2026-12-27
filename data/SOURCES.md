@@ -24,7 +24,7 @@ Giáo dục thể chất, quốc phòng – an ninh và (ở ĐHQGHN) kỹ năng
    - thực tập và đồ án chuyên ngành sau một môn nền của ngành;
    - khóa luận sau các môn bắt buộc của ngành và thực tập.
 2. **`parity`** (kỳ lẻ/chẵn): chỉ có ở HUST, suy ra từ học kỳ trong kế hoạch học tập chuẩn. Trường không cam kết chỉ mở lớp ở kỳ đó. VJU và UET không công bố kế hoạch từng kỳ nên mọi môn để `any`.
-3. **`recommended_term`**: HUST lấy từ kế hoạch chuẩn. Ba chương trình còn lại chỉ ghi kỳ của khóa luận, bằng số kỳ của thời gian đào tạo.
+3. **`recommended_term`**: HUST lấy từ kế hoạch chuẩn. Ba chương trình còn lại chỉ ghi kỳ của khóa luận, bằng số kỳ của thời gian đào tạo. Vì vậy mục “Đã xong kỳ” của ba chương trình này dùng lịch do CurriPath xếp (heuristic, tối đa 7 môn và 22 tín chỉ mỗi kỳ), và giao diện ghi rõ đó là lịch gợi ý.
 4. **`skills`**: thẻ kỹ năng do dự án gán theo tên và mô tả môn, dùng cho gợi ý tự chọn (F4).
 
 `benchmarks/results/n1_curricula.md` có thêm bảng kết quả khi bỏ mục 1 và 2: số kỳ tối thiểu không đổi.

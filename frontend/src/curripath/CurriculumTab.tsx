@@ -12,7 +12,7 @@ import {
 } from './client';
 import { groupLabel } from './formatters';
 import { HasseView } from './HasseView';
-import { coursesThroughTerm, degreeProgress, SAMPLE_CSV, standardPlanTerms, transcriptTemplate } from './workspaceStorage';
+import { coursesThroughTerm, DEFAULT_CONFIG, degreeProgress, SAMPLE_CSV, standardPlanTerms, transcriptTemplate } from './workspaceStorage';
 
 type StatusFilter = 'all' | 'completed' | 'eligible' | 'locked';
 
@@ -64,6 +64,8 @@ export function CurriculumTab({
   const [readingTranscript, setReadingTranscript] = useState(false);
   const [transcript, setTranscript] = useState<{ file: string; result: TranscriptResponse } | null>(null);
   const [transcriptError, setTranscriptError] = useState<string | null>(null);
+  /** Lịch do CurriPath xếp, thay cho kế hoạch từng kỳ khi trường không công bố. */
+  const [suggested, setSuggested] = useState<{ of: CurriculumDetail; semesters: string[][] } | null>(null);
 
   useEffect(() => {
     setTranscript(null);
@@ -71,6 +73,30 @@ export function CurriculumTab({
     setStatusFilter('all');
     setSearch('');
   }, [activeCurriculum?.id, activeCurriculum?.csv_content]);
+
+  useEffect(() => {
+    if (!activeCurriculum || cycle || activeCurriculum.courses.length === 0 || standardPlanTerms(activeCurriculum.courses) > 0) return;
+    let current = true;
+    const custom = activeCurriculum.id === 'custom';
+    apiClient
+      .schedule(activeCurriculum.id, {
+        algorithm: DEFAULT_CONFIG.algorithm,
+        max_courses: DEFAULT_CONFIG.maxCourses,
+        max_credits: DEFAULT_CONFIG.maxCredits,
+        start_term_parity: DEFAULT_CONFIG.startParity,
+        use_parity: DEFAULT_CONFIG.useParity,
+        use_coreqs: DEFAULT_CONFIG.useCoreqs,
+        forced_courses: [],
+        passed: [],
+        time_limit_s: 5.0,
+        custom_csv: custom ? activeCurriculum.csv_content : null,
+        custom_name: activeCurriculum.name,
+        custom_institution: activeCurriculum.institution,
+      })
+      .then((res) => { if (current) setSuggested({ of: activeCurriculum, semesters: res.semesters }); })
+      .catch(() => {}); // không xếp được thì chỉ thiếu mục chọn nhanh, vẫn đánh dấu từng môn được
+    return () => { current = false; };
+  }, [activeCurriculum, cycle]);
 
   const passedSet = useMemo(() => new Set(passed), [passed]);
   const courses = activeCurriculum?.courses ?? [];
@@ -170,7 +196,9 @@ export function CurriculumTab({
     });
   }, [courses, hasse?.status, passedSet, search, statusFilter]);
 
-  const maxTerm = standardPlanTerms(courses);
+  const publishedTerms = standardPlanTerms(courses);
+  const suggestedTerms = publishedTerms === 0 && suggested?.of === activeCurriculum ? suggested?.semesters ?? [] : [];
+  const maxTerm = publishedTerms || suggestedTerms.length;
   const activeSummary = curricula.find((c) => c.id === activeCurriculum?.id);
 
   function locateInGraph(code: string) {
@@ -407,24 +435,28 @@ export function CurriculumTab({
               {maxTerm > 0 && activeCurriculum && (
                 <select
                   value=""
-                  aria-label="Đánh dấu đã học theo kế hoạch chuẩn"
-                  title="Đánh dấu nhanh mọi môn đã học tới hết học kỳ được chọn"
+                  aria-label={publishedTerms ? 'Đánh dấu đã học theo kế hoạch chuẩn' : 'Đánh dấu đã học theo lịch gợi ý'}
+                  title={
+                    publishedTerms
+                      ? 'Đánh dấu nhanh mọi môn đã học tới hết học kỳ được chọn'
+                      : `Trường không công bố kế hoạch từng kỳ. Mục này theo lịch do CurriPath xếp (tối đa ${DEFAULT_CONFIG.maxCourses} môn, ${DEFAULT_CONFIG.maxCredits} tín chỉ mỗi kỳ); hãy sửa lại cho đúng môn bạn đã học.`
+                  }
                   onChange={(e) =>
                     e.target.value &&
                     onSetPassed(
-                      coursesThroughTerm(
-                        activeCurriculum.courses,
-                        activeCurriculum.elective_groups,
-                        Number(e.target.value),
-                      ),
+                      publishedTerms
+                        ? coursesThroughTerm(activeCurriculum.courses, activeCurriculum.elective_groups, Number(e.target.value))
+                        : suggestedTerms.slice(0, Number(e.target.value)).flat(),
                     )
                   }
                   className="field w-[8.6em]"
                 >
                   <option value="">Đã xong kỳ…</option>
-                  {Array.from({ length: maxTerm }, (_, i) => (
-                    <option key={i} value={i + 1}>Hết kỳ {i + 1}</option>
-                  ))}
+                  <optgroup label={publishedTerms ? 'Theo kế hoạch chuẩn' : 'Theo lịch gợi ý (trường không công bố)'}>
+                    {Array.from({ length: maxTerm }, (_, i) => (
+                      <option key={i} value={i + 1}>Hết kỳ {i + 1}</option>
+                    ))}
+                  </optgroup>
                 </select>
               )}
               <button

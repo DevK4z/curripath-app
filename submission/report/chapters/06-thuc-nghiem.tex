@@ -27,7 +27,7 @@ Ngoài ra có một kiểm thử tính chất cho T5: Hu bằng CP-SAT trên r�
 Hạng mục & Kết quả\\\midrule
 Kiểm thử lõi & 154 đạt\\
 Kiểm thử tích hợp API & 16 đạt\\
-Kiểm thử giao diện (hàm; luồng) & 23 và 13 đạt\\
+Kiểm thử giao diện (hàm; luồng) & 23 và 14 đạt\\
 Độ phủ nhánh của \code{curripath_core} & 94\% (khoảng 94,3\%; ngưỡng CI 85\%)\\
 \code{mypy --strict} (lõi, API) & không lỗi (11 và 7 tệp)\\
 Ứng dụng máy tính (macOS, Windows, Linux) & đạt trên cả ba (commit \code{e07aa67})\\
@@ -44,7 +44,7 @@ electives & graph & ilp & impact & io & mdp & models & pareto & scheduling & tra
 \bottomrule
 \end{tabular}
 \end{table}
-\textbf{Kiểm thử giao diện.} 23 kiểm thử cho các hàm xử lý dữ liệu và 13 kiểm thử chạy cả ứng dụng React (\code{workspace.test.tsx}: Vitest, Testing Library, jsdom) qua bốn thẻ, kể cả quét môn găng, và đăng nhập, với câu trả lời ghi lại từ API thật. Một kiểm thử gõ lại lỗi đã gặp: xóa trống ô ``Tối đa môn'' rồi gõ 6 từng thành 16. Kiểm thử này không đạt trên mã cũ và đạt trên mã mới. jsdom không vẽ sơ đồ và không chạy Pyodide, nên hai phần đó mới được xem bằng trình duyệt.
+\textbf{Kiểm thử giao diện.} 23 kiểm thử cho các hàm xử lý dữ liệu và 14 kiểm thử chạy cả ứng dụng React (\code{workspace.test.tsx}: Vitest, Testing Library, jsdom) qua bốn thẻ, kể cả quét môn găng, và đăng nhập, với câu trả lời ghi lại từ API thật. Một kiểm thử gõ lại lỗi đã gặp: xóa trống ô ``Tối đa môn'' rồi gõ 6 từng thành 16. Kiểm thử này không đạt trên mã cũ và đạt trên mã mới. jsdom không vẽ sơ đồ và không chạy Pyodide, nên hai phần đó mới được xem bằng trình duyệt.
 
 \textbf{Chạy thử ứng dụng máy tính.} \code{smoke.mjs} mở ứng dụng đã đóng gói khi bị chặn mạng, rồi nhập bảng điểm, lập lộ trình, xuất PDF, lưu lộ trình, tải CTĐT riêng, đóng và mở lại để kiểm tra dữ liệu còn nguyên. Bài thử đạt trên máy ảo macOS, Windows và Linux của GitHub Actions ngày 24/12/2026. Bước cài đặt từ \code{.exe} và \code{.deb}, và máy Mac Intel thật, chưa được thử.
 

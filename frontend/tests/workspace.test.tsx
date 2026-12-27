@@ -105,6 +105,23 @@ test('CTĐT & Hasse: đổi chương trình, lọc môn, đánh dấu đã học
   expect(button('Đã học (0)')).toBeTruthy(); // bảng điểm riêng của từng chương trình
 });
 
+test('CTĐT & Hasse: đánh dấu đã xong kỳ, kể cả khi trường không công bố kế hoạch từng kỳ', async () => {
+  // mini_a có kế hoạch: theo kỳ ghi trong chương trình, không cần xếp lịch.
+  await user.selectOptions(screen.getByLabelText('Đánh dấu đã học theo kế hoạch chuẩn'), 'Hết kỳ 1');
+  await waitFor(() => expect(api.hasse).toHaveBeenLastCalledWith('mini_a', expect.objectContaining({ passed: ['MATH1', 'PROG1'] })));
+  expect(api.schedule).not.toHaveBeenCalled();
+
+  // mini_b không ghi kỳ nào: theo lịch CurriPath xếp, và nhãn nói rõ điều đó.
+  const b = fixtures.details.mini_b;
+  api.getCurriculum.mockResolvedValue({ ...b, courses: b.courses.map((c) => ({ ...c, recommended_term: null })) });
+  api.schedule.mockResolvedValue({ ...fixtures.schedule, semesters: [['CHEM1'], ['CHEM2']] });
+  await user.selectOptions(screen.getByRole('combobox', { name: /Chương trình/ }), 'mini_b');
+  const menu = await screen.findByLabelText('Đánh dấu đã học theo lịch gợi ý');
+  expect(within(menu).getAllByRole('option', { name: /^Hết kỳ/ })).toHaveLength(2);
+  await user.selectOptions(menu, 'Hết kỳ 1');
+  await waitFor(() => expect(api.hasse).toHaveBeenLastCalledWith('mini_b', expect.objectContaining({ passed: ['CHEM1'] })));
+});
+
 test('CTĐT & Hasse: môn rời chỉ được vẽ khi bật lên', async () => {
   const drawn = () => {
     const { elements } = graph.mock.lastCall![0] as { elements: Array<{ data: { id: string; source?: string }; classes?: string }> };
