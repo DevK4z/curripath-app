@@ -1,4 +1,4 @@
-import type { CourseItem, CurriculumDetail, ElectiveGroupItem, ScheduleResponse } from './client.ts';
+import type { CourseItem, CurriculumDetail, CurriculumSummary, ElectiveGroupItem, HasseResponse, ScheduleResponse } from './client.ts';
 import type { PlannerConfig } from './PlannerTab.tsx';
 
 export const WORKSPACE_KEY = 'curripath.workspace.v1';
@@ -16,6 +16,15 @@ export interface CurriculumDraft {
   scheduledFor: string;
 }
 
+/** CTĐT ngoài danh mục tích hợp sẵn đang mở, giữ nguyên câu trả lời của API để lần sau hiện lại ngay. */
+export interface StoredView {
+  detail: CurriculumDetail;
+  hasse: HasseResponse | null;
+  cycle: string[] | null;
+  /** Dòng trong danh mục; null nếu là tệp của người dùng. */
+  summary: CurriculumSummary | null;
+}
+
 export interface StoredWorkspace {
   version: 1;
   tab: string;
@@ -23,6 +32,7 @@ export interface StoredWorkspace {
   activeId: string | null;
   custom: { csv: string; name: string; institution: string } | null;
   drafts: Record<string, CurriculumDraft>;
+  view?: StoredView | null;
 }
 
 export const emptyDraft = (): CurriculumDraft => ({ passed: [], forced: [], schedule: null, scheduledWith: null, scheduledFor: '' });
@@ -46,7 +56,12 @@ export function readWorkspace(storage: Store | null = browserStorage()): StoredW
 }
 
 export function writeWorkspace(workspace: StoredWorkspace, storage: Store | null = browserStorage()): void {
-  try { storage?.setItem(WORKSPACE_KEY, JSON.stringify(workspace)); } catch { /* Không lưu được thì vẫn dùng tiếp trong phiên này. */ }
+  try {
+    storage?.setItem(WORKSPACE_KEY, JSON.stringify(workspace));
+  } catch {
+    // Hết chỗ: bỏ `view` (chỉ để mở nhanh) để vẫn giữ được bảng điểm và lộ trình.
+    try { storage?.setItem(WORKSPACE_KEY, JSON.stringify({ ...workspace, view: null })); } catch { /* Vẫn dùng tiếp trong phiên này. */ }
+  }
 }
 
 const isCodes = (value: unknown): value is string[] => Array.isArray(value) && value.every(x => typeof x === 'string');
@@ -64,6 +79,16 @@ export function fitDraft(draft: CurriculumDraft | undefined, curriculum: Curricu
     scheduledWith: scheduleFits ? draft.scheduledWith : null,
     scheduledFor: scheduleFits ? draft.scheduledFor : '',
   };
+}
+
+/** Trạng thái từng môn theo bảng điểm mới, cùng quy tắc với `compute_hasse_layers`; cạnh và tầng không đổi. */
+export function withPassed(hasse: HasseResponse, courses: CourseItem[], passed: string[]): HasseResponse {
+  const done = new Set(passed);
+  const status: HasseResponse['status'] = {};
+  for (const c of courses) {
+    status[c.code] = done.has(c.code) ? 'completed' : c.prereqs.every(p => done.has(p)) ? 'eligible' : 'locked';
+  }
+  return { ...hasse, status };
 }
 
 /** Đổi bảng điểm hay ràng buộc thì lộ trình đang hiện không còn khớp nữa. */

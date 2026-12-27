@@ -49,7 +49,7 @@ async function withApp(run) {
   }
 }
 
-/** Nút chọn tệp chỉ bật khi Python đã chạy và chương trình đào tạo đã hiện ra. */
+/** Nút chọn tệp bật ngay khi trang mở; Python chưa chạy xong thì tệp được xếp hàng đợi. */
 async function openTranscript(page) {
   await button(page, 'Nhập bảng điểm').click(SLOW);
   await button(page, 'Chọn tệp bảng điểm').click({ ...SLOW, trial: true });

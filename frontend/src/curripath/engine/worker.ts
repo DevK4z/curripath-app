@@ -4,7 +4,7 @@
 import fontBoldUrl from 'dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf?url';
 import fontUrl from 'dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url';
 import { ENGINE_URL, IS_DESKTOP } from '../runtime';
-import type { EngineReply, EngineRequest } from './localFetch';
+import type { EngineReply, EngineRequest, EngineStatus } from './localFetch';
 import packages from './packages.json';
 
 const PYODIDE = IS_DESKTOP ? `${ENGINE_URL}pyodide/` : `https://cdn.jsdelivr.net/pyodide/v${packages.pyodide}/full/`;
@@ -33,8 +33,18 @@ interface Pyodide {
   globals: { get(name: string): (...args: unknown[]) => Promise<PyProxy> };
 }
 
-const post = (reply: EngineReply, transfer: Transferable[] = []) =>
-  (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(reply, transfer);
+/** Một trang đang nối vào: chính worker này, hoặc một cổng của worker dùng chung. */
+interface Client {
+  postMessage(reply: EngineReply, transfer?: Transferable[]): void;
+  onmessage: ((event: MessageEvent<EngineRequest>) => void) | null;
+}
+const clients = new Set<Client>();
+let status: EngineStatus = { phase: 'idle' };
+function report(next: EngineStatus) {
+  status = next;
+  clients.forEach(c => c.postMessage({ status }));
+}
+const starting = (text: string) => report({ phase: 'starting', text });
 
 // --- Cơ sở dữ liệu (tài khoản, lộ trình đã lưu) nằm trong IndexedDB của trình duyệt ---
 interface Saved { db: Uint8Array | null; secret: string }
@@ -83,12 +93,12 @@ async function addWheels(py: Pyodide, wheels: string[][]) {
 
 async function boot(): Promise<Pyodide> {
   if (Object.keys(sources).length === 0) throw new Error('Bản dựng này không kèm mã CurriPath.');
-  post({ status: IS_DESKTOP ? 'Đang khởi động Python…' : 'Đang tải Python (khoảng 10 MB, chỉ lần đầu)…' });
+  starting(IS_DESKTOP ? 'Đang chuẩn bị phần tính toán…' : 'Đang chuẩn bị phần tính toán (lần đầu tải khoảng 10 MB)…');
   const { loadPyodide } = await import(/* @vite-ignore */ `${PYODIDE}pyodide.mjs`) as { loadPyodide(o: object): Promise<Pyodide> };
   const py = await loadPyodide({ indexURL: PYODIDE });
-  post({ status: 'Đang tải thư viện…' });
+  starting('Đang chuẩn bị phần tính toán: tải thư viện…');
   await Promise.all([py.loadPackage(packages.base.packages, { messageCallback: () => {} }), addWheels(py, packages.base.wheels)]);
-  post({ status: 'Đang nạp thuật toán và dữ liệu…' });
+  starting('Đang chuẩn bị phần tính toán: nạp thuật toán và dữ liệu…');
   // Giữ đúng cây thư mục của kho mã, vì API tìm dữ liệu theo vị trí tệp của nó.
   for (const [path, text] of Object.entries(sources)) {
     const target = `${ROOT}/${path.replace(/^(\.\.\/)+/, '')}`;
@@ -103,7 +113,7 @@ async function boot(): Promise<Pyodide> {
     // Lưu ngay để khóa phiên đăng nhập giữ nguyên ở lần mở sau. Trình duyệt cấm lưu thì vẫn chạy được.
     await writeSaved(py.FS.readFile(DB_PATH)).catch(() => {});
   });
-  post({ status: null });
+  report({ phase: 'ready' });
   return py;
 }
 
@@ -122,8 +132,14 @@ async function preparePdf(py: Pyodide) {
   ]);
 }
 
+/** Pyodide đã sập (thường do hết bộ nhớ) thì không dùng lại được: bỏ đi để yêu cầu sau khởi động bản mới. */
+function dropIfDead(py: Pyodide) {
+  try { py.runPython('1'); } catch { engine = null; pdfReady = null; report({ phase: 'failed' }); }
+}
+
 async function call(py: Pyodide, { method, path, headers, body }: EngineRequest) {
-  const result = await py.globals.get('curripath_handle')(method, path, py.toPy(headers), py.toPy(new Uint8Array(body)));
+  const result = await (async () => py.globals.get('curripath_handle')(method, path, py.toPy(headers), py.toPy(new Uint8Array(body))))()
+    .catch(err => { dropIfDead(py); throw err; });
   const [status, outHeaders, bytes] = result.toJs({ dict_converter: Object.fromEntries }) as [number, Record<string, string>, Uint8Array];
   result.destroy();
   return { status, headers: outHeaders, body: bytes.slice().buffer as ArrayBuffer };
@@ -133,7 +149,11 @@ let engine: Promise<Pyodide> | null = null;
 
 async function serve(request: EngineRequest) {
   engine ??= boot();
-  const py = await engine.catch(err => { engine = null; throw err; }); // mất mạng lúc tải thì lần sau thử lại
+  const py = await engine.catch(err => { // mất mạng lúc tải thì lần sau thử lại
+    engine = null;
+    report({ phase: 'failed' });
+    throw err;
+  });
   if (request.path.startsWith('/api/v1/export/pdf')) {
     pdfReady ??= preparePdf(py);
     await pdfReady.catch(err => { pdfReady = null; throw err; });
@@ -159,14 +179,23 @@ async function serve(request: EngineRequest) {
 
 // Python chỉ có một luồng: xử lý từng yêu cầu một, theo đúng thứ tự.
 let queue: Promise<unknown> = Promise.resolve();
-self.onmessage = (event: MessageEvent<EngineRequest>) => {
-  const request = event.data;
-  queue = queue.then(async () => {
-    try {
-      const reply = await serve(request);
-      post({ id: request.id, ...reply }, [reply.body]);
-    } catch (err) {
-      post({ id: request.id, error: err instanceof Error ? err.message : String(err) });
-    }
-  });
-};
+function listen(client: Client) {
+  clients.add(client);
+  client.onmessage = ({ data: request }) => {
+    queue = queue.then(async () => {
+      try {
+        const reply = await serve(request);
+        client.postMessage({ id: request.id, ...reply }, [reply.body]);
+      } catch (err) {
+        client.postMessage({ id: request.id, error: err instanceof Error ? err.message : String(err) });
+      }
+    });
+  };
+  client.postMessage({ status });
+}
+
+if ('onconnect' in self) {
+  self.onconnect = (event: MessageEvent) => listen(event.ports[0] as Client);
+} else {
+  listen(self as unknown as Client);
+}
