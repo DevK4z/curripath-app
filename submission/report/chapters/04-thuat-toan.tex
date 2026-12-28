@@ -271,8 +271,8 @@ Với $X$ là một cách phủ bất kỳ, $\sum_{e\in U}y_e\le\sum_{c\in X}\su
 \end{proof}
 Hàm \code{recommend_electives_ilp} là nhánh cận trên LP. Nó giải \eqref{eq:dual} bằng đơn hình: $y=0$ khả thi vì $w_c>0$, nên không cần pha 1; quy tắc Bland~\cite{bland} bảo đảm dừng. Mọi phép tính dùng phân số chính xác nên không có sai số làm tròn. Nếu nghiệm $x$ của LP nguyên thì đó là nghiệm tối ưu của nút. Nếu $\lceil\mathrm{LP}\rceil$ không nhỏ hơn nghiệm tốt nhất đang có thì cắt nhánh (Mệnh đề~\ref{md:doingau}). Nếu không, chọn một biến phân số và xét hai nhánh $x_c=1$, $x_c=0$. Hai nhánh chia hết mọi nghiệm nguyên và mỗi nhánh bớt một biến, nên thuật toán dừng với nghiệm tối ưu. Lõi còn có một nhánh cận tổ hợp độc lập (\code{recommend_electives_exact}) để đối chứng.
 
-\section{Độ phức tạp (M3)}
-Bảng~\ref{tab:dophuctap} nêu cận trên trong trường hợp xấu nhất, đếm theo mã đã cài đặt. Ký hiệu $m=|R|$, $m_H$ là số cạnh Hasse, $\omega$ là số bit xử lý trong một phép toán từ máy (CPython lưu số nguyên lớn theo các chữ số 30 bit).
+\section{Độ phức tạp (M3)}\label{sec:dophuctap}
+Bảng~\ref{tab:dophuctap} nêu cận trên trong trường hợp xấu nhất, đếm theo mã đã cài đặt. Ký hiệu $m=|R|$, $m_H$ là số cạnh Hasse, $\omega$ là số bit xử lý trong một phép toán từ máy (CPython lưu số nguyên lớn theo các chữ số 30 bit). Mục~\ref{sec:scaling} đối chiếu các cận này với thời gian đo ở nhiều cỡ dữ liệu.
 
 \begin{table}[H]\centering\small
 \caption{Độ phức tạp trường hợp xấu nhất}\label{tab:dophuctap}
