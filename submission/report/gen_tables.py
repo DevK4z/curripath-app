@@ -55,4 +55,41 @@ for cur in n1["curricula"]:
             f'{full["bnb_runtime_ms"]:.3f}', f'{doc["bnb_runtime_ms"]:.3f}',
         ])
 write("n1_m4", rows)
+# Thời gian theo cỡ dữ liệu: bảng số mũ và các điểm của biểu đồ log-log
+def vi(x: float, digits: int) -> str:
+    return f"{x:.{digits}f}".replace(".", "{,}")
+
+
+def ms(x: float) -> str:
+    return size(round(x)) if x >= 100 else vi(x, 3 if x < 1 else 2)
+
+
+def size(n: int) -> str:
+    return f"{n:,}".replace(",", ".") if n >= 1000 else str(n)
+
+
+BOUND = {
+    "kahn": ("$O(n+m)$", "1"), "dfs": ("$O(n+m)$", "1"),
+    "reduction": ("$O((n+m)n/\\omega+m\\log n)$", "từ 1 lên 2"),
+    "hu": ("$O((n^2/k+n)\\log n+m)$", "2, kèm $\\log n$"),
+    "warshall_bitset": ("$O(n^3/\\omega)$", "từ 2 lên 3"),
+    "warshall_matrix": ("$O(n^3)$", "3"),
+}
+STYLE = {"kahn": "blue,mark=o", "dfs": "red,dashed,mark=x", "reduction": "brown,mark=square*",
+         "hu": "black,mark=triangle*", "warshall_bitset": "teal,mark=diamond*", "warshall_matrix": "violet,mark=*"}
+scaling = json.loads((RES / "scaling.json").read_text(encoding="utf-8"))["algorithms"]
+table, plot = "", ""
+for a in scaling:
+    pts, (bound, expected) = a["points"], BOUND[a["key"]]
+    label = a["label"].replace("k = 5", "$k=5$")
+    table += " & ".join([
+        label, bound, f'{size(pts[0]["n"])}–{size(pts[-1]["n"])}',
+        f'{ms(pts[0]["median_ms"])} $\\to$ {ms(pts[-1]["median_ms"])}', expected,
+        vi(a["slope_first3"], 2), vi(a["slope_last3"], 2),
+    ]) + " \\\\\n"
+    coords = " ".join(f'({p["n"]},{p["median_ms"]})' for p in pts)
+    plot += f'\\addplot[{STYLE[a["key"]]},mark size=1.8pt,mark options=solid] coordinates {{{coords}}};\n\\addlegendentry{{{label}}}\n'
+(OUT / "scaling.tex").write_text(table, encoding="utf-8")
+(OUT / "scaling_plot.tex").write_text(plot, encoding="utf-8")
+
 print({p.name: len(p.read_text().splitlines()) for p in sorted(OUT.glob("*.tex"))})

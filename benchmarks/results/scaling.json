@@ -1,0 +1,276 @@
+{
+  "benchmark": "M3_scaling",
+  "seed": 20261212,
+  "rounds": 11,
+  "edges_per_node": 5,
+  "hu_k": 5,
+  "system": {
+    "python": "3.12.16",
+    "platform": "macOS-27.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_count": 11
+  },
+  "algorithms": [
+    {
+      "key": "kahn",
+      "label": "Kahn",
+      "bound": "O(n+m)",
+      "expected_exponent": "1",
+      "points": [
+        {
+          "n": 1000,
+          "median_ms": 0.76717,
+          "iqr_ms": 0.05687
+        },
+        {
+          "n": 2000,
+          "median_ms": 1.53758,
+          "iqr_ms": 0.10888
+        },
+        {
+          "n": 4000,
+          "median_ms": 3.22083,
+          "iqr_ms": 0.0695
+        },
+        {
+          "n": 8000,
+          "median_ms": 7.08921,
+          "iqr_ms": 0.21358
+        },
+        {
+          "n": 16000,
+          "median_ms": 14.84333,
+          "iqr_ms": 0.30233
+        },
+        {
+          "n": 32000,
+          "median_ms": 32.68029,
+          "iqr_ms": 0.61142
+        }
+      ],
+      "slope_all": 1.086,
+      "slope_first3": 1.035,
+      "slope_last3": 1.102,
+      "two_term_fit": null
+    },
+    {
+      "key": "dfs",
+      "label": "DFS",
+      "bound": "O(n+m)",
+      "expected_exponent": "1",
+      "points": [
+        {
+          "n": 1000,
+          "median_ms": 0.81979,
+          "iqr_ms": 0.05888
+        },
+        {
+          "n": 2000,
+          "median_ms": 1.66288,
+          "iqr_ms": 0.04308
+        },
+        {
+          "n": 4000,
+          "median_ms": 3.5225,
+          "iqr_ms": 0.20371
+        },
+        {
+          "n": 8000,
+          "median_ms": 7.26583,
+          "iqr_ms": 0.26821
+        },
+        {
+          "n": 16000,
+          "median_ms": 15.16054,
+          "iqr_ms": 0.40304
+        },
+        {
+          "n": 32000,
+          "median_ms": 33.64721,
+          "iqr_ms": 0.25742
+        }
+      ],
+      "slope_all": 1.069,
+      "slope_first3": 1.052,
+      "slope_last3": 1.106,
+      "two_term_fit": null
+    },
+    {
+      "key": "reduction",
+      "label": "Rút gọn bitset",
+      "bound": "O((n+m)n/ω + m log n)",
+      "expected_exponent": "1 → 2",
+      "points": [
+        {
+          "n": 1250,
+          "median_ms": 2.73304,
+          "iqr_ms": 0.16896
+        },
+        {
+          "n": 2500,
+          "median_ms": 6.004,
+          "iqr_ms": 0.19417
+        },
+        {
+          "n": 5000,
+          "median_ms": 14.99488,
+          "iqr_ms": 0.35833
+        },
+        {
+          "n": 10000,
+          "median_ms": 40.13221,
+          "iqr_ms": 0.83242
+        },
+        {
+          "n": 20000,
+          "median_ms": 116.53292,
+          "iqr_ms": 3.69671
+        },
+        {
+          "n": 40000,
+          "median_ms": 338.86446,
+          "iqr_ms": 4.45575
+        }
+      ],
+      "slope_all": 1.401,
+      "slope_first3": 1.228,
+      "slope_last3": 1.539,
+      "two_term_fit": {
+        "p": 1,
+        "q": 2,
+        "a_ms": 0.002030907623743764,
+        "b_ms": 1.7529202517069711e-07,
+        "crossover_n": 11586,
+        "max_relative_error": 0.0674
+      }
+    },
+    {
+      "key": "hu",
+      "label": "Hu (k = 5)",
+      "bound": "O((n²/k+n) log n + m)",
+      "expected_exponent": "2 (và log n)",
+      "points": [
+        {
+          "n": 500,
+          "median_ms": 2.54621,
+          "iqr_ms": 0.12933
+        },
+        {
+          "n": 1000,
+          "median_ms": 8.0315,
+          "iqr_ms": 0.20125
+        },
+        {
+          "n": 2000,
+          "median_ms": 28.62471,
+          "iqr_ms": 0.35942
+        },
+        {
+          "n": 4000,
+          "median_ms": 110.38413,
+          "iqr_ms": 0.47704
+        },
+        {
+          "n": 8000,
+          "median_ms": 456.19808,
+          "iqr_ms": 2.38604
+        },
+        {
+          "n": 16000,
+          "median_ms": 1875.12658,
+          "iqr_ms": 5.37896
+        }
+      ],
+      "slope_all": 1.916,
+      "slope_first3": 1.745,
+      "slope_last3": 2.043,
+      "two_term_fit": null
+    },
+    {
+      "key": "warshall_bitset",
+      "label": "Warshall bitset",
+      "bound": "O(n³/ω)",
+      "expected_exponent": "2 → 3",
+      "points": [
+        {
+          "n": 125,
+          "median_ms": 0.70542,
+          "iqr_ms": 0.03525
+        },
+        {
+          "n": 250,
+          "median_ms": 3.07883,
+          "iqr_ms": 0.07525
+        },
+        {
+          "n": 500,
+          "median_ms": 13.17688,
+          "iqr_ms": 0.29404
+        },
+        {
+          "n": 1000,
+          "median_ms": 61.19304,
+          "iqr_ms": 1.24888
+        },
+        {
+          "n": 2000,
+          "median_ms": 283.44292,
+          "iqr_ms": 4.50396
+        },
+        {
+          "n": 4000,
+          "median_ms": 1581.10937,
+          "iqr_ms": 3.58046
+        }
+      ],
+      "slope_all": 2.213,
+      "slope_first3": 2.112,
+      "slope_last3": 2.346,
+      "two_term_fit": {
+        "p": 2,
+        "q": 3,
+        "a_ms": 4.522053307503643e-05,
+        "b_ms": 1.3516826037817075e-08,
+        "crossover_n": 3345,
+        "max_relative_error": 0.0401
+      }
+    },
+    {
+      "key": "warshall_matrix",
+      "label": "Warshall ma trận",
+      "bound": "O(n³)",
+      "expected_exponent": "3",
+      "points": [
+        {
+          "n": 25,
+          "median_ms": 0.16775,
+          "iqr_ms": 0.01525
+        },
+        {
+          "n": 50,
+          "median_ms": 1.01467,
+          "iqr_ms": 0.03163
+        },
+        {
+          "n": 100,
+          "median_ms": 8.36396,
+          "iqr_ms": 0.48446
+        },
+        {
+          "n": 200,
+          "median_ms": 58.12867,
+          "iqr_ms": 1.26146
+        },
+        {
+          "n": 400,
+          "median_ms": 578.41908,
+          "iqr_ms": 3.32563
+        }
+      ],
+      "slope_all": 2.934,
+      "slope_first3": 2.82,
+      "slope_last3": 3.056,
+      "two_term_fit": null
+    }
+  ]
+}

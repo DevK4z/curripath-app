@@ -78,7 +78,7 @@ Trước khi bổ sung kiểm thử ca biên, \code{electives.py} và \code{ilp.
 \begin{description}[leftmargin=1.2cm]
 \item[N1] Trên CTĐT thật, số kỳ tối thiểu là bao nhiêu, có chứng nhận được tối ưu không, và heuristic cách tối ưu bao xa?
 \item[N2] Trên đồ thị ngẫu nhiên, nhánh cận và hai heuristic đúng tối ưu bao nhiêu lần; cận $2-1/k$ có bị vượt không; phủ kỹ năng tham lam lệch bao nhiêu?
-\item[N3] Bao đóng và Hasse trên DAG 5.000 đỉnh, 25.000 cạnh mất bao lâu so với NetworkX và so với cài đặt trước tối ưu?
+\item[N3] Bao đóng và Hasse trên DAG 5.000 đỉnh, 25.000 cạnh mất bao lâu so với NetworkX và so với cài đặt trước tối ưu? Thời gian có tăng theo cỡ dữ liệu đúng như phân tích không?
 \item[Pareto] San đều tín chỉ được bao nhiêu mà không thêm kỳ, và thêm kỳ có đáng không?
 \end{description}
 \textbf{Cấu hình máy:} macOS 27.3, arm64, 11 CPU, Python 3.12.16. \textbf{Hạt giống:} \code{20261212}. \textbf{Chỉ số:} số kỳ, $\LB$, $\UB$, $\gap$, tỉ lệ trên tối ưu, trung vị và khoảng tứ phân vị (IQR) của thời gian chạy. Kết quả gốc nằm trong \code{benchmarks/results/}; chạy lại bằng \code{./benchmarks/run_all.sh}. Thời gian chạy phụ thuộc máy; số kỳ và số đếm thì không đổi khi giữ hạt giống.
@@ -245,6 +245,35 @@ NetworkX (closure + reduction) & 6,6409 & 0,2907 & 3 & 441,6$\times$ chậm hơn
 \caption{N3: thời gian chạy}\label{fig:n3}
 \end{figure}
 Đạt cả hai ngưỡng của đề: dưới 60 giây, và nhanh hơn NetworkX ít nhất 10 lần. \emph{Lưu ý khi đọc:} với NetworkX chỉ đo 3 lần, ``độ phân tán'' 0,2907 là hiệu lớn nhất trừ nhỏ nhất. Hai cài đặt kia đo 5 lần và ghi IQR; IQR của cài đặt \code{set} lớn (0,3351) vì hai trong năm lần đo mất trên 0,8 s. NetworkX dựng cả đồ thị bao đóng thành đối tượng, nên khoảng cách 441,6$\times$ phản ánh khác biệt biểu diễn dữ liệu nhiều hơn là khác biệt độ phức tạp.
+
+\subsection{Thời gian tăng theo cỡ dữ liệu: đối chiếu với Bảng~\ref{tab:dophuctap}}\label{sec:scaling}
+N3 chỉ đo một cỡ, nên chưa cho biết thời gian tăng đúng như phân tích hay không. Thực nghiệm này (\code{bench_scaling.py}) tăng dần $n$, giữ $m=5n$ như N3, mỗi cỡ lấy trung vị của 11 lần đo. Các cỡ được đo xen kẽ trong từng vòng và bộ gom rác của Python tắt trong lúc đo. Kahn, DFS và rút gọn bitset chạy trên DAG ngẫu nhiên; Warshall chạy trên đồ thị liên thông mạnh; Hu chạy với $n-1$ môn cùng là tiên quyết của một môn, để danh sách sẵn sàng dài nhất có thể. Nếu thời gian tỉ lệ với $n^\alpha$ thì trên thang log--log các điểm nằm trên một đường thẳng có độ dốc $\alpha$.
+
+\begin{table}[H]\centering\small
+\caption{Số mũ của $n$ theo lý thuyết (khi $m=5n$) và theo số đo}\label{tab:scaling}
+\resizebox{\textwidth}{!}{\begin{tabular}{lllllrr}
+\toprule
+& & & & \multicolumn{3}{c}{Số mũ của $n$}\\\cmidrule(l){5-7}
+Thuật toán & Cận & Các cỡ $n$ & Thời gian (ms) & Lý thuyết & 3 cỡ đầu & 3 cỡ cuối\\\midrule
+\dong{scaling}
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[xmode=log,ymode=log,width=0.72\textwidth,height=6.2cm,xlabel={Số đỉnh $n$ (thang logarit)},ylabel={Mili giây (thang logarit)},
+ grid=major,grid style={gray!25},legend style={font=\footnotesize,at={(1.03,1)},anchor=north west},legend cell align=left]
+\dong{scaling_plot}
+\end{axis}
+\end{tikzpicture}
+\caption{Thời gian chạy theo cỡ dữ liệu; đường càng dốc thì số mũ càng lớn}\label{fig:scaling}
+\end{figure}
+\begin{itemize}
+\item \textbf{Kahn, DFS, Warshall ma trận:} số mũ đo được sát 1, 1 và 3. Phần vượt khoảng 0,1 của Kahn và DFS ở cỡ lớn có thể do bộ nhớ đệm; nhóm chưa kiểm chứng nguyên nhân.
+\item \textbf{Hu:} số mũ tiến tới 2, đúng số hạng $n^2/k$. Thừa số $\log n$ không lộ ra vì danh sách sẵn sàng ở dữ liệu này gần như đã có thứ tự, trường hợp mà hàm sắp xếp của Python chạy trong thời gian tuyến tính.
+\item \textbf{Hai thuật toán bitset:} số mũ còn thấp hơn cận và đang tăng dần. Lý do là mỗi phép OR tốn một chi phí cố định của trình thông dịch cộng với phần tỉ lệ $n/\omega$. Mô hình $t=an+bn^2$ cho rút gọn và $t=an^2+bn^3$ cho Warshall bitset khớp mọi điểm đo với sai số tương đối không quá 6,7\% và 4,0\%. Theo mô hình, phần tỉ lệ $n/\omega$ chỉ chiếm ưu thế khi $n$ vượt khoảng 11.600 và 3.300 đỉnh. CTĐT thật có dưới 120 môn nên luôn ở vùng chi phí cố định.
+\end{itemize}
+Không thuật toán nào tăng nhanh rõ rệt hơn cận ở Bảng~\ref{tab:dophuctap}. Số đo chỉ ủng hộ phân tích trong khoảng cỡ và loại đồ thị đã thử; bản thân các cận dựa vào lập luận ở mục~\ref{sec:dophuctap}.
 
 \section{Biên Pareto trên bốn CTĐT (hướng mở rộng 2)}
 \begin{table}[H]\centering\small
